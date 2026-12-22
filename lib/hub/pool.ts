@@ -1,4 +1,4 @@
-/** Run `fn` over `items`, at most `size` at a time; results keep the input order. (From THC's src/lib/resimpli.ts.) */
+/** Run `fn` over `items`, at most `size` at a time; results keep the input order. (Copied from the THC admin's src/lib.) */
 export async function pool<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>) {
   const out: R[] = new Array(items.length);
   let next = 0;

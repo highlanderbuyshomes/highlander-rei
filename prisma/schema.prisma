@@ -808,3 +808,28 @@ model HubColdEmail {
   @@index([sent_at], map: "hub_cold_emails_sent_at_idx")
   @@map("hub_cold_emails")
 }
+
+/// Pipeline call sessions: one row per logged call (the buyer dialer's skip rules and history).
+model HubCall {
+  id           String  @id
+  buyer_id     String
+  contact_id   String?
+  outcome      String
+  phone_status String?
+  note         String?
+  by_name      String?
+  at           BigInt
+
+  @@index([buyer_id, at(sort: Desc)], map: "hub_buyer_calls_buyer_idx")
+  @@map("hub_buyer_calls")
+}
+
+/// More people at a contact's company (partners, assistants…), each its own GHL contact, linked here.
+model HubCompanyContact {
+  buyer_id   String
+  contact_id String
+  at         BigInt
+
+  @@id([buyer_id, contact_id])
+  @@map("hub_buyer_contacts")
+}

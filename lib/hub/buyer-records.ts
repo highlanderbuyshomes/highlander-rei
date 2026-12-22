@@ -1,7 +1,6 @@
 /**
- * One buyer record for both Buyers views: the GHL contact is the source of truth, and the linked
- * REsimpli buyer fills in only what GHL doesn't have (deal history, answers GHL never stored).
- * Pure: the server code in ghl-buyers.ts loads the rows and calls this.
+ * One record per contact for the Pipeline views, read from the board's GHL copy (copied from the THC admin's
+ * src/lib/buyer-records.ts). Pure: the server code in ghl-buyers.ts loads the rows and calls this.
  */
 import type { DirectoryBuyer } from "./buyer-directory";
 
@@ -50,7 +49,7 @@ export type MirrorContact = {
   dateAdded?: string | null;
   customFields?: { id: string; value?: unknown }[] | null;
 };
-export type MirrorRow = { contactId: string; opp: MirrorOpp | null; contact: MirrorContact | null; rsBuyerId: string | null };
+export type MirrorRow = { contactId: string; opp: MirrorOpp | null; contact: MirrorContact | null };
 
 export const phoneKey = (v?: string | null) => (v ?? "").replace(/\D/g, "").slice(-10);
 const clean = (v?: string | null) => (v ?? "").trim() || null;
@@ -61,8 +60,8 @@ const STATE_NAMES: Record<string, string> = {
 const title = (s: string) => s.trim().toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 /**
- * "Mesa, Pinal County, AZ" → cities / counties / states, the way the directory keeps them. `counties`:
- * county names known without the word "County" (the REsimpli import writes "Pinal", not "Pinal County").
+ * "Mesa, Pinal County, AZ" → cities / counties / states. `counties`: county names known without the
+ * word "County" (someone may type "Pinal", not "Pinal County").
  */
 export function splitAreas(v: string | string[], counties: Set<string> = new Set()): { cities: string[]; counties: string[]; states: string[] } {
   const parts = (Array.isArray(v) ? v : v.split(/[,;\n]/)).map((x) => x.trim()).filter(Boolean);
@@ -93,96 +92,53 @@ const toNum = (s: string) => {
 };
 const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
 
-/** The REsimpli buyer a GHL contact belongs to: its saved link, else the same phone (last 10) or email. */
-export function matchDirectory(row: MirrorRow, directory: DirectoryBuyer[]): DirectoryBuyer | null {
-  if (row.rsBuyerId) return directory.find((d) => d.id === row.rsBuyerId) ?? null;
-  const phone = phoneKey(row.contact?.phone ?? row.opp?.phone);
-  const email = (row.contact?.email ?? row.opp?.email ?? "").trim().toLowerCase();
-  return directory.find((d) => (phone && phoneKey(d.phone) === phone) || (email && (d.email ?? "").toLowerCase() === email)) ?? null;
-}
-
 /**
- * The record both views show. GHL wins for everything it holds (name, phone, email, company, tags,
- * buy box fields, VIP = the VIP Buyers stage); the REsimpli buyer only fills the gaps.
+ * The record the views show, all from GHL: name, phone, email, company, tags, the buy box custom fields,
+ * and VIP = an open card in the VIP stage. Notes and closed deals are filled in later from the admin's tables.
  */
-export function mergeBuyer(
-  row: MirrorRow,
-  d: DirectoryBuyer | null,
-  fieldIds: Map<string, string>,
-  vipStage: string | null,
-  counties: Set<string> = new Set(),
-): DirectoryBuyer {
+export function mergeBuyer(row: MirrorRow, fieldIds: Map<string, string>, vipStage: string | null, counties: Set<string> = new Set()): DirectoryBuyer {
   const c = row.contact;
   const o = row.opp;
   const f = (name: string) => fieldText(c, fieldIds.get(name));
-  const areasText = f(FIELD.areas);
-  const areas = areasText ? splitAreas(areasText, counties) : null;
+  const areas = splitAreas(f(FIELD.areas), counties);
   // First/last name as typed (GHL's contactName is a lowercase search key).
   const ghlName = clean([c?.firstName, c?.lastName].filter(Boolean).join(" ")) || clean(c?.name) || clean(o?.contactName) || clean(c?.contactName);
-  const ghlTags = (c?.tags ?? o?.tags ?? []).map((t) => t.toLowerCase());
-  const pick = (name: string, fallback: string | null | undefined) => f(name) || fallback || null;
-  const pickNum = (name: string, fallback: number | null | undefined) => toNum(f(name)) ?? fallback ?? null;
+  const text = (name: string) => f(name) || null;
+  const num = (name: string) => toNum(f(name));
+  const items = (name: string) => (f(name) ? list(f(name)) : []);
   return {
-    id: d?.id ?? `g:${row.contactId}`,
+    id: `g:${row.contactId}`,
     contactId: row.contactId,
-    name: ghlName || d?.name || clean(c?.companyName) || "Unknown",
-    company: clean(c?.companyName) || clean(o?.company) || d?.company || null,
-    rsCompany: d?.rsCompany ?? null,
-    contact: d?.contact ?? null,
-    vip: o && vipStage ? o.status === "open" && o.stageId === vipStage : (d?.vip ?? false),
-    phone: clean(c?.phone) || clean(o?.phone) || d?.phone || null,
-    email: clean(c?.email) || clean(o?.email) || d?.email || null,
-    states: areas ? areas.states : (d?.states ?? []),
-    counties: areas ? areas.counties : (d?.counties ?? []),
-    cities: areas ? areas.cities : (d?.cities ?? []),
-    tags: [...new Set([...ghlTags, ...(d?.tags ?? [])])],
-    funding: pick(FIELD.funding, d?.funding),
-    closeTime: pick(FIELD.closeTime, d?.closeTime),
-    titleCompany: pick(FIELD.titleCompany, d?.titleCompany),
-    minBeds: pickNum(FIELD.minBeds, d?.minBeds),
-    minBaths: pickNum(FIELD.minBaths, d?.minBaths),
-    minSqft: pickNum(FIELD.minSqft, d?.minSqft),
-    maxSqft: pickNum(FIELD.maxSqft, d?.maxSqft),
-    minYear: pickNum(FIELD.minYear, d?.minYear),
-    notes: d?.notes ?? "",
-    rsDeals: d?.rsDeals ?? 0,
-    deals: d?.deals ?? [],
-    dealsLastYear: pick(FIELD.dealsLastYear, d?.dealsLastYear),
-    proofOfFunds: pick(FIELD.proofOfFunds, d?.proofOfFunds),
-    strategies: f(FIELD.strategy) ? list(f(FIELD.strategy)) : (d?.strategies ?? []),
-    propertyTypes: f(FIELD.propertyTypes) ? list(f(FIELD.propertyTypes)) : (d?.propertyTypes ?? []),
-    priceRanges: f(FIELD.priceRange) ? list(f(FIELD.priceRange)) : (d?.priceRanges ?? []),
-    createdAt: d?.createdAt ?? (o?.createdAt || (c?.dateAdded ? new Date(c.dateAdded).getTime() || 0 : 0)),
-    stage: d?.stage ?? "ghl",
+    name: ghlName || clean(c?.companyName) || "Unknown",
+    company: clean(c?.companyName) || clean(o?.company) || null,
+    contact: null,
+    vip: !!o && !!vipStage && o.status === "open" && o.stageId === vipStage,
+    phone: clean(c?.phone) || clean(o?.phone) || null,
+    email: clean(c?.email) || clean(o?.email) || null,
+    states: areas.states,
+    counties: areas.counties,
+    cities: areas.cities,
+    tags: [...new Set((c?.tags ?? o?.tags ?? []).map((t) => t.toLowerCase()))],
+    funding: text(FIELD.funding),
+    closeTime: text(FIELD.closeTime),
+    titleCompany: text(FIELD.titleCompany),
+    minBeds: num(FIELD.minBeds),
+    minBaths: num(FIELD.minBaths),
+    minSqft: num(FIELD.minSqft),
+    maxSqft: num(FIELD.maxSqft),
+    minYear: num(FIELD.minYear),
+    notes: "",
+    deals: [],
+    dealsLastYear: text(FIELD.dealsLastYear),
+    proofOfFunds: text(FIELD.proofOfFunds),
+    strategies: items(FIELD.strategy),
+    propertyTypes: items(FIELD.propertyTypes),
+    priceRanges: items(FIELD.priceRange),
+    createdAt: o?.createdAt || (c?.dateAdded ? new Date(c.dateAdded).getTime() || 0 : 0),
   };
 }
 
-/**
- * Everyone, once: every mirrored GHL buyer merged with its REsimpli match, then the REsimpli buyers
- * that have no GHL contact yet (contactId null). Also says which rows got a new REsimpli link.
- */
-export function buildRecords(
-  rows: MirrorRow[],
-  directory: DirectoryBuyer[],
-  fieldIds: Map<string, string>,
-  vipStage: string | null,
-  counties: Set<string> = new Set(),
-): { buyers: DirectoryBuyer[]; newLinks: { contactId: string; rsBuyerId: string }[] } {
-  const taken = new Set(rows.map((r) => r.rsBuyerId).filter(Boolean) as string[]);
-  const newLinks: { contactId: string; rsBuyerId: string }[] = [];
-  const buyers: DirectoryBuyer[] = [];
-  for (const r of rows) {
-    let d = matchDirectory(r, directory);
-    if (d && !r.rsBuyerId) {
-      // One REsimpli buyer links to one contact: the first match keeps it.
-      if (taken.has(d.id)) d = null;
-      else {
-        taken.add(d.id);
-        newLinks.push({ contactId: r.contactId, rsBuyerId: d.id });
-      }
-    }
-    buyers.push(mergeBuyer(r, d, fieldIds, vipStage, counties));
-  }
-  for (const d of directory) if (!taken.has(d.id)) buyers.push({ ...d, contactId: null });
-  return { buyers, newLinks };
+/** One record per mirrored contact, in mirror order. */
+export function buildRecords(rows: MirrorRow[], fieldIds: Map<string, string>, vipStage: string | null, counties: Set<string> = new Set()): DirectoryBuyer[] {
+  return rows.map((r) => mergeBuyer(r, fieldIds, vipStage, counties));
 }

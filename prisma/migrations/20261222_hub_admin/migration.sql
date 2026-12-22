@@ -218,3 +218,31 @@ CREATE INDEX "hub_signups_created_at_idx" ON "hub_signups"("created_at");
 -- CreateIndex
 CREATE INDEX "hub_cold_emails_sent_at_idx" ON "hub_cold_emails"("sent_at");
 
+
+-- Pipeline buyer dialer: call log and extra people per contact.
+-- CreateTable
+CREATE TABLE "hub_buyer_calls" (
+    "id" TEXT NOT NULL,
+    "buyer_id" TEXT NOT NULL,
+    "contact_id" TEXT,
+    "outcome" TEXT NOT NULL,
+    "phone_status" TEXT,
+    "note" TEXT,
+    "by_name" TEXT,
+    "at" BIGINT NOT NULL,
+
+    CONSTRAINT "hub_buyer_calls_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "hub_buyer_contacts" (
+    "buyer_id" TEXT NOT NULL,
+    "contact_id" TEXT NOT NULL,
+    "at" BIGINT NOT NULL,
+
+    CONSTRAINT "hub_buyer_contacts_pkey" PRIMARY KEY ("buyer_id","contact_id")
+);
+
+-- CreateIndex
+CREATE INDEX "hub_buyer_calls_buyer_idx" ON "hub_buyer_calls"("buyer_id", "at" DESC);
+

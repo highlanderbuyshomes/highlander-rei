@@ -9,7 +9,7 @@ import { boardOf, pickPipeline, type BoardKey, type PipelineNames } from "./boar
 const tbl = (board: BoardKey) => sql.unsafe(boardOf(board).table);
 
 /**
- * Copied from the THC admin's src/lib/ghl-buyers.ts; one local copy per board (lib/hub/boards.ts), and no REsimpli merge.
+ * Copied from the THC admin's src/lib/ghl-buyers.ts; one local copy per board (lib/hub/boards.ts).
  * The local copy of every contact on a board's GHL pipeline: the one record List View and Pipeline both show.
  * Kept current three ways: every Control Center edit writes to GHL and then refreshes the contact here
  * (refreshGhlBuyers); every board load copies the pipeline cards in (mirrorOpps); and a background pass
@@ -288,9 +288,8 @@ export async function loadBuyerRecords(board: BoardKey = "buyers"): Promise<{ bu
     contactId: r.contact_id as string,
     opp: (r.opp as MirrorOpp | null) ?? null,
     contact: (r.contact as MirrorContact | null) ?? null,
-    rsBuyerId: null,
   }));
-  const { buyers } = buildRecords(mirror, [], ids, vip, knownCounties([]));
+  const buyers = buildRecords(mirror, ids, vip, knownCounties());
   // Every record is GHL-only ("g:<contactId>"): their notes, contact name and deals saved in the admin.
   const local = buyers.map((b) => b.id);
   if (local.length) {
@@ -309,7 +308,7 @@ export async function loadBuyerRecords(board: BoardKey = "buyers"): Promise<{ bu
 
 const AZ_COUNTIES = ["Apache", "Cochise", "Coconino", "Gila", "Graham", "Greenlee", "La Paz", "Maricopa", "Mohave", "Navajo", "Pima", "Pinal", "Santa Cruz", "Yavapai", "Yuma"];
 /** County names (no "County"), so "Pinal" in a Buying areas field reads as a county, not a city. */
-const knownCounties = (directory: DirectoryBuyer[]) => new Set([...AZ_COUNTIES, ...directory.flatMap((b) => b.counties)].map((c) => c.toLowerCase()));
+const knownCounties = () => new Set(AZ_COUNTIES.map((c) => c.toLowerCase()));
 
 /** A record's GHL contact, creating it when it isn't in GHL yet. */
 export async function ensureGhlContact(b: Pick<DirectoryBuyer, "id" | "contactId" | "name" | "phone" | "email" | "company">): Promise<string> {

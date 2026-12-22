@@ -1,4 +1,4 @@
-// Copied from the THC admin's src/lib/tasks.ts. Highlander's table is hub_tasks; THC's REsimpli hand-off is not copied.
+// Copied from the THC admin's src/lib/tasks.ts. Highlander's table is hub_tasks.
 import { ensureSchema, sql } from "./db";
 
 export type Task = {
