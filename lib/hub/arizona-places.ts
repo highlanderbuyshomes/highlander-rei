@@ -1,0 +1,5 @@
+/**
+ * Arizona city names, so an area tag on a Pipeline card ("mesa") can be told from any other tag.
+ * The names from the THC admin's src/lib/arizona-places.ts; its public market-page copy is not copied.
+ */
+export const ARIZONA_CITIES: readonly { name: string }[] = ["Cave Creek", "Anthem", "Paradise Valley", "Sun City West", "Mesa", "Gilbert", "Chandler", "Tempe", "Scottsdale", "Queen Creek", "San Tan Valley", "Apache Junction", "Gold Canyon", "Fountain Hills", "Sun Lakes", "Glendale", "Peoria", "Surprise", "Goodyear", "Avondale", "Buckeye", "Litchfield Park", "Tolleson", "Laveen", "Sun City", "El Mirage", "Waddell", "Wittmann", "Maricopa", "Casa Grande", "Florence", "Coolidge", "Eloy", "Arizona City", "Marana", "Oro Valley", "Sahuarita", "Green Valley", "Vail", "Sierra Vista", "Benson", "Nogales", "Douglas", "Flagstaff", "Prescott", "Prescott Valley", "Chino Valley", "Paulden", "Cottonwood", "Sedona", "Camp Verde", "Payson", "Show Low", "Pinetop-Lakeside", "Globe", "Safford", "Winslow", "Yuma", "San Luis", "Lake Havasu City", "Kingman", "Bullhead City", "Parker"].map((name) => ({ name }));

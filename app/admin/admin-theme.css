@@ -98,6 +98,8 @@
 }
 .hl-icon-btn:hover, .hl-icon-btn.is-on { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .hl-icon-btn:disabled { opacity: 0.6; cursor: progress; }
+/* Desktop: the hub rail (hub-nav.tsx) is the menu. */
+@media (min-width: 1024px) { .hl-menu-btn { display: none; } }
 
 .hl-burger-top, .hl-burger-bot { transform-box: fill-box; transform-origin: center; transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .hl-burger-mid { transition: opacity 150ms; }

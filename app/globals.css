@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* Hub admin tokens (from the THC admin's globals.css), in Highlander's colors. */
+@theme inline {
+  --color-navy: #2478c5;
+  --color-navy-deep: #1b5e9c;
+  --color-gold: #B8962E;
+  --color-gold-soft: #f6efdc;
+  --color-canvas: #f8f7f4;
+  --color-line: #e8e7e2;
+  --color-ink: #111110;
+  --color-muted: #8a8a84;
+  --font-sans: var(--font-ui), Arial, sans-serif;
+}
+
 @font-face {
   font-family: "Satisfy";
   src: url("/fonts/Satisfy-Regular.ttf") format("truetype");
@@ -35,10 +48,13 @@
   --radius-xs: 6px;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* In the base layer so Tailwind spacing utilities (hub screens) can win over it; unlayered it beat every p-/m- class. */
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html { scroll-behavior: smooth; }
@@ -857,3 +873,80 @@ p, h1, h2, h3, li, span { transition: color 0.18s; }
 }
 
 button, input, select, textarea { font-family: inherit; }
+
+/* ---- Hub admin (from the THC admin's globals.css) ---- */
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-menu-in {
+  animation: menu-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: top left;
+}
+
+/* A thin bar while the next admin page loads (hub-nav.tsx). */
+@keyframes nav-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.animate-nav-bar {
+  animation: nav-bar 900ms ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-nav-bar {
+    animation: none;
+  }
+}
+
+/* E-Sign: cards and panels ease in when they appear. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.animate-rise {
+  animation: rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
+  }
+}
+
+/* Phone app screens (Buyers inbox): the page itself never scrolls, bounces or slides sideways.
+   Only the lists inside it scroll. --app-h follows the visible area so the keyboard doesn't push things around. */
+html.app-locked,
+html.app-locked body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.app-locked {
+  --sab: env(safe-area-inset-bottom);
+  scrollbar-gutter: auto;
+}
+/* Keyboard up: no home-bar gap under the text box. */
+html.app-locked[data-kb] {
+  --sab: 0px;
+}
+/* iOS zooms into any field under 16px when tapped, which throws the whole screen off. */
+@media (pointer: coarse) {
+  html.app-locked input,
+  html.app-locked textarea,
+  html.app-locked select {
+    font-size: max(16px, 1em);
+  }
+}

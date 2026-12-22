@@ -34,7 +34,7 @@ export function AdminMenu({ role }: { role?: string }) {
 
   return (
     <div ref={ref} className="hl-nav">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={`hl-icon-btn${open ? " is-on" : ""}`}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={`hl-icon-btn hl-menu-btn${open ? " is-on" : ""}`}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
           <path className={`hl-burger-top${open ? " is-open" : ""}`} d="M4 7h16" />
           <path className={`hl-burger-mid${open ? " is-open" : ""}`} d="M4 12h16" />
