@@ -48,18 +48,22 @@ function Icon({ name, className }: { name: Panel; className: string }) {
 const lastData = new Map<string, BuyerHeaderData>();
 
 /** Pipeline header: Notifications (threads waiting on a reply), Tasks, and a Calendar (GHL appointments + tasks due). */
-export function BuyerHeaderTools({ status, actions }: {
+export function BuyerHeaderTools({ status, actions, allBoards = false }: {
   /** "Synced 2m ago" text on the left. */
   status?: React.ReactNode;
   /** The page's own buttons (open in GHL, refresh), after the divider. */
   actions?: React.ReactNode;
+  /** The Dashboard: the bell totals every board's waiting threads (and tasks come from both lists). */
+  allBoards?: boolean;
 }) {
-  const board = useBoard();
-  const [data, setData] = useState<BuyerHeaderData | null>(lastData.get(board.key) ?? null);
+  const ctx = useBoard();
+  const key = allBoards ? null : ctx.key;
+  const cacheKey = key ?? "all";
+  const [data, setData] = useState<BuyerHeaderData | null>(lastData.get(cacheKey) ?? null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const reload = () =>
-    loadBuyerHeaderData(board.key).then((d) => {
-      lastData.set(board.key, d);
+    loadBuyerHeaderData(key).then((d) => {
+      lastData.set(cacheKey, d);
       setData(d);
     }, () => {});
   useEffect(() => {
@@ -67,7 +71,7 @@ export function BuyerHeaderTools({ status, actions }: {
     const id = setInterval(reload, 90_000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload reads only the board key
-  }, [board.key]);
+  }, [cacheKey]);
   useEffect(() => {
     if (!panel) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setPanel(null);

@@ -20,7 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
     key: "dashboard",
     href: "/admin/dashboard",
     label: "Dashboard",
-    ownHeader: false,
+    ownHeader: true,
     icon: (
       <>
         <rect x="3" y="3" width="7" height="9" rx="1.5" />

@@ -8,7 +8,7 @@ import { sql } from "@/lib/hub/db";
 import { clock } from "@/lib/hub/format";
 import { listTasks, setStatus, type Task } from "@/lib/hub/tasks";
 import { ghl, ghlConfig, ghlContactUrl, locationUsers } from "@/lib/hub/ghl";
-import { boardOf, type BoardKey } from "@/lib/hub/boards";
+import { BOARDS, boardOf, type BoardKey } from "@/lib/hub/boards";
 
 /** A thread on the board that wants a reply. */
 export type BuyerAlert = { id: string; name: string; detail: string; at: number; href: string };
@@ -67,28 +67,33 @@ async function waiting(board: BoardKey) {
     ORDER BY b.last_in DESC LIMIT 40`;
 }
 
-/** The Pipeline header's bell, tasks and calendar for one board. */
-export async function loadBuyerHeaderData(board: BoardKey): Promise<BuyerHeaderData> {
+/** One board's waiting threads as bell alerts; `tagged` names the board in each (the Dashboard's all-board bell). */
+async function boardAlerts(key: BoardKey, tagged: boolean): Promise<BuyerAlert[]> {
+  const b = boardOf(key);
+  const rows = await waiting(key).catch(() => []);
+  return rows.map((r) => ({
+    id: `re:${tagged ? `${key}:` : ""}${r.id}:${r.last_in}`,
+    name: (r.name as string) || b.Noun,
+    detail: tagged ? `${b.label} · Waiting on a reply` : "Waiting on a reply",
+    at: Number(r.last_in),
+    href: `${b.route}?tab=inbox&c=${encodeURIComponent(r.id as string)}`,
+  }));
+}
+
+/**
+ * The Pipeline header's bell, tasks and calendar for one board. `null` (the Dashboard): the bell totals every
+ * board's waiting threads, and tasks come from both task lists.
+ */
+export async function loadBuyerHeaderData(board: BoardKey | null): Promise<BuyerHeaderData> {
   const me = await requireHubAdmin();
-  const b = boardOf(board);
-  const [tasks, replies, appointments] = await Promise.all([
-    listTasks({ scope: b.key === "sellers" ? "sellers" : "buyers" }).catch(() => [] as Task[]),
-    waiting(b.key).catch(() => []),
+  const scopes = board === null ? (["sellers", "buyers"] as const) : ([board === "sellers" ? "sellers" : "buyers"] as const);
+  const keys = board === null ? BOARDS.map((b) => b.key) : [boardOf(board).key];
+  const [tasks, alerts, appointments] = await Promise.all([
+    Promise.all(scopes.map((scope) => listTasks({ scope }).catch(() => [] as Task[]))).then((l) => l.flat()),
+    Promise.all(keys.map((k) => boardAlerts(k, board === null))).then((l) => l.flat().sort((a, b) => b.at - a.at)),
     ghlAppointments().catch(() => []),
   ]);
-  return {
-    ...clock(),
-    viewerId: me.userId,
-    alerts: replies.map((r) => ({
-      id: `re:${r.id}:${r.last_in}`,
-      name: (r.name as string) || b.Noun,
-      detail: "Waiting on a reply",
-      at: Number(r.last_in),
-      href: `${b.route}?tab=inbox&c=${encodeURIComponent(r.id as string)}`,
-    })),
-    tasks,
-    appointments,
-  };
+  return { ...clock(), viewerId: me.userId, alerts, tasks, appointments };
 }
 
 export async function setHeaderTaskDone(id: string, done: boolean) {
