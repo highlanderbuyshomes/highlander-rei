@@ -29,11 +29,22 @@ type DragState = {
   startFieldY: number;
 };
 
+type ResizeState = {
+  id: string;
+  pageIndex: number;
+  startMouseX: number;
+  startMouseY: number;
+  startWidth: number;
+  startHeight: number;
+};
+
 const FIELD_META: Record<FieldType, { label: string; color: string; w: number; h: number }> = {
   signature: { label: "Signature", color: "#237f96", w: 0.27,  h: 0.044 },
   initials:  { label: "Initials",  color: "#6b46c1", w: 0.12,  h: 0.038 },
   date:      { label: "Date",      color: "#3a7a50", w: 0.18,  h: 0.034 },
   text:      { label: "Text",      color: "#B8962E", w: 0.25,  h: 0.034 },
+  "annotation:erase": { label: "Eraser", color: "#d1d5db", w: 0.25, h: 0.04 },
+  "annotation:highlight": { label: "Highlighter", color: "#facc15", w: 0.3, h: 0.035 },
 };
 const DATA_FIELD_META = { color: "#d97706", w: 0.28, h: 0.034 };
 
@@ -62,6 +73,7 @@ export default function PdfFieldEditor({
   const [signerCount, setSignerCount] = useState(initialSignerCount);
   const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState<DragState | null>(null);
+  const [resizing, setResizing] = useState<ResizeState | null>(null);
   const dragMovedRef = useRef(false);
 
   const signerLabels: string[] = signerLabelsProp?.length
@@ -117,7 +129,7 @@ export default function PdfFieldEditor({
 
   // Global mouseup so dragging stops even if mouse leaves the page container
   useEffect(() => {
-    const up = () => setDragging(null);
+    const up = () => { setDragging(null); setResizing(null); };
     window.addEventListener("mouseup", up);
     return () => window.removeEventListener("mouseup", up);
   }, []);
@@ -131,7 +143,8 @@ export default function PdfFieldEditor({
     const meta = dataField
       ? { ...DATA_FIELD_META, label: dataField[1] }
       : FIELD_META[activeType] ?? FIELD_META.text;
-    const roleLabel = dataField ? "Agreement Data" : signerLabels[activeSigner] ?? `S${activeSigner + 1}`;
+    const annotation = activeType.startsWith("annotation:");
+    const roleLabel = dataField ? "Agreement Data" : annotation ? "Document Edit" : signerLabels[activeSigner] ?? `S${activeSigner + 1}`;
 
     setFields(prev => [...prev, {
       id: `f-${Date.now()}-${Math.random()}`,
@@ -142,7 +155,7 @@ export default function PdfFieldEditor({
       y: Math.max(0, Math.min(1 - meta.h, yPct - meta.h / 2)),
       width: meta.w,
       height: meta.h,
-      signerIndex: dataField ? -1 : activeSigner,
+      signerIndex: dataField || annotation ? -1 : activeSigner,
     }]);
   }
 
@@ -160,6 +173,21 @@ export default function PdfFieldEditor({
   }
 
   function handlePageMouseMove(e: React.MouseEvent<HTMLDivElement>, pageIndex: number) {
+    if (resizing && resizing.pageIndex === pageIndex) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const dx = (e.clientX - resizing.startMouseX) / rect.width;
+      const dy = (e.clientY - resizing.startMouseY) / rect.height;
+      dragMovedRef.current = true;
+      setFields(prev => prev.map(field => {
+        if (field.id !== resizing.id) return field;
+        return {
+          ...field,
+          width: Math.max(0.05, Math.min(1 - field.x, resizing.startWidth + dx)),
+          height: Math.max(0.02, Math.min(1 - field.y, resizing.startHeight + dy)),
+        };
+      }));
+      return;
+    }
     if (!dragging || dragging.pageIndex !== pageIndex) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const dx = (e.clientX - dragging.startMouseX) / rect.width;
@@ -175,6 +203,20 @@ export default function PdfFieldEditor({
     }));
   }
 
+  function handleResizeMouseDown(e: React.MouseEvent, field: Field, pageIndex: number) {
+    e.stopPropagation();
+    e.preventDefault();
+    dragMovedRef.current = true;
+    setResizing({
+      id: field.id,
+      pageIndex,
+      startMouseX: e.clientX,
+      startMouseY: e.clientY,
+      startWidth: field.width,
+      startHeight: field.height,
+    });
+  }
+
   function handleFieldClick(e: React.MouseEvent, field: Field) {
     e.stopPropagation();
     if (dragMovedRef.current) { dragMovedRef.current = false; return; }
@@ -187,7 +229,7 @@ export default function PdfFieldEditor({
     setSaving(false);
   }
 
-  const fieldTypes: FieldType[] = ["signature", "initials", "date", "text"];
+  const fieldTypes: FieldType[] = ["signature", "initials", "date", "text", "annotation:erase", "annotation:highlight"];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -229,7 +271,7 @@ export default function PdfFieldEditor({
         <div style={{ width: 1, height: 24, background: "rgba(255,255,255,0.12)" }} />
 
         {/* Signer role selector */}
-        {!activeType.startsWith("data:") && <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        {!activeType.startsWith("data:") && !activeType.startsWith("annotation:") && <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.35)", letterSpacing: "1px", textTransform: "uppercase" }}>For</span>
           {Array.from({ length: signerCount }, (_, i) => {
             const label = signerLabels[i] ?? `Signer ${i + 1}`;
@@ -274,7 +316,7 @@ export default function PdfFieldEditor({
 
       {/* Help text */}
       <div style={{ background: "#2a2a28", padding: "10px 20px", fontSize: "11.5px", color: "rgba(255,255,255,0.35)", textAlign: "center" }}>
-        Click to place a field · Drag to reposition · Click a field to remove it
+        Click to place · Drag a field to move · Drag its lower-right handle to resize · Click a field to remove
       </div>
 
       {/* PDF canvas area */}
@@ -313,10 +355,11 @@ export default function PdfFieldEditor({
 
                 {pageFields.map(field => {
                   const dataField = AGREEMENT_DATA_FIELDS.find(([key]) => key === field.type);
-                  const color = dataField ? DATA_FIELD_META.color : SIGNER_COLORS[field.signerIndex % 4];
+                  const annotation = field.type.startsWith("annotation:");
+                  const color = dataField ? DATA_FIELD_META.color : annotation ? FIELD_META[field.type].color : SIGNER_COLORS[field.signerIndex % 4];
                   const meta = dataField ? { ...DATA_FIELD_META, label: dataField[1] } : FIELD_META[field.type as FieldType] ?? FIELD_META.text;
-                  const roleLabel = dataField ? "AUTO-FILL" : signerLabels[field.signerIndex] ?? `S${field.signerIndex + 1}`;
-                  const isDraggingThis = dragging?.id === field.id;
+                  const roleLabel = dataField ? "AUTO-FILL" : annotation ? "DOCUMENT EDIT" : signerLabels[field.signerIndex] ?? `S${field.signerIndex + 1}`;
+                  const isDraggingThis = dragging?.id === field.id || resizing?.id === field.id;
                   return (
                     <div
                       key={field.id}
@@ -329,7 +372,7 @@ export default function PdfFieldEditor({
                         top:    `${field.y * 100}%`,
                         width:  `${field.width * 100}%`,
                         height: `${field.height * 100}%`,
-                        background: isDraggingThis ? `${color}45` : `${color}28`,
+                        background: field.type === "annotation:erase" ? "rgba(255,255,255,0.9)" : field.type === "annotation:highlight" ? "rgba(250,204,21,0.35)" : isDraggingThis ? `${color}45` : `${color}28`,
                         border: `1.5px solid ${color}`,
                         borderRadius: "3px",
                         cursor: isDraggingThis ? "grabbing" : "grab",
@@ -346,6 +389,12 @@ export default function PdfFieldEditor({
                       <span style={{ fontSize: "9px", color, fontWeight: 700, letterSpacing: "0.4px", whiteSpace: "nowrap", padding: "0 3px" }}>
                         {meta.label.toUpperCase()} · {roleLabel.toUpperCase()}
                       </span>
+                      <span
+                        onMouseDown={(event) => handleResizeMouseDown(event, field, pageIndex)}
+                        onClick={(event) => event.stopPropagation()}
+                        title="Drag to resize field"
+                        style={{ position: "absolute", right: 0, bottom: 0, width: 12, height: 12, background: color, borderRadius: "8px 0 2px 0", cursor: "nwse-resize" }}
+                      />
                     </div>
                   );
                 })}

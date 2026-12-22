@@ -30,14 +30,11 @@ const lbl: React.CSSProperties = { fontSize: "11px", color: "#4a4a4a", textTrans
 
 export default async function AgreementDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ review?: string }>;
 }) {
   await requireAdmin();
   const { id } = await params;
-  const { review } = await searchParams;
 
   const [a, contacts] = await Promise.all([
     prisma.agreement.findUnique({
@@ -110,6 +107,11 @@ export default async function AgreementDetailPage({
           </div>
         </div>
         <div className="agreement-detail-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          {a.status === "draft" && (
+            <a href="#agreement-details" style={{ display: "inline-flex", alignItems: "center", padding: "8px 16px", background: "#1a56db", color: "#ffffff", borderRadius: "6px", fontSize: "12.5px", textDecoration: "none", fontWeight: 600 }}>
+              Edit Draft Details
+            </a>
+          )}
           {a.completedPdfUrl && (
             <a href={a.completedPdfUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 16px", background: "#B8962E", color: "#ffffff", borderRadius: "6px", fontSize: "12.5px", textDecoration: "none", fontWeight: 600 }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -139,9 +141,9 @@ export default async function AgreementDetailPage({
       {a.pdfUrl && (
         <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "14px", padding: "20px 24px", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: "13px", fontWeight: 700, color: "#1a1a1a", marginBottom: "4px" }}>Fixed template document</div>
+            <div style={{ fontSize: "13px", fontWeight: 700, color: "#1a1a1a", marginBottom: "4px" }}>Mapped template document</div>
             <div style={{ fontSize: "12px", color: "#6b6b66", lineHeight: 1.5 }}>
-              This agreement uses an immutable copy of the uploaded template. Field positions can only be changed from Templates.
+              Edit the draft details below to rebuild this PDF with the latest mapped values. Field positions are managed from Templates.
             </div>
           </div>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -201,7 +203,7 @@ export default async function AgreementDetailPage({
         sendLinksAction={sendLinksWithId}
         baseUrl={baseUrl}
         emailEnabled={!!process.env.RESEND_API_KEY}
-        readyToSend={review === "send" && a.status === "draft"}
+        readyToSend={a.status === "draft"}
         sendBlockedReasons={sendBlockedReasons}
       />
 
@@ -229,19 +231,71 @@ export default async function AgreementDetailPage({
       )}
 
       {/* Edit form */}
-      <form action={updateWithId}>
+      <form action={updateWithId} id="agreement-details" style={{ scrollMarginTop: "84px" }}>
         <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "14px", padding: "28px", display: "flex", flexDirection: "column", gap: "20px", marginBottom: "16px" }}>
           <div>
-            <div style={{ fontFamily: "var(--font-display), serif", fontSize: "13px", letterSpacing: "1.5px", color: "#1a1a1a", marginBottom: "14px", paddingBottom: "8px", borderBottom: "1px solid #e8e6e1" }}>DETAILS</div>
+            <div style={{ fontFamily: "var(--font-display), serif", fontSize: "13px", letterSpacing: "1.5px", color: "#1a1a1a", marginBottom: "8px" }}>EDIT MAPPED AGREEMENT DETAILS</div>
+            <div style={{ fontSize: "12px", color: "#6b6b66", lineHeight: 1.5, marginBottom: "14px", paddingBottom: "12px", borderBottom: "1px solid #e8e6e1" }}>
+              Saving changes regenerates the agreement PDF so its mapped address, pricing, names, title office, and other details stay current.
+            </div>
             <div style={{ display: "grid", gap: "14px" }}>
               <div><label style={lbl}>Property Address *</label><input name="address" required defaultValue={a.address} style={inp} /></div>
               <div><label style={lbl}>Seller(s)</label><input name="sellers" required defaultValue={a.sellers} style={inp} /></div>
+              <div className="new-agreement-grid-2">
+                <div><label style={lbl}>Agreement Date</label><input name="agreementDate" defaultValue={a.agreementDate ?? ""} style={inp} /></div>
+                <div><label style={lbl}>Buyer Name</label><input name="companyBuyer" defaultValue={a.companyBuyer ?? ""} style={inp} /></div>
+              </div>
+              <div className="new-agreement-grid-2">
+                <div><label style={lbl}>Seller 1 Name</label><input name="seller1Name" defaultValue={a.seller1Name ?? ""} style={inp} /></div>
+                <div><label style={lbl}>Seller 2 Name</label><input name="seller2Name" defaultValue={a.seller2Name ?? ""} style={inp} /></div>
+              </div>
+              {(a.type === "cash_offer" || a.type === "flex_equity" || a.type === "aif_novation") && (
+                <>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>Purchase Price</label><input name="offerPrice" defaultValue={a.offerPrice ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Earnest Money</label><input name="earnestMoney" defaultValue={a.earnestMoney ?? ""} style={inp} /></div>
+                  </div>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>Cash at Closing</label><input name="cashAtClosing" defaultValue={a.cashAtClosing ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Inspection Period</label><input name="inspectionPeriod" defaultValue={a.inspectionPeriod ?? ""} style={inp} /></div>
+                  </div>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>Title / Attorney Office</label><input name="titleOffice" defaultValue={a.titleOffice ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Days to Closing</label><input name="daysToClosing" defaultValue={a.daysToClosing ?? ""} style={inp} /></div>
+                  </div>
+                  <div><label style={lbl}>Closing Date</label><input name="closingDate" defaultValue={a.closingDate ?? ""} style={inp} /></div>
+                </>
+              )}
+              {a.type === "listing" && (
+                <>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>List Price</label><input name="listPrice" defaultValue={a.listPrice ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Broker Compensation</label><input name="brokerComp" defaultValue={a.brokerComp ?? ""} style={inp} /></div>
+                  </div>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>Listing Start</label><input name="listingStart" defaultValue={a.listingStart ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Listing End</label><input name="listingEnd" defaultValue={a.listingEnd ?? ""} style={inp} /></div>
+                  </div>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>Agent Name</label><input name="agentName" defaultValue={a.agentName ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Agent Email</label><input name="agentEmail" defaultValue={a.agentEmail ?? ""} style={inp} /></div>
+                  </div>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>Agent Phone</label><input name="agentPhone" defaultValue={a.agentPhone ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Agent License</label><input name="agentLicense" defaultValue={a.agentLicense ?? ""} style={inp} /></div>
+                  </div>
+                  <div className="new-agreement-grid-2">
+                    <div><label style={lbl}>Brokerage Name</label><input name="brokerageName" defaultValue={a.brokerageName ?? ""} style={inp} /></div>
+                    <div><label style={lbl}>Agency Relationship</label><input name="agencyRelationship" defaultValue={a.agencyRelationship ?? ""} style={inp} /></div>
+                  </div>
+                </>
+              )}
               <div><label style={lbl}>Notes (internal)</label><textarea name="notes" rows={2} defaultValue={a.notes ?? ""} style={{ ...inp, resize: "vertical" }} /></div>
             </div>
           </div>
           <div style={{ borderTop: "1px solid #e8e6e1", paddingTop: "14px" }}>
             <button type="submit" style={{ padding: "9px 22px", background: "#1a1a1a", color: "#ffffff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-              Save Changes
+              Save Changes & Refresh PDF
             </button>
           </div>
         </div>

@@ -139,7 +139,7 @@ export default function NewAgreementForm({ defaultType }: { defaultType: string 
             )}
 
             {/* ── Deal Terms: Flex Equity + Cash Offer ── */}
-            {(isFlexEquity || isCashOffer) && (
+            {(isFlexEquity || isCashOffer || isAifNovation) && (
               <div>
                 <div style={secHead}>DEAL TERMS</div>
                 <div style={{ display: "grid", gap: "14px" }}>
@@ -159,18 +159,18 @@ export default function NewAgreementForm({ defaultType }: { defaultType: string 
                       <input name="cashAtClosing" required placeholder="$149,000" style={inp} />
                     </div>
                     <div>
-                      <label style={lbl}>Inspection Period</label>
-                      <input name="inspectionPeriod" placeholder="10 Business Days" style={inp} />
+                      <label style={lbl}>Inspection Period{isAifNovation ? " *" : ""}</label>
+                      <input name="inspectionPeriod" required={isAifNovation} placeholder="10 Business Days" style={inp} />
                     </div>
                   </div>
                   <div className="new-agreement-grid-2">
                     <div>
-                      <label style={lbl}>Title / Attorney Office</label>
-                      <input name="titleOffice" placeholder="Magnus AZ Title Agency" style={inp} />
+                      <label style={lbl}>Title / Attorney Office{isAifNovation ? " *" : ""}</label>
+                      <input name="titleOffice" required={isAifNovation} placeholder="Magnus AZ Title Agency" style={inp} />
                     </div>
                     <div>
-                      <label style={lbl}>Days to Closing</label>
-                      <input name="daysToClosing" placeholder="30" style={inp} />
+                      <label style={lbl}>Days to Closing{isAifNovation ? " *" : ""}</label>
+                      <input name="daysToClosing" required={isAifNovation} placeholder="30" style={inp} />
                     </div>
                   </div>
                 </div>
@@ -211,6 +211,20 @@ export default function NewAgreementForm({ defaultType }: { defaultType: string 
                       <label style={lbl}>Brokerage Name</label>
                       <input name="brokerageName" placeholder="Highlander REI LLC" style={inp} />
                     </div>
+                  </div>
+                  <div className="new-agreement-grid-2">
+                    <div>
+                      <label style={lbl}>Agent Email</label>
+                      <input name="agentEmail" type="email" placeholder="agent@example.com" style={inp} />
+                    </div>
+                    <div>
+                      <label style={lbl}>Agent Phone</label>
+                      <input name="agentPhone" placeholder="(602) 555-0100" style={inp} />
+                    </div>
+                  </div>
+                  <div>
+                    <label style={lbl}>Agent License</label>
+                    <input name="agentLicense" placeholder="License number" style={inp} />
                   </div>
                   <div>
                     <label style={lbl}>Agency Relationship</label>

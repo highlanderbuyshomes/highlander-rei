@@ -54,6 +54,7 @@ async function finalizeAgreement(agreementId: string) {
 
   // ── 1. Stamp PDF ─────────────────────────────────────────────────────────
   let completedPdfUrl: string | null = null;
+  let completedPdfBytes: Buffer | null = null;
 
   if (agreement.pdfUrl && process.env.BLOB_READ_WRITE_TOKEN) {
     try {
@@ -95,9 +96,10 @@ async function finalizeAgreement(agreementId: string) {
 
         const stamped = await stampPdf(pdfBytes, stampFields, signers);
 
+        completedPdfBytes = Buffer.from(stamped);
         const blob = await put(
           `agreements/executed-${agreementId}-${Date.now()}.pdf`,
-          Buffer.from(stamped),
+          completedPdfBytes,
           { access: "public", contentType: "application/pdf" }
         );
         completedPdfUrl = blob.url;
@@ -151,15 +153,23 @@ async function finalizeAgreement(agreementId: string) {
   const recipients = [
     ...agreement.signers.map(s => ({ name: s.name, email: s.email })),
     ...(adminEmail ? [{ name: "Highlander REI", email: adminEmail }] : []),
+    { name: "Highlander REI Acquisitions", email: "acquisitions@highlanderrei.com" },
   ];
+  const uniqueRecipients = [...new Map(recipients.map(recipient => [recipient.email.toLowerCase(), recipient])).values()];
 
   await Promise.allSettled(
-    recipients.map(r =>
+    uniqueRecipients.map(r =>
       resend.emails.send({
         from: fromEmail,
         to:   r.email,
         subject: `Executed: ${typeLabel} — ${agreement.address}`,
         html:  bodyHtml(r.name),
+        attachments: r.email.toLowerCase() === "acquisitions@highlanderrei.com" && completedPdfBytes
+          ? [{
+              filename: `Executed Agreement - ${agreement.address}.pdf`,
+              content: completedPdfBytes,
+            }]
+          : undefined,
       })
     )
   );

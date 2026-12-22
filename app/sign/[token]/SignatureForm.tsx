@@ -49,7 +49,7 @@ export default function SignatureForm({
   const [signingStarted, setSigningStarted] = useState(false);
   const [appliedFields, setAppliedFields] = useState<string[]>([]);
   const [pages, setPages] = useState<string[]>([]);
-  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(!!pdfUrl);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
@@ -60,7 +60,7 @@ export default function SignatureForm({
   const lastPos = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (!signingStarted || !pdfUrl || pages.length > 0) return;
+    if (!pdfUrl || pages.length > 0) return;
     let cancelled = false;
 
     async function loadPdf() {
@@ -97,7 +97,7 @@ export default function SignatureForm({
 
     loadPdf();
     return () => { cancelled = true; };
-  }, [pages.length, pdfUrl, signingStarted]);
+  }, [pages.length, pdfUrl]);
 
   useEffect(() => {
     if (!signingStarted || pages.length === 0 || !firstClickFieldId) return;
@@ -221,7 +221,6 @@ export default function SignatureForm({
       return;
     }
     setError("");
-    setPdfLoading(true);
     setSigningStarted(true);
   }
 
@@ -285,15 +284,25 @@ export default function SignatureForm({
             <div style={{ fontSize: "12px", color: "#777781", marginBottom: "5px" }}>Signing as</div>
             <div style={{ fontSize: "15px", fontWeight: 700 }}>{signerName}</div>
           </div>
-          {pdfUrl && <a href={pdfUrl} target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", padding: "13px", border: "1px solid #d8d8dc", borderRadius: "12px", color: "#111110", textDecoration: "none", fontSize: "13px", fontWeight: 650, marginBottom: "12px" }}>Review exact PDF</a>}
-          <button type="button" onClick={() => setStep("adopt")} style={buttonStyle()}>Start</button>
+          <button type="button" onClick={() => setStep("adopt")} style={buttonStyle()}>Review Agreement</button>
+          {pdfLoading && <div style={{ padding: "22px 0 4px", color: "#777781", fontSize: "13px", textAlign: "center" }}>Loading agreement…</div>}
+          {pdfUrl && pages.length > 0 && (
+            <div style={{ marginTop: "18px", background: "#eeeeef", borderRadius: "14px", padding: "10px", maxHeight: "540px", overflowY: "auto" }}>
+              {pages.map((dataUrl, pageIndex) => (
+                <div key={pageIndex} style={{ marginBottom: pageIndex === pages.length - 1 ? 0 : "10px" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={dataUrl} alt={`Agreement page ${pageIndex + 1}`} style={{ display: "block", width: "100%", height: "auto", boxShadow: "0 3px 12px rgba(0,0,0,0.12)" }} />
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
       {step === "adopt" && (
         <section>
           <h1 style={{ margin: "0 0 7px", fontSize: "25px", letterSpacing: "-0.6px" }}>Choose your signature</h1>
-          <p style={{ margin: "0 0 22px", color: "#777781", fontSize: "13px", lineHeight: 1.6 }}>We will apply your adopted signature and initials to every place assigned to you.</p>
+          <p style={{ margin: "0 0 22px", color: "#777781", fontSize: "13px", lineHeight: 1.6 }}>After adopting your signature, you will click each assigned field directly in the agreement. Nothing is signed until you complete those fields.</p>
 
           <div style={{ display: "flex", background: "#f2f2f4", borderRadius: "12px", padding: "4px", marginBottom: "18px" }}>
             {(["type", "draw"] as const).map((option) => (
@@ -306,7 +315,7 @@ export default function SignatureForm({
           {tab === "type" ? (
             <div style={{ border: "1px solid #d8d8dc", borderRadius: "14px", padding: "18px", marginBottom: "18px" }}>
               <label style={{ display: "block", fontSize: "11px", color: "#777781", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.8px", fontWeight: 700 }}>Full legal name</label>
-              <input value={typedName} onChange={(e) => setTypedName(e.target.value)} style={{ width: "100%", boxSizing: "border-box", border: 0, outline: 0, padding: 0, fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "27px", color: "#111110" }} />
+              <input value={typedName} onChange={(e) => setTypedName(e.target.value)} style={{ width: "100%", boxSizing: "border-box", border: 0, outline: 0, padding: 0, fontFamily: '"Satisfy", cursive', fontSize: "27px", color: "#111110" }} />
             </div>
           ) : (
             <div style={{ marginBottom: "18px" }}>
@@ -321,7 +330,7 @@ export default function SignatureForm({
           {initialsFields.length > 0 && (
             <div style={{ border: "1px solid #d8d8dc", borderRadius: "14px", padding: "16px", marginBottom: "18px" }}>
               <label style={{ display: "block", fontSize: "11px", color: "#777781", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.8px", fontWeight: 700 }}>Initials</label>
-              <input value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase().slice(0, 4))} style={{ width: "100%", boxSizing: "border-box", border: 0, outline: 0, padding: 0, fontFamily: "Georgia, serif", fontStyle: "italic", fontSize: "24px", color: "#111110" }} />
+              <input value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase().slice(0, 4))} style={{ width: "100%", boxSizing: "border-box", border: 0, outline: 0, padding: 0, fontFamily: '"Satisfy", cursive', fontSize: "28px", fontWeight: 400, color: "#111110" }} />
             </div>
           )}
 
@@ -393,8 +402,9 @@ export default function SignatureForm({
                               border: clickable ? `2px solid ${applied ? "#238636" : "#1a56db"}` : "none",
                               borderRadius: "4px", background: clickable ? (applied ? "rgba(35,134,54,0.12)" : "rgba(26,86,219,0.14)") : "transparent",
                               color: "#111110", padding: "1px 3px", boxSizing: "border-box", overflow: "hidden",
-                              cursor: clickable && !applied ? "pointer" : "default", fontFamily: field.type === "signature" || field.type === "initials" ? "Georgia, serif" : "inherit",
-                              fontStyle: field.type === "signature" || field.type === "initials" ? "italic" : "normal", fontSize: "clamp(7px, 1.6vw, 14px)", fontWeight: clickable ? 700 : 500,
+                              cursor: clickable && !applied ? "pointer" : "default",
+                              fontFamily: field.type === "signature" || field.type === "initials" ? '"Satisfy", cursive' : "inherit",
+                              fontStyle: "normal", fontSize: field.type === "initials" ? "clamp(8px, 1.8vw, 15px)" : "clamp(7px, 1.6vw, 14px)", fontWeight: field.type === "signature" || field.type === "initials" ? 400 : clickable ? 700 : 500,
                               display: "flex", alignItems: "center", justifyContent: "center",
                             }}
                           >

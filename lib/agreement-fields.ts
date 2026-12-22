@@ -22,10 +22,25 @@ export const AGREEMENT_DATA_FIELDS = [
   ["data:inspectionPeriod", "Inspection Period"],
   ["data:titleOffice", "Title / Attorney Office"],
   ["data:daysToClosing", "Days to Closing"],
+  ["data:closingDate", "Closing Date"],
+  ["data:listPrice", "List Price"],
+  ["data:listingStart", "Listing Start Date"],
+  ["data:listingEnd", "Listing End Date"],
+  ["data:agentName", "Agent Name"],
+  ["data:agentEmail", "Agent Email"],
+  ["data:agentPhone", "Agent Phone"],
+  ["data:agentLicense", "Agent License"],
+  ["data:brokerageName", "Brokerage Name"],
+  ["data:agencyRelationship", "Agency Relationship"],
+  ["data:brokerComp", "Broker Compensation"],
 ] as const;
 
 export function isAgreementDataField(field: Pick<AgreementField, "type">) {
   return field.type.startsWith("data:");
+}
+
+export function isTemplateAnnotationField(field: Pick<AgreementField, "type">) {
+  return field.type === "annotation:erase" || field.type === "annotation:highlight";
 }
 
 type AgreementFieldContext = {
@@ -44,13 +59,14 @@ export function resolveAgreementFields<T extends AgreementField>(
 ): T[] {
   const hasSeller2 = !!context.seller2Name?.trim();
   const dataFields = fields.filter(isAgreementDataField);
-  const signerFields = fields.filter((field) => !isAgreementDataField(field));
+  const annotationFields = fields.filter(isTemplateAnnotationField);
+  const signerFields = fields.filter((field) => !isAgreementDataField(field) && !isTemplateAnnotationField(field));
 
   if (context.type === "cash_offer" || context.type === "flex_equity" || context.type === "aif_novation") {
     const buyerIndex = hasSeller2 ? 2 : 1;
     const hasBuyer = context.signerCount > buyerIndex;
 
-    return [...dataFields, ...signerFields.flatMap((field) => {
+    return [...annotationFields, ...dataFields, ...signerFields.flatMap((field) => {
       if (field.signerIndex === 0 && context.signerCount > 0) return [field];
       if (field.signerIndex === 1) return hasSeller2 ? [field] : [];
       if (field.signerIndex === 2 && hasBuyer) return [{ ...field, signerIndex: buyerIndex }];
@@ -62,21 +78,21 @@ export function resolveAgreementFields<T extends AgreementField>(
     const buyerIndex = hasSeller2 ? 2 : 1;
     const hasBuyer = context.signerCount > buyerIndex;
 
-    return [...dataFields, ...signerFields.flatMap((field) => {
+    return [...annotationFields, ...dataFields, ...signerFields.flatMap((field) => {
       if (field.signerIndex === 0 && context.signerCount > 0) return [field];
       if (field.signerIndex === 1 && hasBuyer) return [{ ...field, signerIndex: buyerIndex }];
       return [];
     })];
   }
 
-  return [...dataFields, ...signerFields.filter((field) => field.signerIndex < context.signerCount)];
+  return [...annotationFields, ...dataFields, ...signerFields.filter((field) => field.signerIndex < context.signerCount)];
 }
 
 export function getResolvedSigningFields<T extends AgreementField>(
   fields: T[],
   context: AgreementFieldContext
 ): T[] {
-  return resolveAgreementFields(fields, context).filter((field) => !isAgreementDataField(field));
+  return resolveAgreementFields(fields, context).filter((field) => !isAgreementDataField(field) && !isTemplateAnnotationField(field));
 }
 
 export function getInitialSigningFields<T extends AgreementField>(
@@ -132,9 +148,9 @@ export function getAgreementFieldIssues(
 
   fields.forEach((field, index) => {
     const fieldName = field.label?.trim() || `Field ${index + 1}`;
-    if (!allowedTypes.has(field.type) && !isAgreementDataField(field)) issues.push(`${fieldName} has an unsupported type.`);
+    if (!allowedTypes.has(field.type) && !isAgreementDataField(field) && !isTemplateAnnotationField(field)) issues.push(`${fieldName} has an unsupported type.`);
     if (!Number.isInteger(field.page) || field.page < 1) issues.push(`${fieldName} has an invalid page.`);
-    if (!isAgreementDataField(field) && (!Number.isInteger(field.signerIndex) || field.signerIndex < 0 || field.signerIndex >= signerCount)) {
+    if (!isAgreementDataField(field) && !isTemplateAnnotationField(field) && (!Number.isInteger(field.signerIndex) || field.signerIndex < 0 || field.signerIndex >= signerCount)) {
       issues.push(`${fieldName} points to a signer who is not on this agreement.`);
     }
     if (![field.x, field.y, field.width, field.height].every(Number.isFinite)) {
@@ -148,7 +164,7 @@ export function getAgreementFieldIssues(
   });
 
   for (let signerIndex = 0; signerIndex < signerCount; signerIndex += 1) {
-    if (!fields.some((field) => !isAgreementDataField(field) && field.signerIndex === signerIndex && field.type === "signature")) {
+    if (!fields.some((field) => !isAgreementDataField(field) && !isTemplateAnnotationField(field) && field.signerIndex === signerIndex && field.type === "signature")) {
       issues.push(`Signer ${signerIndex + 1} needs a signature field.`);
     }
   }
