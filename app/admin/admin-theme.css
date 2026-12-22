@@ -2,6 +2,8 @@
    the True Home Capital admin. Scoped to .hl-admin so the public site is untouched. */
 
 .hl-admin {
+  /* Width of the desktop rail (hub-nav). The shell, progress bar and full-screen Pipeline views offset by it. */
+  --rail-w: 76px;
   --hl-ink: #1a1a1a;
   --hl-ink-2: #2b2b2b;
   --hl-night: #111111;

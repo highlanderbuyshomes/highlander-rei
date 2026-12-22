@@ -9,7 +9,7 @@ import { AdminNav } from "../../hub-nav";
 import { ViewToggle } from "./tabs";
 import { BoardTabs } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
-import { useBoard } from "./board-context";
+import { useBoard, useGhlContactUrl } from "./board-context";
 import { BuyerDialer, BuyerProfile } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
 
@@ -1061,6 +1061,7 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
   const [showDeals, setShowDeals] = useState(false);
   const [pending, start] = useTransition();
   const [vipError, setVipError] = useState<string | null>(null);
+  const ghlHref = useGhlContactUrl()(b.contactId ?? null);
   const deals = dealCount(b);
   const board = useBoard();
 
@@ -1095,16 +1096,18 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
                 <path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8Z" />
               </svg>
             </button>
-            <a
-              href={`/admin/buyers/open?id=${encodeURIComponent(b.contactId ? `ghl:${b.contactId}` : b.id)}`}
-              target="_blank"
-              rel="noreferrer"
-              title="Open in GHL"
-              aria-label="Open in GHL"
-              className="grid h-8 w-8 place-items-center rounded-full hover:bg-[#F0F2F5]"
-            >
-              <GhlMark />
-            </a>
+            {ghlHref && (
+              <a
+                href={ghlHref}
+                target="_blank"
+                rel="noreferrer"
+                title="Open in GHL"
+                aria-label="Open in GHL"
+                className="grid h-8 w-8 place-items-center rounded-full hover:bg-[#F0F2F5]"
+              >
+                <GhlMark />
+              </a>
+            )}
             <button onClick={onClose} aria-label="Close" title="Close" className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F0F2F5] text-ink/60 transition-colors hover:bg-[#E4E7EC] hover:text-ink">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
             </button>

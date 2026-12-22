@@ -3,6 +3,7 @@
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import type { Prisma } from "@prisma/client";
 
 const OFFER_PIPELINE_STAGES = ["offer_made", "accepted", "signed", "closed", "referral"] as const;
@@ -15,7 +16,7 @@ function jsonObject(value: Prisma.JsonValue | null): Record<string, Prisma.Input
 
 function revalidate() {
   revalidatePath("/admin/offers");
-  revalidatePath("/admin/buyers");
+  revalidateBoards();
 }
 
 function parseList(val: FormDataEntryValue | null): string[] {

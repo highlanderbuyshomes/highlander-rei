@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { syncGhlConversations } from "@/lib/integrations/ghl-conversations";
 
 // Called by .github/workflows/ghl-conversations.yml. The repo is public:
@@ -18,6 +18,6 @@ function authorized(req: NextRequest): boolean {
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const result = await syncGhlConversations(240_000);
-  revalidatePath("/admin/buyers");
+  revalidateBoards();
   return NextResponse.json(result, { status: result.error ? 502 : 200 });
 }

@@ -315,7 +315,7 @@ export function PipelineView({
   ];
 
   return (
-    <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[76px]">
+    <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
       <header className="shrink-0 bg-navy text-white">
         <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
           <AdminNav active={board.nav} />
@@ -669,7 +669,7 @@ export function DealCard({
   return (
     <>
       <div className="fixed inset-0 z-30 bg-navy-deep/40 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="fixed inset-x-0 top-0 z-40 flex h-[var(--app-h,100dvh)] flex-col bg-white shadow-2xl md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(880px,calc(100dvh-3rem))] md:w-[min(1120px,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:overflow-hidden md:rounded-2xl">
+      <aside className="fixed inset-x-0 top-0 z-40 flex h-[var(--app-h,100dvh)] flex-col bg-white shadow-2xl md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(880px,calc(100dvh-3rem))] md:w-[min(1120px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1120px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:overflow-hidden md:rounded-2xl">
         <div className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-3 pb-3 pt-3 max-md:[border-top:env(safe-area-inset-top)_solid_var(--color-navy)] md:px-5">
           <button onClick={onClose} aria-label="Back" className="-ml-1 text-navy md:hidden">
             <Svg className="h-7 w-7">{P.back}</Svg>
@@ -862,7 +862,7 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
   return (
     <>
       <div className="fixed inset-0 z-30 bg-navy-deep/25 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="fixed inset-x-0 top-0 z-40 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-[#F5F6F8] md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(640px,calc(100dvh-4rem))] md:w-[min(920px,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:border-[#D3D8E0] md:shadow-2xl">
+      <div className="fixed inset-x-0 top-0 z-40 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-[#F5F6F8] md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(640px,calc(100dvh-4rem))] md:w-[min(920px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(920px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-2xl md:border md:border-[#D3D8E0] md:shadow-2xl">
         <div className="flex shrink-0 items-center gap-3 border-b border-[#D3D8E0] bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-navy to-navy-deep text-sm font-semibold text-white">{initials(o.contactName) || "?"}</span>
           <span className="min-w-0 flex-1">
@@ -984,7 +984,7 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
   return (
     <>
       <div className="fixed inset-0 z-30 bg-navy-deep/25 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="fixed inset-0 z-40 flex gap-3 bg-[#EEF0F3] md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(680px,calc(100dvh-4rem))] md:w-[min(1040px,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:p-3 md:shadow-2xl">
+      <div className="fixed inset-0 z-40 flex gap-3 bg-[#EEF0F3] md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(680px,calc(100dvh-4rem))] md:w-[min(1040px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1040px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-2xl md:p-3 md:shadow-2xl">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-xl md:border md:border-[#D3D8E0] md:shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
           <div className="flex shrink-0 items-center gap-3 border-b border-[#D3D8E0] bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-5">
             <button onClick={onClose} aria-label="Back" className="-ml-1 text-navy md:hidden">

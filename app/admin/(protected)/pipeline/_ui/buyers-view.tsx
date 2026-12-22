@@ -313,7 +313,7 @@ export function BuyersView({
   ];
 
   return (
-    <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[76px]">
+    <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
       <header className={`shrink-0 bg-navy text-white ${openId ? "max-md:hidden" : ""}`}>
         <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
           <AdminNav active={board.nav} />

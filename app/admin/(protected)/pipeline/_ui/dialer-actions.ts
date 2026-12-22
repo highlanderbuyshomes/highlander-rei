@@ -11,7 +11,7 @@ import { buyBoxFieldIds, buyerRecord, buyersPipeline, cardOf, ensureGhlContact, 
 import { moveOpp, placeContact } from "@/lib/hub/ghl-pipeline";
 import { sendContactText } from "./actions";
 import { BUYER_TYPES, formatPriceRange, OUTCOMES, outcome, stageFor, stageOutcomeId, stageOutcomes, type BuyBox, type CallLog, type OutcomeOption, type Person } from "./dialer-shared";
-import type { BoardKey } from "@/lib/hub/boards";
+import { boardOf, type BoardKey } from "@/lib/hub/boards";
 
 type Result = { error?: string };
 /** Localhost without GHL: sends are skipped (nothing leaves) so the dialer's flow can still be tried. Never in production. */
@@ -273,7 +273,7 @@ export async function logCall(
           await patchMirrorOpp(card.id, { stageId: stage.id, status: "open" }, board);
         } else {
           const b = await buyerRecord(buyerId, board);
-          await setMirrorCard(cid, { id: await placeContact(cid, b?.name || (board === "buyers" ? "Buyer" : "Agent"), stage.id, board), stageId: stage.id }, board);
+          await setMirrorCard(cid, { id: await placeContact(cid, b?.name || boardOf(board).Noun, stage.id, board), stageId: stage.id }, board);
         }
         movedTo = stage.name;
       }

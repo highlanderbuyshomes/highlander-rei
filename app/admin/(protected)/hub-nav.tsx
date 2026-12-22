@@ -183,7 +183,7 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
   const settings = items.find((p) => p.key === "settings");
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-[70] hidden w-[76px] flex-col items-center bg-navy-deep pb-3 pt-5 text-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-[70] hidden w-[var(--rail-w)] flex-col items-center bg-navy-deep pb-3 pt-5 text-white lg:flex">
         <Link href={role === "caller" ? "/admin/dialer" : "/admin/dashboard"} aria-label="Highlander REI home" className="mb-5">
           <HubMark className="h-10 w-10 text-base" />
         </Link>
@@ -229,11 +229,11 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
         <NavDone onDone={done} />
       </Suspense>
       {pending && (
-        <div className="fixed inset-x-0 top-0 z-[80] h-0.5 overflow-hidden lg:left-[76px]" aria-hidden>
+        <div className="fixed inset-x-0 top-0 z-[80] h-0.5 overflow-hidden lg:left-[var(--rail-w)]" aria-hidden>
           <div className="animate-nav-bar h-full w-1/3 bg-gold" />
         </div>
       )}
-      <div className="admin-shell lg:pl-[76px]">{children}</div>
+      <div className="admin-shell lg:pl-[var(--rail-w)]">{children}</div>
     </>
   );
 }

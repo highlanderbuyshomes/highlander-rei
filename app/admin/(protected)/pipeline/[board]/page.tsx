@@ -5,7 +5,7 @@ import { requireHubAdmin } from "@/lib/hub/auth";
 import { boardOf, isBoardKey, missingPipelineMessage, type BoardKey } from "@/lib/hub/boards";
 import { clock } from "@/lib/hub/format";
 import { loadInbox } from "@/lib/hub/dispo-inbox";
-import { ghlConfig, ghlOpportunitiesUrl } from "@/lib/hub/ghl";
+import { ghlConfig, ghlContactUrl, ghlOpportunitiesUrl } from "@/lib/hub/ghl";
 import { ghlInboxStale, syncGhlInbox } from "@/lib/hub/ghl-inbox";
 import { loadPipeline } from "@/lib/hub/ghl-pipeline";
 import { buyersPipeline, loadBuyerRecords, pipelineNames, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
@@ -47,6 +47,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
   const board = boardOf(key);
   // No GHL token: every view shows its "Connect GHL in Settings" empty state without reading anything.
   const connected = !!ghlConfig();
+  const contactBase = connected ? ghlContactUrl("") : null;
 
   if (tab === "list" || tab === "directory" || (!tab && !c)) {
     const [{ buyers, syncedAt }, status] = connected
@@ -55,7 +56,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
     // Copy the pipeline's cards in every few minutes and catch up on edits made inside GHL.
     if (status.connected && !status.error) after(() => syncGhlBuyers(150, false, board.key).catch((e) => console.error("syncGhlBuyers", board.key, e)));
     return (
-      <BoardProvider board={board.key}>
+      <BoardProvider board={board.key} contactBase={contactBase}>
         <BuyerListView {...clock()} buyers={buyers} syncedAt={syncedAt} status={status} />
       </BoardProvider>
     );
@@ -64,7 +65,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
   if (tab === "pipeline") {
     const res = await loadPipeline(board.key);
     return (
-      <BoardProvider board={board.key}>
+      <BoardProvider board={board.key} contactBase={contactBase}>
         <PipelineView {...clock()} {...res} ghlUrl={res.connected ? ghlOpportunitiesUrl() : null} />
       </BoardProvider>
     );
@@ -72,7 +73,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
 
   if (!connected) {
     return (
-      <BoardProvider board={board.key}>
+      <BoardProvider board={board.key} contactBase={contactBase}>
         <BuyersView {...clock()} rows={[]} syncedAt={0} syncOk initialOpen={null} status={{ connected: false, error: null }} stages={[]} stageByPhone={{}} boxes={[]} />
       </BoardProvider>
     );
@@ -104,7 +105,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
       (r.email && onBoard.has(`e:${r.email.toLowerCase()}`)),
   );
   return (
-    <BoardProvider board={board.key}>
+    <BoardProvider board={board.key} contactBase={contactBase}>
       <BuyersView
         {...clock()}
         rows={rows}
