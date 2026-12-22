@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import AgreementsView from "./AgreementsView";
 import TemplatesView from "./TemplatesView";
+import { ESignHeader } from "./_ui/esign-header";
 
-export const metadata: Metadata = { title: "Agreements | Highlander REI" };
+export const metadata: Metadata = { title: "E-Sign | Highlander REI" };
 
-type Params = { tab?: string; folder?: string; q?: string; type?: string; page?: string };
+type Params = { tab?: string; folder?: string; q?: string; type?: string; page?: string; status?: string; sent?: string };
 
 export default async function AgreementsPage({
   searchParams,
@@ -15,29 +15,14 @@ export default async function AgreementsPage({
   const params = await searchParams;
   const activeTab = params.tab === "templates" ? "templates" : "agreements";
 
-  const TABS: { key: "agreements" | "templates"; label: string; href: string }[] = [
-    { key: "agreements", label: "Agreements", href: "/admin/agreements" },
-    { key: "templates", label: "Templates", href: "/admin/agreements?tab=templates" },
-  ];
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "calc(100vh - 56px)" }}>
-      <div style={{ display: "flex", gap: "2px", padding: "16px 32px 0", borderBottom: "1px solid #e8e6e1", background: "#ffffff", flexShrink: 0 }}>
-        {TABS.map(({ key, label, href }) => (
-          <Link key={key} href={href} style={{
-            fontSize: "12.5px", fontWeight: activeTab === key ? 600 : 400,
-            color: activeTab === key ? "#1a1a1a" : "#6b6b66",
-            textDecoration: "none", padding: "8px 16px 12px",
-            borderBottom: activeTab === key ? "2px solid #1a1a1a" : "2px solid transparent",
-            marginBottom: "-1px", letterSpacing: "0.3px",
-          }}>
-            {label}
-          </Link>
-        ))}
-      </div>
+    <div className="flex min-h-[calc(100vh-56px)] flex-col bg-canvas">
+      <ESignHeader activeTab={activeTab} />
 
       {activeTab === "agreements" ? (
-        <AgreementsView searchParams={params} />
+        <main className="mx-auto w-full min-w-0 max-w-[1100px] px-4 py-6 sm:px-6">
+          <AgreementsView searchParams={params} />
+        </main>
       ) : (
         <TemplatesView searchParams={params} />
       )}
