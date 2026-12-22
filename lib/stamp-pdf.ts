@@ -1,4 +1,7 @@
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 type TemplateField = {
   id: string;
@@ -11,6 +14,12 @@ type TemplateField = {
   signerIndex: number;
 };
 
+function fitText(font: { widthOfTextAtSize: (text: string, size: number) => number }, text: string, maxWidth: number, maxSize: number) {
+  const widthAtMax = font.widthOfTextAtSize(text, maxSize);
+  if (widthAtMax <= maxWidth) return maxSize;
+  return Math.max(4, maxSize * (maxWidth / widthAtMax));
+}
+
 export async function stampAgreementData(
   pdfBytes: ArrayBuffer,
   fields: TemplateField[],
@@ -19,6 +28,23 @@ export async function stampAgreementData(
   const pdfDoc = await PDFDocument.load(pdfBytes);
   const pages = pdfDoc.getPages();
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+  for (const field of fields) {
+    if (field.type !== "annotation:erase" && field.type !== "annotation:highlight") continue;
+    const page = pages[field.page - 1];
+    if (!page) continue;
+    const { width: pw, height: ph } = page.getSize();
+    const fieldW = field.width * pw;
+    const fieldH = field.height * ph;
+    page.drawRectangle({
+      x: field.x * pw,
+      y: ph - (field.y * ph) - fieldH,
+      width: fieldW,
+      height: fieldH,
+      color: field.type === "annotation:erase" ? rgb(1, 1, 1) : rgb(1, 0.92, 0.2),
+      opacity: field.type === "annotation:erase" ? 1 : 0.35,
+    });
+  }
 
   for (const field of fields) {
     if (!field.type.startsWith("data:")) continue;
@@ -31,7 +57,7 @@ export async function stampAgreementData(
     const fieldW = field.width * pw;
     const fieldH = field.height * ph;
     const y = ph - (field.y * ph) - fieldH;
-    const fontSize = Math.min(fieldH * 0.62, 11);
+    const fontSize = fitText(font, value, Math.max(1, fieldW - 6), Math.min(fieldH * 0.62, 11));
 
     page.drawText(value, {
       x: x + 3,
@@ -62,9 +88,11 @@ export async function stampPdf(
   signers: SignerData[]
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.load(pdfBytes);
+  pdfDoc.registerFontkit(fontkit);
   const pages = pdfDoc.getPages();
   const font     = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const signatureFontBytes = await readFile(path.join(process.cwd(), "public/fonts/Satisfy-Regular.ttf"));
+  const signatureFont = await pdfDoc.embedFont(signatureFontBytes, { subset: true });
 
   const signerByOrder = new Map(signers.map(s => [s.order, s]));
 
@@ -101,13 +129,12 @@ export async function stampPdf(
           });
         } catch { /* skip if PNG embedding fails */ }
       } else if (sigData) {
-        // Typed signature — render in italic-style bold
-        const fontSize = Math.min(fieldH * 0.6, 16);
+        const fontSize = fitText(signatureFont, sigData, Math.max(1, fieldW - 8), Math.min(fieldH * 0.6, 16));
         page.drawText(sigData, {
           x: x + 4,
           y: y + fieldH / 2 - fontSize / 3,
           size: fontSize,
-          font: boldFont,
+          font: signatureFont,
           color: rgb(0.05, 0.05, 0.05),
           maxWidth: fieldW - 8,
         });
@@ -123,12 +150,14 @@ export async function stampPdf(
       const value = signer.fieldData[field.id] ?? "";
       if (!value) continue;
 
-      const fontSize = Math.min(fieldH * 0.6, 10);
+      const fieldFont = field.type === "initials" ? signatureFont : font;
+      const maxFontSize = field.type === "initials" ? Math.min(fieldH * 0.72, 14) : Math.min(fieldH * 0.6, 10);
+      const fontSize = fitText(fieldFont, value, Math.max(1, fieldW - 6), maxFontSize);
       page.drawText(value, {
         x: x + 3,
         y: y + fieldH / 2 - fontSize / 3,
         size: fontSize,
-        font,
+        font: fieldFont,
         color: rgb(0.05, 0.05, 0.05),
         maxWidth: fieldW - 6,
       });

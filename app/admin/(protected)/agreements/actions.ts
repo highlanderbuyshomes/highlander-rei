@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomUUID } from "crypto";
 import { Resend } from "resend";
-import { getAgreementFieldIssues, getInitialSigningFields, isAgreementDataField, resolveAgreementFields, type AgreementField } from "@/lib/agreement-fields";
+import { AGREEMENT_DATA_FIELDS, getAgreementFieldIssues, getInitialSigningFields, isAgreementDataField, isTemplateAnnotationField, resolveAgreementFields, type AgreementField } from "@/lib/agreement-fields";
 import { stampAgreementData } from "@/lib/stamp-pdf";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -62,6 +62,57 @@ type NewSigner = {
 
 type TemplateValues = Record<string, string | null | undefined>;
 
+function getAgreementDataValues(agreement: {
+  createdAt: Date;
+  agreementDate: string | null;
+  seller1Name: string | null;
+  seller2Name: string | null;
+  companyBuyer: string | null;
+  address: string;
+  offerPrice: string | null;
+  earnestMoney: string | null;
+  cashAtClosing: string | null;
+  inspectionPeriod: string | null;
+  titleOffice: string | null;
+  daysToClosing: string | null;
+  closingDate: string | null;
+  listPrice: string | null;
+  listingStart: string | null;
+  listingEnd: string | null;
+  agentName: string | null;
+  agentEmail: string | null;
+  agentPhone: string | null;
+  agentLicense: string | null;
+  brokerageName: string | null;
+  agencyRelationship: string | null;
+  brokerComp: string | null;
+}): TemplateValues {
+  return {
+    agreementDate: agreement.agreementDate ?? agreement.createdAt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+    seller1Name: agreement.seller1Name,
+    seller2Name: agreement.seller2Name,
+    buyerName: agreement.companyBuyer,
+    propertyAddress: agreement.address,
+    purchasePrice: agreement.offerPrice,
+    earnestMoney: agreement.earnestMoney,
+    cashAtClosing: agreement.cashAtClosing,
+    inspectionPeriod: agreement.inspectionPeriod,
+    titleOffice: agreement.titleOffice,
+    daysToClosing: agreement.daysToClosing,
+    closingDate: agreement.closingDate,
+    listPrice: agreement.listPrice,
+    listingStart: agreement.listingStart,
+    listingEnd: agreement.listingEnd,
+    agentName: agreement.agentName,
+    agentEmail: agreement.agentEmail,
+    agentPhone: agreement.agentPhone,
+    agentLicense: agreement.agentLicense,
+    brokerageName: agreement.brokerageName,
+    agencyRelationship: agreement.agencyRelationship,
+    brokerComp: agreement.brokerComp,
+  };
+}
+
 async function upsertSignerContact(name: string, email: string, contactType: "seller" | "buyer") {
   return prisma.contact.upsert({
     where: { email },
@@ -108,7 +159,7 @@ async function createFromMappedTemplate({
     seller2Name,
     signerCount,
   });
-  const signingFields = resolvedFields.filter((field) => !isAgreementDataField(field));
+  const signingFields = resolvedFields.filter((field) => !isAgreementDataField(field) && !isTemplateAnnotationField(field));
   const fieldIssues = getAgreementFieldIssues(signingFields, signerCount);
   if (fieldIssues.length > 0 && !allowIncomplete) {
     throw new Error(`${TYPE_LABELS[type] ?? "Agreement"} template is not ready: ${fieldIssues[0]}`);
@@ -127,6 +178,33 @@ async function createFromMappedTemplate({
   });
 
   return { pdfUrl: blob.url, customFields: fieldIssues.length > 0 ? [] : signingFields };
+}
+
+async function refreshMappedAgreementPdf(agreement: Parameters<typeof getAgreementDataValues>[0] & {
+  id: string;
+  type: string;
+}) {
+  const template = await prisma.agreementTemplate.findUnique({
+    where: { type: agreement.type },
+    include: { fields: { orderBy: { page: "asc" } } },
+  });
+  if (!template?.pdfUrl) return null;
+
+  const overlayFields = template.fields.filter((field) => isAgreementDataField(field) || isTemplateAnnotationField(field));
+  if (overlayFields.length === 0) return null;
+
+  const templateResponse = await fetch(template.pdfUrl);
+  if (!templateResponse.ok) throw new Error("The mapped agreement template could not be loaded.");
+  const filledPdf = await stampAgreementData(
+    await templateResponse.arrayBuffer(),
+    overlayFields,
+    getAgreementDataValues(agreement),
+  );
+  const blob = await put(`agreements/${agreement.type}-${agreement.id}-${Date.now()}.pdf`, Buffer.from(filledPdf), {
+    access: "public",
+    contentType: "application/pdf",
+  });
+  return blob.url;
 }
 
 export async function createAgreement(formData: FormData) {
@@ -322,8 +400,16 @@ async function createAgreementRecord(formData: FormData) {
     seller1Name = g("seller1Name");
     seller2Name = g("seller2Name");
     agreementDate = g("agreementDate");
+    offerPrice = g("offerPrice");
+    earnestMoney = g("earnestMoney");
+    cashAtClosing = g("cashAtClosing");
+    inspectionPeriod = g("inspectionPeriod");
+    titleOffice = g("titleOffice");
+    daysToClosing = g("daysToClosing");
 
-    if (!seller1Name) throw new Error("Missing required fields for AIF / Novation Agreement");
+    if (!seller1Name || !offerPrice || !earnestMoney || !cashAtClosing || !inspectionPeriod || !titleOffice || !daysToClosing) {
+      throw new Error("Missing required fields for AIF / Novation Agreement");
+    }
 
     const seller1Email = g("seller1Email")?.toLowerCase() ?? null;
     const seller2Email = g("seller2Email")?.toLowerCase() ?? null;
@@ -399,6 +485,16 @@ async function createAgreementRecord(formData: FormData) {
         seller2Name,
         buyerName: buyerSignerName,
         propertyAddress: address,
+        listPrice,
+        listingStart,
+        listingEnd,
+        agentName,
+        agentEmail,
+        agentPhone,
+        agentLicense,
+        brokerageName,
+        agencyRelationship,
+        brokerComp,
       },
     });
     if (mappedTemplate) {
@@ -463,7 +559,7 @@ async function createAgreementRecord(formData: FormData) {
       companyBuyer: buyerSignerName,
       seller1Name,
       seller2Name,
-      agreementDate,
+      agreementDate: agreementDate ?? today,
       cashAtClosing,
       offerPrice,
       earnestMoney,
@@ -527,17 +623,54 @@ export async function updateAgreementStatus(id: string, formData: FormData) {
 
 export async function updateAgreement(id: string, formData: FormData) {
   await requireAdmin();
+  const g = (key: string) => String(formData.get(key) ?? "").trim() || null;
+  const address = String(formData.get("address") ?? "").trim();
+  if (!address) throw new Error("Property address is required.");
 
-  await prisma.agreement.update({
+  const agreement = await prisma.agreement.update({
     where: { id },
     data: {
-      address:     String(formData.get("address") ?? "").trim(),
+      address,
       sellers:     String(formData.get("sellers") ?? "").trim(),
+      agreementDate: g("agreementDate"),
+      seller1Name: g("seller1Name"),
+      seller2Name: g("seller2Name"),
+      companyBuyer: g("companyBuyer"),
+      offerPrice: g("offerPrice"),
+      earnestMoney: g("earnestMoney"),
+      cashAtClosing: g("cashAtClosing"),
+      inspectionPeriod: g("inspectionPeriod"),
+      titleOffice: g("titleOffice"),
+      daysToClosing: g("daysToClosing"),
+      closingDate: g("closingDate"),
+      listPrice: g("listPrice"),
+      listingStart: g("listingStart"),
+      listingEnd: g("listingEnd"),
+      agentName: g("agentName"),
+      agentEmail: g("agentEmail"),
+      agentPhone: g("agentPhone"),
+      agentLicense: g("agentLicense"),
+      brokerageName: g("brokerageName"),
+      agencyRelationship: g("agencyRelationship"),
+      brokerComp: g("brokerComp"),
       signerName:  formData.get("signerName")  ? String(formData.get("signerName"))  : null,
       signerEmail: formData.get("signerEmail") ? String(formData.get("signerEmail")) : null,
       notes:       formData.get("notes")       ? String(formData.get("notes"))       : null,
     },
   });
+
+  try {
+    const pdfUrl = await refreshMappedAgreementPdf(agreement);
+    if (pdfUrl) {
+      await prisma.agreement.update({
+        where: { id },
+        data: { pdfUrl },
+      });
+    }
+  } catch (error) {
+    console.error("Draft mapped PDF refresh failed:", error);
+    throw new Error("Your details were saved, but the mapped PDF could not be refreshed. Check the template and try again.");
+  }
 
   revalidatePath("/admin/agreements");
   revalidatePath(`/admin/agreements/${id}`);
@@ -675,7 +808,47 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
     });
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://highlanderrei.com";
+  const template = await prisma.agreementTemplate.findUnique({
+    where: { type: agreement.type },
+    include: { fields: { orderBy: { page: "asc" } } },
+  });
+  const pdfOverlayFields = template?.fields.filter((field) => isAgreementDataField(field) || isTemplateAnnotationField(field)) ?? [];
+  const dataFields = pdfOverlayFields.filter(isAgreementDataField);
+  if (template?.pdfUrl && pdfOverlayFields.length > 0) {
+    try {
+      const dataValues = getAgreementDataValues(agreement);
+      const optionalDataTypes = new Set(["data:seller2Name"]);
+      const missingDataField = dataFields.find((field) => {
+        if (optionalDataTypes.has(field.type)) return false;
+        return !dataValues[field.type.slice(5)]?.trim();
+      });
+      if (missingDataField) {
+        const label = AGREEMENT_DATA_FIELDS.find(([type]) => type === missingDataField.type)?.[1] ?? missingDataField.label ?? "mapped agreement detail";
+        return { ok: false, error: `Enter ${label} before sending so the mapped PDF is complete.` };
+      }
+      const templateResponse = await fetch(template.pdfUrl);
+      if (!templateResponse.ok) throw new Error("The mapped agreement template could not be loaded.");
+      const filledPdf = await stampAgreementData(
+        await templateResponse.arrayBuffer(),
+        pdfOverlayFields,
+        dataValues,
+      );
+      const blob = await put(`agreements/${agreement.type}-${agreement.id}-${Date.now()}.pdf`, Buffer.from(filledPdf), {
+        access: "public",
+        contentType: "application/pdf",
+      });
+      agreement.pdfUrl = blob.url;
+      await prisma.agreement.update({
+        where: { id: agreement.id },
+        data: { pdfUrl: blob.url },
+      });
+    } catch (error) {
+      console.error("Mapped agreement refresh failed:", error);
+      return { ok: false, error: "The mapped agreement details could not be prepared. Check the template mappings and try again." };
+    }
+  }
+
+  const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL ?? "https://highlanderrei.com").replace(/\/+$/, "");
   const resendKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.RESEND_FROM_EMAIL ?? "noreply@highlanderrei.com";
   if (!resendKey) return { ok: false, error: "Email delivery is not configured. Add RESEND_API_KEY first." };
@@ -683,12 +856,12 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
 
   const recipients = signerId
     ? agreement.signers.filter((signer) => signer.id === signerId && !signer.signedAt)
-    : agreement.signers.filter((signer) => !signer.emailedAt && !signer.signedAt);
-  if (recipients.length === 0) return { ok: false, error: signerId ? "This signing link cannot be sent." : "All signing links have already been sent." };
+    : agreement.signers.filter((signer) => !signer.signedAt);
+  if (recipients.length === 0) return { ok: false, error: "All signers have already completed this agreement." };
 
   let sent = 0;
   for (const signer of recipients) {
-    const signingUrl = `${baseUrl}/sign/${signer.token}`;
+    const signingUrl = `${baseUrl}/sign/${encodeURIComponent(signer.token)}`;
     const typeLabel = TYPE_LABELS[agreement.type] ?? agreement.type;
     const safeName = escapeHtml(signer.name);
     const safeTypeLabel = escapeHtml(typeLabel);
@@ -713,8 +886,12 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
                 <div style="font-size:11px;color:#888891;text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:6px">${safeTypeLabel}</div>
                 <div style="font-size:14px;color:#111110;font-weight:700;line-height:1.5">${safeAddress}</div>
               </div>
-              <a href="${safeSigningUrl}" style="display:block;background:#111110;color:#ffffff;padding:15px 18px;border-radius:12px;font-size:14px;font-weight:700;text-align:center;text-decoration:none">Start signing</a>
-              <p style="font-size:11px;color:#aaaab2;line-height:1.55;margin:20px 0 0;word-break:break-all">If the button does not open, use this secure link:<br/>${safeSigningUrl}</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">
+                <tr><td align="center" bgcolor="#111110" style="border-radius:12px">
+                  <a href="${safeSigningUrl}" target="_blank" style="display:block;background:#111110;color:#ffffff;padding:15px 18px;border-radius:12px;font-size:14px;font-weight:700;text-align:center;text-decoration:none">Start signing</a>
+                </td></tr>
+              </table>
+              <p style="font-size:11px;color:#aaaab2;line-height:1.55;margin:20px 0 0;word-break:break-all">If the button does not open, tap this secure link:<br/><a href="${safeSigningUrl}" target="_blank" style="color:#1a56db;text-decoration:underline">${safeSigningUrl}</a></p>
             </div>
           </div>
           <p style="max-width:560px;margin:16px auto 0;text-align:center;font-size:10px;color:#aaaab2;letter-spacing:.3px">Secured by Highlander REI · Legally binding electronic signatures</p>

@@ -139,7 +139,8 @@ export default function SignerSection({
   }
 
   const allSigned = signers.length > 0 && signers.every(s => s.signedAt);
-  const anyUnsent = signers.some(s => !s.emailedAt);
+  const anyUnsigned = signers.some(s => !s.signedAt);
+  const anyPreviouslySent = signers.some(s => s.emailedAt && !s.signedAt);
 
   return (
     <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "14px", padding: "20px 24px", marginBottom: "16px" }}>
@@ -149,12 +150,12 @@ export default function SignerSection({
             <div style={{ fontSize: "12.5px", fontWeight: 700, color: "#1a1a1a", marginBottom: "3px" }}>Ready for your review</div>
             <div style={{ fontSize: "11.5px", color: "#4a4a4a", lineHeight: 1.5 }}>
               {emailEnabled
-                ? "Review the PDF and signer emails, then send the signing links."
-                : "Review the PDF and signer emails. Email delivery must be configured before sending."}
+                ? "Review the populated PDF and signer emails, then send the signing links."
+                : "Review the populated PDF and signer emails. Email delivery must be configured before sending."}
             </div>
           </div>
           <button onClick={handleSend} disabled={sending || !emailEnabled || signers.length === 0 || sendBlockedReasons.length > 0} title={sendBlockedReasons[0] ?? (!emailEnabled ? "Configure RESEND_API_KEY to enable email delivery" : undefined)} style={{ padding: "9px 18px", background: sending || !emailEnabled || signers.length === 0 || sendBlockedReasons.length > 0 ? "#d9d6cf" : "#B8962E", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 700, cursor: sending || !emailEnabled || signers.length === 0 || sendBlockedReasons.length > 0 ? "default" : "pointer", fontFamily: "inherit" }}>
-            {sending ? "Sending…" : "Send for Signature"}
+            {sending ? "Sending…" : anyPreviouslySent ? "Resend for Signature" : "Send for Signature"}
           </button>
         </div>
       )}
@@ -163,9 +164,9 @@ export default function SignerSection({
           Signers {signers.length > 0 && `(${signers.length})`}
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
-          {signers.length > 0 && anyUnsent && !allSigned && (
+          {signers.length > 0 && anyUnsigned && !allSigned && (
             <button onClick={handleSend} disabled={sending || !emailEnabled || sendBlockedReasons.length > 0} title={sendBlockedReasons[0] ?? (!emailEnabled ? "Configure RESEND_API_KEY to enable email delivery" : undefined)} style={{ padding: "6px 14px", background: sending || !emailEnabled || sendBlockedReasons.length > 0 ? "#d9d6cf" : "#1a1a1a", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 600, cursor: sending || !emailEnabled || sendBlockedReasons.length > 0 ? "default" : "pointer", fontFamily: "inherit" }}>
-              {sending ? "Sending…" : "Send Links"}
+              {sending ? "Sending…" : anyPreviouslySent ? "Resend Links" : "Send Links"}
             </button>
           )}
           {!adding && (
@@ -315,11 +316,6 @@ export default function SignerSection({
         </div>
       )}
 
-      {signers.length > 0 && !emailEnabled && (
-        <div style={{ marginTop: "10px", fontSize: "11.5px", color: "#8a6a10", background: "rgba(184,150,46,0.08)", border: "1px solid rgba(184,150,46,0.25)", borderRadius: "6px", padding: "8px 12px" }}>
-          Note: Set RESEND_API_KEY in Vercel env vars to enable automatic email delivery.
-        </div>
-      )}
       {sendBlockedReasons.length > 0 && (
         <div style={{ marginTop: "10px", fontSize: "11.5px", color: "#8a6a10", background: "rgba(184,150,46,0.08)", border: "1px solid rgba(184,150,46,0.25)", borderRadius: "6px", padding: "8px 12px" }}>
           Before sending: {sendBlockedReasons[0]}

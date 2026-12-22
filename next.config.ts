@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { withMicrofrontends } from "@vercel/microfrontends/next/config";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/agreements/sign": ["./public/fonts/Satisfy-Regular.ttf"],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
