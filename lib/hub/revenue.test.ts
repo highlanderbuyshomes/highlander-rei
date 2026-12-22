@@ -43,6 +43,10 @@ test("parseDealInput validates date, amount and trims text", () => {
   expect(parseDealInput({ date: "2026-03-31", address: "", amount: "abc", note: "" })).toBeNull();
   expect(parseDealInput({ date: "2026-03-31", address: "", amount: "", note: "" })).toBeNull();
   expect(parseDealInput({ date: "2026-03-31", address: "", amount: "0", note: "" })?.amount).toBe(0);
+  expect(parseDealInput({ date: "2026-03-31", address: "", amount: "1,2,3", note: "" })).toBeNull();
+  expect(parseDealInput({ date: "2026-03-31", address: "", amount: "1,234.50", note: "" })?.amount).toBe(1234.5);
+  expect(parseDealInput({ date: "2026-03-31", address: "", amount: "$12,000", note: "" })?.amount).toBe(12000);
+  expect(parseDealInput({ date: "2026-03-31", address: "", amount: "$1,234,567.89", note: "" })?.amount).toBe(1234567.89);
 });
 
 test("add passes a uuid; update/delete refuse a non-uuid id", async () => {

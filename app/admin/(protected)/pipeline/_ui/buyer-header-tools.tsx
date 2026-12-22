@@ -108,7 +108,7 @@ export function BuyerHeaderTools({ status, actions, allBoards = false }: {
       {actions}
       </div>
       {panel && (
-        <div className="fixed inset-0 z-50 flex justify-end text-ink">
+        <div className="fixed inset-0 z-[90] flex justify-end text-ink">
           <button aria-label="Close" onClick={() => setPanel(null)} className="absolute inset-0 bg-navy-deep/30 backdrop-blur-[1px]" />
           <aside className="animate-menu-in relative flex h-full w-full max-w-[460px] flex-col bg-canvas shadow-2xl">
             <div className="flex items-center gap-1 bg-navy px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] text-white">

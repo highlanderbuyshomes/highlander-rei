@@ -29,8 +29,10 @@ export function parseDealInput(f: { date: string; address: string; amount: strin
   const [y, mo, da] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const real = new Date(Date.UTC(y, mo - 1, da));
   if (real.getUTCFullYear() !== y || real.getUTCMonth() !== mo - 1 || real.getUTCDate() !== da) return null;
-  const raw = f.amount.trim().replace(/[$,\s]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(raw)) return null;
+  const trimmed = f.amount.trim().replace(/^\$\s*/, "");
+  // Commas only as valid thousands grouping (1,234 / 12,345.67) or not at all.
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(trimmed)) return null;
+  const raw = trimmed.replace(/,/g, "");
   const amount = Number(raw);
   if (!Number.isFinite(amount) || amount >= 1e10) return null;
   return { date: f.date, address: f.address.trim(), amount, note: f.note.trim() };

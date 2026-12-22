@@ -323,7 +323,7 @@ export async function setBuyerStar(buyerId: string, starred: boolean, board: Boa
       const stage = await vipStageId(board);
       if (stage) {
         const [row] = await sql`SELECT COALESCE(m.name, b.name) AS name FROM hub_buyers b LEFT JOIN hub_buyer_marks m ON m.buyer_id = b.id WHERE b.id = ${buyerId}`;
-        await setMirrorCard(contactId, { id: await placeContact(contactId, (row?.name as string) || "Buyer", stage, board), stageId: stage }, board);
+        await setMirrorCard(contactId, { id: await placeContact(contactId, (row?.name as string) || boardOf(board).Noun, stage, board), stageId: stage }, board);
       }
     }
     await refreshGhlBuyers([contactId], board);

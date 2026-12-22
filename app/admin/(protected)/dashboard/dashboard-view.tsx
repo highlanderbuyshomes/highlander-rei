@@ -51,7 +51,7 @@ export function DashboardView({ data, now }: { data: DashboardData; now: number 
       <main className="mx-auto max-w-[1800px] space-y-5 px-4 py-5 sm:px-6">
         {!connected && (
           <Card>
-            <GhlNotice status={{ connected: false, error: null }} />
+            <GhlNotice status={{ connected: false, error: null }} what="the dashboard" />
           </Card>
         )}
 
@@ -134,7 +134,7 @@ function BoardCard({ board: b, connected }: { board: DashboardBoard; connected: 
       </div>
       {b.error ? (
         <div className="flex min-h-40">
-          <GhlNotice status={{ connected: true, error: b.error }} />
+          <GhlNotice status={{ connected: true, error: b.error }} what="this card" />
         </div>
       ) : !b.stages.length ? (
         <div className="px-4 py-10 text-center text-sm text-muted">{connected ? "No stages in this pipeline" : "GHL not connected"}</div>

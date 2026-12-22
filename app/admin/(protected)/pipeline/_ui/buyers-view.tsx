@@ -518,7 +518,7 @@ export function BuyersView({
         {/* Contact details */}
         {open && details && (
           <>
-            <div className="fixed inset-0 z-30 bg-black/20 lg:hidden" onClick={() => setDetails(false)} />
+            <div className="fixed inset-0 z-[80] bg-black/20 lg:hidden" onClick={() => setDetails(false)} />
             <Details
               key={open.id}
               r={open}
@@ -759,7 +759,7 @@ export function Details({
   const tabBtn = "-mb-px border-b-2 border-transparent px-1 pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-gold aria-selected:text-navy";
 
   return (
-    <aside className="flex min-h-0 w-full flex-col overflow-hidden border-[#D3D8E0] bg-[#F5F6F8] max-lg:fixed max-lg:right-0 max-lg:top-0 max-lg:h-[var(--app-h,100dvh)] max-lg:z-40 max-lg:w-[min(360px,100vw)] max-lg:shadow-2xl sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
+    <aside className="flex min-h-0 w-full flex-col overflow-hidden border-[#D3D8E0] bg-[#F5F6F8] max-lg:fixed max-lg:right-0 max-lg:top-0 max-lg:h-[var(--app-h,100dvh)] max-lg:z-[90] max-lg:w-[min(360px,100vw)] max-lg:shadow-2xl sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
       {/* Who: name, how they feel, quick actions */}
       <div className="shrink-0 border-b border-[#D3D8E0] bg-white px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-start gap-3">
