@@ -2,28 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useTransition } from "react";
 import AdminBrand from "./AdminBrand";
 import { Icon, activeNavItem, navItemsFor } from "./nav-items";
-
-/** Open state for a popover that closes on outside click, Escape, or navigation. */
-function usePopover() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-  return { open, setOpen, ref };
-}
+import { usePopover } from "./hub-nav";
 
 /** Menu button, wordmark and current page — the left side of every admin header. */
 export function AdminMenu({ role }: { role?: string }) {
@@ -34,7 +16,7 @@ export function AdminMenu({ role }: { role?: string }) {
 
   return (
     <div ref={ref} className="hl-nav">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={`hl-icon-btn${open ? " is-on" : ""}`}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={`hl-icon-btn hl-menu-btn${open ? " is-on" : ""}`}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
           <path className={`hl-burger-top${open ? " is-open" : ""}`} d="M4 7h16" />
           <path className={`hl-burger-mid${open ? " is-open" : ""}`} d="M4 12h16" />

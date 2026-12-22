@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { Check, CircleAlert, CircleCheck, Copy, LoaderCircle, Mail, MailCheck, Search, Send, TriangleAlert, UserPlus, X } from "lucide-react";
+import { Avatar, Chip, SIGNER_STATUS, card, iconBtn, input, signerStatusOf, smallBtn } from "../_ui/look";
 
 type Signer = {
   id: string;
@@ -36,8 +38,6 @@ type Props = {
   readyToSend?: boolean;
   sendBlockedReasons?: string[];
 };
-
-const SIGNER_COLORS = ["#237f96", "#c0392b", "#6b46c1", "#3a7a50", "#B8962E"];
 
 export default function SignerSection({
   signers, contacts, addSignerAction, removeSignerAction, updateSignerEmailAction, createSignerContactAction, sendSignerAction, sendLinksAction, baseUrl, emailEnabled, readyToSend = false,
@@ -142,36 +142,47 @@ export default function SignerSection({
   const anyUnsigned = signers.some(s => !s.signedAt);
   const anyPreviouslySent = signers.some(s => s.emailedAt && !s.signedAt);
 
+  const sendDisabled = sending || !emailEnabled || sendBlockedReasons.length > 0;
+  const sendTitle = sendBlockedReasons[0] ?? (!emailEnabled ? "Configure RESEND_API_KEY to enable email delivery" : undefined);
+
   return (
-    <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "14px", padding: "20px 24px", marginBottom: "16px" }}>
+    <section className={`${card} min-w-0`}>
       {readyToSend && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", flexWrap: "wrap", background: "#faf6ec", border: "1px solid #e8d9a0", borderRadius: "8px", padding: "14px 16px", marginBottom: "18px" }}>
-          <div>
-            <div style={{ fontSize: "12.5px", fontWeight: 700, color: "#1a1a1a", marginBottom: "3px" }}>Ready for your review</div>
-            <div style={{ fontSize: "11.5px", color: "#4a4a4a", lineHeight: 1.5 }}>
+        <div className="m-3 flex flex-col gap-3 rounded-xl bg-gold-soft px-4 py-3.5 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold text-ink">Ready for your review</div>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink/70">
               {emailEnabled
                 ? "Review the populated PDF and signer emails, then send the signing links."
                 : "Review the populated PDF and signer emails. Email delivery must be configured before sending."}
-            </div>
+            </p>
           </div>
-          <button onClick={handleSend} disabled={sending || !emailEnabled || signers.length === 0 || sendBlockedReasons.length > 0} title={sendBlockedReasons[0] ?? (!emailEnabled ? "Configure RESEND_API_KEY to enable email delivery" : undefined)} style={{ padding: "9px 18px", background: sending || !emailEnabled || signers.length === 0 || sendBlockedReasons.length > 0 ? "#d9d6cf" : "#B8962E", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 700, cursor: sending || !emailEnabled || signers.length === 0 || sendBlockedReasons.length > 0 ? "default" : "pointer", fontFamily: "inherit" }}>
-            {sending ? "Sending…" : anyPreviouslySent ? "Resend for Signature" : "Send for Signature"}
+          <button
+            onClick={handleSend}
+            disabled={sendDisabled || signers.length === 0}
+            title={sendTitle}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-gold px-4 text-sm font-semibold text-white transition hover:brightness-95 active:scale-95 disabled:cursor-default disabled:bg-line disabled:text-muted"
+          >
+            {sending ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={2} /> : <Send className="h-4 w-4" strokeWidth={1.75} />}
+            {sending ? "Sending…" : anyPreviouslySent ? "Resend for signature" : "Send for signature"}
           </button>
         </div>
       )}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-        <div style={{ fontSize: "10px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1px", fontWeight: 600 }}>
-          Signers {signers.length > 0 && `(${signers.length})`}
-        </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+
+      <div className="flex items-center gap-3 px-4 pt-4 pb-3 sm:px-5">
+        <h2 className="text-sm font-semibold text-ink">Signers</h2>
+        <span className="text-sm text-muted tabular-nums">{signers.length > 0 ? signers.length : ""}</span>
+        <div className="ml-auto flex items-center gap-1">
           {signers.length > 0 && anyUnsigned && !allSigned && (
-            <button onClick={handleSend} disabled={sending || !emailEnabled || sendBlockedReasons.length > 0} title={sendBlockedReasons[0] ?? (!emailEnabled ? "Configure RESEND_API_KEY to enable email delivery" : undefined)} style={{ padding: "6px 14px", background: sending || !emailEnabled || sendBlockedReasons.length > 0 ? "#d9d6cf" : "#1a1a1a", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 600, cursor: sending || !emailEnabled || sendBlockedReasons.length > 0 ? "default" : "pointer", fontFamily: "inherit" }}>
-              {sending ? "Sending…" : anyPreviouslySent ? "Resend Links" : "Send Links"}
+            <button onClick={handleSend} disabled={sendDisabled} title={sendTitle} className={`${smallBtn} text-navy hover:bg-canvas`}>
+              {sending ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={2} /> : <Mail className="h-4 w-4" strokeWidth={1.75} />}
+              <span className="max-sm:hidden">{sending ? "Sending…" : anyPreviouslySent ? "Resend links" : "Send links"}</span>
             </button>
           )}
           {!adding && (
-            <button onClick={() => setAdding(true)} style={{ padding: "6px 14px", background: "transparent", color: "#1a1a1a", border: "1px solid #d9d6cf", borderRadius: "6px", fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>
-              + Add Signer
+            <button onClick={() => setAdding(true)} className={`${smallBtn} text-navy hover:bg-canvas`}>
+              <UserPlus className="h-4 w-4" strokeWidth={1.75} />
+              <span className="max-sm:hidden">Add signer</span>
             </button>
           )}
         </div>
@@ -179,124 +190,139 @@ export default function SignerSection({
 
       {/* Signer list */}
       {signers.length === 0 && !adding && (
-        <div style={{ fontSize: "13px", color: "#6b6b66", textAlign: "center", padding: "16px 0" }}>
+        <div className="border-t border-line/60 px-4 py-8 text-center text-sm text-muted sm:px-5">
           No signers added yet. Add signers from your contact bank.
         </div>
       )}
 
-      {signers.map((s, i) => {
-        const color = SIGNER_COLORS[i % SIGNER_COLORS.length];
-        const signingUrl = `${baseUrl}/sign/${s.token}`;
-        const removeWithId = removeSignerAction.bind(null, s.id);
-        return (
-          <div key={s.id} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 0", borderBottom: "1px solid #f0efeb" }}>
-            <div style={{ width: 30, height: 30, borderRadius: "50%", background: `${color}18`, border: `2px solid ${color}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <span style={{ fontSize: "11px", fontWeight: 700, color }}>{i + 1}</span>
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: "13px", color: "#1a1a1a", fontWeight: 500 }}>{s.name}</div>
-              {editingSignerId === s.id ? (
-                <form onSubmit={(event) => handleEmailUpdate(event, s.id)} style={{ display: "flex", gap: "5px", marginTop: "4px", maxWidth: "360px" }}>
-                  <input name="email" type="email" required value={editEmail} onChange={(event) => setEditEmail(event.target.value)} style={{ flex: 1, minWidth: 0, padding: "5px 7px", border: "1px solid #d9d6cf", borderRadius: "5px", fontSize: "11.5px" }} />
-                  <button type="submit" style={{ padding: "4px 8px", border: 0, borderRadius: "5px", background: "#1a1a1a", color: "#fff", fontSize: "10.5px", cursor: "pointer" }}>Save</button>
-                  <button type="button" onClick={() => setEditingSignerId(null)} style={{ padding: "4px 7px", border: "1px solid #d9d6cf", borderRadius: "5px", background: "#fff", color: "#4a4a4a", fontSize: "10.5px", cursor: "pointer" }}>Cancel</button>
-                </form>
-              ) : (
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <span style={{ fontSize: "11.5px", color: "#6b6b66" }}>{s.email}</span>
+      {signers.length > 0 && (
+        <ul className="divide-y divide-line/60 border-t border-line/60">
+          {signers.map((s) => {
+            const signingUrl = `${baseUrl}/sign/${s.token}`;
+            const removeWithId = removeSignerAction.bind(null, s.id);
+            const st = SIGNER_STATUS[signerStatusOf(s)];
+            const CopyIco = copied === s.id ? Check : Copy;
+            return (
+              <li key={s.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-5">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <Avatar name={s.name} tone={st.avatar} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-sm font-medium text-ink">{s.name}</span>
+                      <Chip look={st} />
+                    </div>
+                    {editingSignerId === s.id ? (
+                      <form onSubmit={(event) => handleEmailUpdate(event, s.id)} className="mt-1.5 flex max-w-sm min-w-0 gap-1.5">
+                        <input
+                          name="email"
+                          type="email"
+                          required
+                          value={editEmail}
+                          onChange={(event) => setEditEmail(event.target.value)}
+                          className={`${input} h-8 min-w-0 flex-1 text-xs`}
+                        />
+                        <button type="submit" className={`${smallBtn} bg-navy text-white hover:bg-navy-deep`}>Save</button>
+                        <button type="button" onClick={() => setEditingSignerId(null)} className={`${smallBtn} text-muted hover:bg-canvas`}>Cancel</button>
+                      </form>
+                    ) : (
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
+                        <span className="truncate text-muted">{s.email}</span>
+                        {!s.signedAt && (
+                          <button type="button" onClick={() => { setEditingSignerId(s.id); setEditEmail(s.email); }} className="font-medium text-navy hover:text-navy-deep">
+                            Edit email
+                          </button>
+                        )}
+                        {!s.contactId && (
+                          <button type="button" onClick={() => handleCreateContact(s)} className="font-medium text-gold hover:brightness-90">
+                            Create contact
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1 pl-11 sm:pl-0">
                   {!s.signedAt && (
-                    <button type="button" onClick={() => { setEditingSignerId(s.id); setEditEmail(s.email); }} style={{ padding: 0, border: 0, background: "transparent", color: "#237f96", fontSize: "10.5px", cursor: "pointer" }}>Edit email</button>
+                    <button
+                      type="button"
+                      onClick={() => handleSignerSend(s)}
+                      disabled={!emailEnabled || sendBlockedReasons.length > 0 || sendingSignerId === s.id}
+                      title={sendBlockedReasons[0] ?? (!emailEnabled ? "Configure email delivery first" : undefined)}
+                      className={`${smallBtn} bg-navy text-white hover:bg-navy-deep disabled:bg-line disabled:text-muted disabled:opacity-100`}
+                    >
+                      {sendingSignerId === s.id ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" strokeWidth={2} /> : <Send className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                      {sendingSignerId === s.id ? "Sending…" : s.emailedAt ? "Resend" : "Send"}
+                    </button>
                   )}
-                  {!s.contactId && (
-                    <button type="button" onClick={() => handleCreateContact(s)} style={{ padding: 0, border: 0, background: "transparent", color: "#8a6a10", fontSize: "10.5px", cursor: "pointer" }}>Create contact</button>
+                  <button
+                    onClick={() => copy(signingUrl, s.id)}
+                    title="Copy signing link"
+                    aria-label="Copy signing link"
+                    className={`${iconBtn} ${copied === s.id ? "!bg-emerald-50 !text-emerald-600" : ""}`}
+                  >
+                    <CopyIco className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                  {!s.signedAt && (
+                    <form action={removeWithId}>
+                      <button type="submit" title="Remove signer" aria-label="Remove signer" className={`${iconBtn} hover:!bg-red-50 hover:!text-red-600`}>
+                        <X className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </form>
                   )}
                 </div>
-              )}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-              {s.signedAt ? (
-                <span style={{ fontSize: "11px", background: "#eaf6f0", color: "#3a7a50", border: "1px solid #b8dfc8", borderRadius: "20px", padding: "2px 8px", fontWeight: 600 }}>
-                  Signed
-                </span>
-              ) : s.emailedAt ? (
-                <span style={{ fontSize: "11px", background: "rgba(26,86,219,0.08)", color: "#237f96", border: "1px solid rgba(26,86,219,0.25)", borderRadius: "20px", padding: "2px 8px", fontWeight: 600 }}>
-                  Sent
-                </span>
-              ) : (
-                <span style={{ fontSize: "11px", background: "#f0efeb", color: "#4a4a4a", border: "1px solid #d9d6cf", borderRadius: "20px", padding: "2px 8px", fontWeight: 600 }}>
-                  Draft
-                </span>
-              )}
-              {!s.signedAt && (
-                <button
-                  type="button"
-                  onClick={() => handleSignerSend(s)}
-                  disabled={!emailEnabled || sendBlockedReasons.length > 0 || sendingSignerId === s.id}
-                  title={sendBlockedReasons[0] ?? (!emailEnabled ? "Configure email delivery first" : undefined)}
-                  style={{ fontSize: "11px", padding: "4px 10px", background: !emailEnabled || sendBlockedReasons.length > 0 ? "#d9d6cf" : "#1a1a1a", color: "#fff", border: "none", borderRadius: "5px", cursor: !emailEnabled || sendBlockedReasons.length > 0 ? "default" : "pointer", fontFamily: "inherit" }}
-                >
-                  {sendingSignerId === s.id ? "Sending…" : s.emailedAt ? "Resend" : "Send"}
-                </button>
-              )}
-              <button
-                onClick={() => copy(signingUrl, s.id)}
-                title="Copy signing link"
-                style={{ fontSize: "11px", padding: "4px 10px", background: copied === s.id ? "#eaf6f0" : "transparent", color: copied === s.id ? "#3a7a50" : "#4a4a4a", border: "1px solid #d9d6cf", borderRadius: "5px", cursor: "pointer", fontFamily: "inherit" }}
-              >
-                {copied === s.id ? "Copied!" : "Copy Link"}
-              </button>
-              {!s.signedAt && (
-                <form action={removeWithId}>
-                  <button type="submit" style={{ fontSize: "11px", color: "#c0392b", background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
-                    Remove
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        );
-      })}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {/* Add signer form */}
       {adding && (
-        <div style={{ marginTop: "12px", padding: "16px", background: "#fafaf8", borderRadius: "8px", border: "1px solid #e8e6e1" }}>
-          <div style={{ fontSize: "11px", color: "#4a4a4a", fontWeight: 600, letterSpacing: "0.5px", marginBottom: "12px", textTransform: "uppercase" }}>Add Signer</div>
+        <div className="space-y-2.5 border-t border-line/60 bg-canvas/50 px-4 py-4 sm:px-5">
+          <div className="text-xs font-medium text-muted">Add signer</div>
 
           {/* Contact search */}
-          <div style={{ position: "relative", marginBottom: "10px" }}>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" strokeWidth={1.75} />
             <input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setSelected(null); }}
               placeholder="Search contacts by name or email…"
-              style={{ width: "100%", padding: "9px 12px", fontSize: "13px", border: "1px solid #d9d6cf", borderRadius: "6px", background: "#fff", color: "#1a1a1a", fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+              className={`${input} pl-9`}
             />
             {filtered.length > 0 && (
-              <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1px solid #d9d6cf", borderTop: "none", borderRadius: "0 0 6px 6px", zIndex: 20, maxHeight: "180px", overflowY: "auto" }}>
+              <ul className="animate-menu-in absolute top-full right-0 left-0 z-20 mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-line/80 bg-white p-1 shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
                 {filtered.map(c => (
-                  <button key={c.id} type="button" onClick={() => selectContact(c)} style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 12px", background: "transparent", border: "none", borderBottom: "1px solid #f0efeb", cursor: "pointer", fontFamily: "inherit" }}>
-                    <div style={{ fontSize: "13px", color: "#1a1a1a", fontWeight: 500 }}>{c.name}</div>
-                    <div style={{ fontSize: "11px", color: "#6b6b66" }}>{c.email}{c.company ? ` · ${c.company}` : ""}</div>
-                  </button>
+                  <li key={c.id}>
+                    <button type="button" onClick={() => selectContact(c)} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-canvas">
+                      <Avatar name={c.name} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                        <span className="block truncate text-xs text-muted">{c.email}{c.company ? ` · ${c.company}` : ""}</span>
+                      </span>
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
 
-          <form ref={formRef} onSubmit={handleAdd} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <form ref={formRef} onSubmit={handleAdd} className="space-y-2.5">
             {selected && (
-              <div style={{ fontSize: "12px", color: "#3a7a50", background: "#eaf6f0", border: "1px solid #b8dfc8", borderRadius: "5px", padding: "6px 10px" }}>
-                Contact: {selected.name} — {selected.email}
+              <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                <CircleCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                <span className="truncate">Contact: {selected.name} — {selected.email}</span>
               </div>
             )}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-              <input name="name" required value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Full name *" style={{ padding: "9px 12px", fontSize: "13px", border: "1px solid #d9d6cf", borderRadius: "6px", background: "#fff", color: "#1a1a1a", fontFamily: "inherit", outline: "none" }} />
-              <input name="email" type="email" required value={customEmail} onChange={(e) => setCustomEmail(e.target.value)} placeholder="Email *" style={{ padding: "9px 12px", fontSize: "13px", border: "1px solid #d9d6cf", borderRadius: "6px", background: "#fff", color: "#1a1a1a", fontFamily: "inherit", outline: "none" }} />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <input name="name" required value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Full name *" className={input} />
+              <input name="email" type="email" required value={customEmail} onChange={(e) => setCustomEmail(e.target.value)} placeholder="Email *" className={input} />
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button type="submit" style={{ padding: "8px 18px", background: "#1a1a1a", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+            <div className="flex gap-2">
+              <button type="submit" className={`${smallBtn} h-9 bg-navy px-4 text-white hover:bg-navy-deep`}>
                 Add
               </button>
-              <button type="button" onClick={() => { setAdding(false); setSelected(null); setCustomName(""); setCustomEmail(""); setSearch(""); }} style={{ padding: "8px 14px", background: "transparent", color: "#4a4a4a", border: "1px solid #d9d6cf", borderRadius: "6px", fontSize: "12.5px", cursor: "pointer", fontFamily: "inherit" }}>
+              <button type="button" onClick={() => { setAdding(false); setSelected(null); setCustomName(""); setCustomEmail(""); setSearch(""); }} className={`${smallBtn} h-9 text-muted hover:bg-white`}>
                 Cancel
               </button>
             </div>
@@ -304,23 +330,33 @@ export default function SignerSection({
         </div>
       )}
 
-      {allSigned && (
-        <div style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#3a7a50", background: "#eaf6f0", border: "1px solid #b8dfc8", borderRadius: "6px", padding: "10px 14px" }}>
-          <span>✓</span> All signers have completed. Agreement is fully executed.
-        </div>
-      )}
+      {(allSigned || sendMessage || sendBlockedReasons.length > 0) && (
+        <div className="space-y-2 border-t border-line/60 px-4 py-3 sm:px-5">
+          {allSigned && (
+            <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-700">
+              <CircleCheck className="h-4 w-4 shrink-0" strokeWidth={2} />
+              All signers have completed. Agreement is fully executed.
+            </div>
+          )}
 
-      {sendMessage && (
-        <div style={{ marginTop: "10px", fontSize: "11.5px", color: sendMessage.type === "success" ? "#3a7a50" : "#c0392b", background: sendMessage.type === "success" ? "#eaf6f0" : "rgba(192,57,43,0.06)", border: `1px solid ${sendMessage.type === "success" ? "#b8dfc8" : "rgba(192,57,43,0.2)"}`, borderRadius: "6px", padding: "8px 12px" }}>
-          {sendMessage.text}
-        </div>
-      )}
+          {sendMessage && (
+            <div
+              role={sendMessage.type === "error" ? "alert" : "status"}
+              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-3 text-sm ${sendMessage.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}
+            >
+              {sendMessage.type === "success" ? <MailCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} /> : <CircleAlert className="h-4 w-4 shrink-0" strokeWidth={1.75} />}
+              {sendMessage.text}
+            </div>
+          )}
 
-      {sendBlockedReasons.length > 0 && (
-        <div style={{ marginTop: "10px", fontSize: "11.5px", color: "#8a6a10", background: "rgba(184,150,46,0.08)", border: "1px solid rgba(184,150,46,0.25)", borderRadius: "6px", padding: "8px 12px" }}>
-          Before sending: {sendBlockedReasons[0]}
+          {sendBlockedReasons.length > 0 && (
+            <div className="flex items-center gap-2.5 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-800">
+              <TriangleAlert className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              Before sending: {sendBlockedReasons[0]}
+            </div>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

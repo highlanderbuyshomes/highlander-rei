@@ -1,5 +1,0 @@
-/* Buyers / Conversations tabs */
-.tabs { display: flex; gap: 4px; margin: -4px 0 14px; border-bottom: 1px solid var(--hl-line); }
-.tabs a { padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--hl-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
-.tabs a:hover { color: var(--hl-ink); }
-.tabs .tabActive { border-bottom-color: var(--hl-ink); color: var(--hl-ink); }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Copy } from "lucide-react";
 
 export default function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -11,17 +12,17 @@ export default function CopyButton({ text }: { text: string }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
+  const Ico = copied ? Check : Copy;
   return (
     <button
       type="button"
       onClick={copy}
-      style={{
-        padding: "9px 16px", background: copied ? "#3a7a50" : "#1a1a1a", color: "#ffffff",
-        border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600,
-        cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit", transition: "background 0.2s",
-      }}
+      className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition active:scale-95 ${
+        copied ? "bg-emerald-50 text-emerald-700" : "bg-navy text-white hover:bg-navy-deep"
+      }`}
     >
-      {copied ? "Copied!" : "Copy Link"}
+      <Ico className="h-4 w-4" strokeWidth={1.75} />
+      {copied ? "Copied" : "Copy link"}
     </button>
   );
 }

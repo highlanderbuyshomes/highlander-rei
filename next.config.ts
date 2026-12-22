@@ -11,6 +11,14 @@ const nextConfig: NextConfig = {
     },
   },
   serverExternalPackages: ["@react-pdf/renderer"],
+  async redirects() {
+    return [
+      // Offers and Our Buyers left the menu; Pipeline (Sellers · Buyers · Agent Outreach · Investors) took over.
+      // Exact paths only: the Offers sub-pages (new, inventory) stay where they are.
+      { source: "/admin/offers", destination: "/admin/pipeline", permanent: false },
+      { source: "/admin/buyers", destination: "/admin/pipeline", permanent: false },
+    ];
+  },
   async rewrites() {
     return [
       // Exact-match rule first: "/admin/dialer/app/:path*" rewrites a bare

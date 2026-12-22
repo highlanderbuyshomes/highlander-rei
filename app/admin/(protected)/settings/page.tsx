@@ -7,6 +7,8 @@ import GhlPanel from "./GhlPanel";
 import ResoSyncPanel from "./ResoSyncPanel";
 import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import { isResoConfigured } from "@/lib/integrations/reso";
+import HubSettingsPanel from "./HubSettingsPanel";
+import { loadHubSettings } from "@/lib/hub/settings";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import type { ArvAccuracySummary } from "@/lib/search/backtest";
 
@@ -14,12 +16,13 @@ export const metadata: Metadata = { title: "Settings | Highlander REI" };
 // "Run now" on the ARV accuracy tab runs the backtest in a Server Action (~40 s).
 export const maxDuration = 300;
 
-type Tab = "password" | "team" | "connections" | "arv" | "billing";
+type Tab = "password" | "team" | "connections" | "boards" | "arv" | "billing";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "password", label: "Password" },
   { key: "team", label: "Team" },
   { key: "connections", label: "API Connections" },
+  { key: "boards", label: "Boards & Signups" },
   { key: "arv", label: "ARV Accuracy" },
   { key: "billing", label: "Billing" },
 ];
@@ -31,7 +34,7 @@ export default async function SettingsPage({
 }) {
   await requireAdmin();
   const params = await searchParams;
-  const activeTab = (["password", "team", "connections", "arv", "billing"].includes(params.tab ?? "") ? params.tab : "password") as Tab;
+  const activeTab = (["password", "team", "connections", "boards", "arv", "billing"].includes(params.tab ?? "") ? params.tab : "password") as Tab;
   const team = activeTab === "team" ? await prisma.adminUser.findMany({ orderBy: { createdAt: "asc" } }) : [];
   const pendingAssignments = activeTab === "connections" ? await prisma.callAssignment.count({ where: { status: "pending" } }) : 0;
   const lastLiveSync = activeTab === "connections"
@@ -39,6 +42,7 @@ export default async function SettingsPage({
     : null;
   const arvRun = activeTab === "arv" ? await prisma.arvAccuracyRun.findFirst({ orderBy: { createdAt: "desc" } }) : null;
   const arvSamples = activeTab === "arv" ? await prisma.arvSample.findMany({ orderBy: { createdAt: "asc" } }) : [];
+  const hubSettings = activeTab === "boards" ? await loadHubSettings() : null;
   const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
   const errorMsg: Record<string, string> = {
@@ -162,6 +166,8 @@ export default async function SettingsPage({
           </div>
         </>
       )}
+
+      {activeTab === "boards" && hubSettings && <HubSettingsPanel s={hubSettings} ok={params.success} err={params.error} />}
 
       {activeTab === "arv" && (
         <>

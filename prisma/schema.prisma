@@ -601,3 +601,235 @@ model GhlSyncState {
   lastRunAt DateTime?
   lastError String?
 }
+
+// ---------------------------------------------------------------------------
+// Hub admin (copied from the THC admin). The copied code in lib/hub/ talks to
+// these tables with raw SQL (lib/hub/db.ts), so each model keeps THC's column names;
+// tables carry a hub_ prefix (THC's name after it). Created by the *_hub_admin migration.
+// ---------------------------------------------------------------------------
+
+/// Small settings and sync watermarks (e.g. board_pipelines, ghl_inbox_watermark).
+model HubKv {
+  key        String   @id
+  value      Json
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("hub_kv")
+}
+
+/// Everyone who has texted in, mirrored from GHL conversations (id "ghl:<contactId>").
+model HubThread {
+  id             String   @id
+  name           String
+  phone          String?
+  last_in        BigInt?
+  replies_synced BigInt?
+  kind           String   @default("buyer")
+  lead_status    String?
+  tags           String[] @default([])
+  areas          String[] @default([])
+  last_touch     BigInt?
+  thread_synced  BigInt?
+  email          String?
+  owners         String[] @default([])
+  deals_count    Int      @default(0)
+  source         String   @default("ghl")
+  ghl_conv       String?
+  dnd            Boolean  @default(false)
+
+  @@map("hub_buyers")
+}
+
+/// Every text in those threads, both ways.
+model HubReply {
+  activity_id String   @id
+  buyer_id    String
+  body        String
+  at          BigInt
+  outgoing    Boolean  @default(false)
+  status      String?
+  media       String[] @default([])
+
+  @@index([buyer_id], map: "hub_buyer_replies_buyer_idx")
+  @@map("hub_buyer_replies")
+}
+
+/// Inbox state per thread: label, handled, team-wide read-up-to, star, typed name.
+model HubMark {
+  buyer_id String  @id
+  label    String?
+  handled  Boolean @default(false)
+  read_at  BigInt?
+  starred  Boolean @default(false)
+  name     String?
+
+  @@map("hub_buyer_marks")
+}
+
+/// Details typed on a Pipeline card (buyer_id = "g:<contactId>").
+model HubProfile {
+  buyer_id      String   @id
+  company       String?
+  contact       String?
+  funding       String?
+  close_time    String?
+  title_company String?
+  min_beds      Decimal? @db.Decimal
+  min_baths     Decimal? @db.Decimal
+  min_sqft      Int?
+  max_sqft      Int?
+  min_year      Int?
+  notes         String   @default("")
+  vip           Boolean?
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("hub_buyer_profiles")
+}
+
+/// Properties a contact closed with us, by address.
+model HubContactDeal {
+  id         String    @id @db.Uuid
+  buyer_id   String
+  address    String
+  closed_on  DateTime? @db.Date
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([buyer_id], map: "hub_buyer_deals_buyer_idx")
+  @@map("hub_buyer_deals")
+}
+
+/// Local copy of the Sellers board's GHL cards + contacts (lib/hub/boards.ts).
+model HubGhlSeller {
+  contact_id String  @id
+  opp        Json?
+  contact    Json?
+  contact_at BigInt?
+  updated_at BigInt  @default(0)
+
+  @@map("hub_ghl_sellers")
+}
+
+/// Local copy of the Buyers board's GHL cards + contacts.
+model HubGhlBuyer {
+  contact_id String  @id
+  opp        Json?
+  contact    Json?
+  contact_at BigInt?
+  updated_at BigInt  @default(0)
+
+  @@map("hub_ghl_buyers")
+}
+
+/// Local copy of the Agent Outreach board's GHL cards + contacts.
+model HubGhlAgent {
+  contact_id String  @id
+  opp        Json?
+  contact    Json?
+  contact_at BigInt?
+  updated_at BigInt  @default(0)
+
+  @@map("hub_ghl_agents")
+}
+
+/// Local copy of the Investors board's GHL cards + contacts.
+model HubGhlInvestor {
+  contact_id String  @id
+  opp        Json?
+  contact    Json?
+  contact_at BigInt?
+  updated_at BigInt  @default(0)
+
+  @@map("hub_ghl_investors")
+}
+
+/// Tasks page (THC's "tasks" table). scope: "sellers" | "buyers".
+model HubTask {
+  id            String    @id @db.Uuid
+  title         String
+  notes         String    @default("")
+  assignee_id   String
+  assignee_ids  String[]  @default([])
+  created_by_id String    @default("")
+  due           DateTime  @db.Date
+  priority      String    @default("normal")
+  lead_id       String?
+  lead_name     String?
+  lead_address  String?
+  status        String    @default("open")
+  scope         String    @default("sellers")
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  completed_at  DateTime? @db.Timestamptz(6)
+
+  @@index([status], map: "hub_tasks_status_idx")
+  @@map("hub_tasks")
+}
+
+/// Revenue page: Steven's personal deals, entered by hand.
+model HubRevenueDeal {
+  id         String   @id @db.Uuid
+  date       DateTime @db.Date
+  address    String   @default("")
+  amount     Decimal  @db.Decimal(12, 2)
+  note       String   @default("")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([date], map: "hub_revenue_deals_date_idx")
+  @@map("hub_revenue_deals")
+}
+
+/// Marketing: people who opted in on Steven's website for the MLS deal.
+model HubSignup {
+  id             String   @id @db.Uuid
+  name           String   @default("")
+  email          String?  @unique(map: "hub_signups_email_key")
+  phone          String?
+  source         String   @default("")
+  ghl_contact_id String?
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at], map: "hub_signups_created_at_idx")
+  @@map("hub_signups")
+}
+
+/// Marketing: every cold email sent through GHL, one row per recipient.
+model HubColdEmail {
+  id         String   @id @db.Uuid
+  board      String
+  contact_id String
+  subject    String
+  body       String
+  status     String   @default("sent")
+  error      String?
+  sent_by    String   @default("")
+  sent_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([sent_at], map: "hub_cold_emails_sent_at_idx")
+  @@map("hub_cold_emails")
+}
+
+/// Pipeline call sessions: one row per logged call (the buyer dialer's skip rules and history).
+model HubCall {
+  id           String  @id
+  buyer_id     String
+  contact_id   String?
+  outcome      String
+  phone_status String?
+  note         String?
+  by_name      String?
+  at           BigInt
+
+  @@index([buyer_id, at(sort: Desc)], map: "hub_buyer_calls_buyer_idx")
+  @@map("hub_buyer_calls")
+}
+
+/// More people at a contact's company (partners, assistants…), each its own GHL contact, linked here.
+model HubCompanyContact {
+  buyer_id   String
+  contact_id String
+  at         BigInt
+
+  @@id([buyer_id, contact_id])
+  @@map("hub_buyer_contacts")
+}
