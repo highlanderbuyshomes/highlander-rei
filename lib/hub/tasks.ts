@@ -14,12 +14,14 @@ export type Task = {
   leadName: string | null;
   leadAddress: string | null;
   status: "open" | "done";
+  scope: TaskScope;
   createdAt: number;
   completedAt: number | null;
 };
 
-/** Acquisitions (seller) tasks or Dispo (buyer) tasks. */
-export type TaskScope = "sellers" | "buyers";
+/** Which Pipeline board a task belongs to (the four board keys in boards.ts). */
+export type TaskScope = "sellers" | "buyers" | "agents" | "investors";
+export const TASK_SCOPES: readonly TaskScope[] = ["sellers", "buyers", "agents", "investors"];
 
 type Row = Record<string, unknown>;
 
@@ -37,24 +39,25 @@ function toTask(r: Row): Task {
     leadName: r.lead_name as string | null,
     leadAddress: r.lead_address as string | null,
     status: r.status as Task["status"],
+    scope: r.scope as TaskScope,
     createdAt: new Date(r.created_at as string).getTime(),
     completedAt: r.completed_at ? new Date(r.completed_at as string).getTime() : null,
   };
 }
 
 /** Open tasks plus completed ones from the last `doneDays` days (all of them when null). */
-export async function listTasks({ doneDays = 30, scope = "sellers" }: { doneDays?: number | null; scope?: TaskScope } = {}) {
+export async function listTasks({ doneDays = 30, scope = "sellers" }: { doneDays?: number | null; scope?: TaskScope | "all" } = {}) {
   await ensureSchema();
   const rows = await sql`
     SELECT id, title, notes, assignee_id, assignee_ids, created_by_id, to_char(due, 'YYYY-MM-DD') AS due, priority,
-           lead_id, lead_name, lead_address, status, created_at, completed_at
+           lead_id, lead_name, lead_address, status, scope, created_at, completed_at
     FROM hub_tasks
-    WHERE scope = ${scope} AND (status = 'open' OR ${doneDays == null} OR completed_at > now() - make_interval(days => ${doneDays ?? 0}))
+    WHERE (${scope === "all"} OR scope = ${scope}) AND (status = 'open' OR ${doneDays == null} OR completed_at > now() - make_interval(days => ${doneDays ?? 0}))
     ORDER BY due, created_at`;
   return rows.map(toTask);
 }
 
-export async function addTask(t: Omit<Task, "id" | "assigneeId" | "status" | "createdAt" | "completedAt">, scope: TaskScope = "sellers") {
+export async function addTask(t: Omit<Task, "id" | "assigneeId" | "status" | "scope" | "createdAt" | "completedAt">, scope: TaskScope = "sellers") {
   await ensureSchema();
   const id = crypto.randomUUID();
   await sql`

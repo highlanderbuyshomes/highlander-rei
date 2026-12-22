@@ -234,3 +234,20 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-content-wrap, .hl-panel, .hl-skel-title, .hl-skel-dot, .hl-skel-line, .hl-skel-card { animation: none; }
 }
+
+/* Tasks (copied from the THC admin's globals): phone table cards, chip strips, larger task checkboxes. */
+@media (max-width: 639px) {
+  table.stack,
+  .stack tbody { display: block; }
+  .stack thead { display: none; }
+  .stack tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 14px; padding: 12px 16px; }
+  .stack td { padding: 0; text-align: left; max-width: none; }
+  .stack td[colspan] { flex-basis: 100%; padding: 24px 0; text-align: center; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.hl-admin input[type="checkbox"].check-round { width: 22px; height: 22px; }
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}

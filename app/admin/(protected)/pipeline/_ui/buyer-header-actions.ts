@@ -6,7 +6,7 @@
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { sql } from "@/lib/hub/db";
 import { clock } from "@/lib/hub/format";
-import { listTasks, setStatus, type Task } from "@/lib/hub/tasks";
+import { listTasks, setStatus, TASK_SCOPES, type Task } from "@/lib/hub/tasks";
 import { ghl, ghlConfig, ghlContactUrl, locationUsers } from "@/lib/hub/ghl";
 import { BOARDS, boardOf, type BoardKey } from "@/lib/hub/boards";
 
@@ -82,11 +82,11 @@ async function boardAlerts(key: BoardKey, tagged: boolean): Promise<BuyerAlert[]
 
 /**
  * The Pipeline header's bell, tasks and calendar for one board. `null` (the Dashboard): the bell totals every
- * board's waiting threads, and tasks come from both task lists.
+ * board's waiting threads, and tasks come from every board's list.
  */
 export async function loadBuyerHeaderData(board: BoardKey | null): Promise<BuyerHeaderData> {
   const me = await requireHubAdmin();
-  const scopes = board === null ? (["sellers", "buyers"] as const) : ([board === "sellers" ? "sellers" : "buyers"] as const);
+  const scopes = board === null ? TASK_SCOPES : ([board] as const);
   const keys = board === null ? BOARDS.map((b) => b.key) : [boardOf(board).key];
   const [tasks, alerts, appointments] = await Promise.all([
     Promise.all(scopes.map((scope) => listTasks({ scope }).catch(() => [] as Task[]))).then((l) => l.flat()),
