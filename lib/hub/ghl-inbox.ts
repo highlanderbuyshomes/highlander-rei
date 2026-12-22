@@ -1,4 +1,4 @@
-// Copied from the THC admin's src/lib/ghl-inbox.ts: mirrors the fastlead GHL text conversations into buyers / buyer_replies.
+// Copied from the THC admin's src/lib/ghl-inbox.ts: mirrors the fastlead GHL text conversations into hub_buyers / hub_buyer_replies.
 import { kvGet, kvSet, sql } from "./db";
 import { cleanTags, contactName, getContact, ghl, ghlConfig } from "./ghl";
 
@@ -41,7 +41,7 @@ export async function ghlInboxStale() {
 }
 
 /**
- * Mirror GHL text conversations into the buyers / buyer_replies tables, under ids "ghl:<contactId>". Walks conversations changed since the watermark, oldest first,
+ * Mirror GHL text conversations into the hub_buyers / hub_buyer_replies tables, under ids "ghl:<contactId>". Walks conversations changed since the watermark, oldest first,
  * so a run that hits PER_RUN resumes where it stopped.
  */
 export async function syncGhlInbox(): Promise<{ synced: number; error?: string }> {
@@ -94,7 +94,7 @@ export async function syncGhlInbox(): Promise<{ synced: number; error?: string }
  */
 async function mirrorContacts(convs: Conv[]) {
   if (!convs.length) return;
-  const known = new Map((await sql`SELECT id, name, tags, ghl_conv FROM buyers WHERE source = 'ghl'`).map((r) => [r.id as string, r]));
+  const known = new Map((await sql`SELECT id, name, tags, ghl_conv FROM hub_buyers WHERE source = 'ghl'`).map((r) => [r.id as string, r]));
   const rows = convs.filter((c) => known.has(ghlRowId(c.contactId)));
   // Only write the ones that differ.
   const stale = rows.filter((c) => {
@@ -106,7 +106,7 @@ async function mirrorContacts(convs: Conv[]) {
     await Promise.all(
       stale.slice(i, i + 8).map(
         (c) => sql`
-          UPDATE buyers SET tags = ${cleanTags(c.tags ?? [])}, ghl_conv = ${c.id},
+          UPDATE hub_buyers SET tags = ${cleanTags(c.tags ?? [])}, ghl_conv = ${c.id},
             name = COALESCE(NULLIF(${c.contactName || c.fullName || ""}, ''), name),
             phone = COALESCE(${c.phone ?? null}, phone), email = COALESCE(${c.email ?? null}, email)
           WHERE id = ${ghlRowId(c.contactId)}`,
@@ -117,9 +117,9 @@ async function mirrorContacts(convs: Conv[]) {
   const read = rows.filter((c) => (c.unreadCount ?? 0) === 0).map((c) => ghlRowId(c.contactId));
   if (read.length)
     await sql`
-      INSERT INTO buyer_marks (buyer_id, read_at)
-      SELECT id, last_in FROM buyers WHERE id = ANY(${read}) AND last_in IS NOT NULL
-      ON CONFLICT (buyer_id) DO UPDATE SET read_at = GREATEST(COALESCE(buyer_marks.read_at, 0), EXCLUDED.read_at)`;
+      INSERT INTO hub_buyer_marks (buyer_id, read_at)
+      SELECT id, last_in FROM hub_buyers WHERE id = ANY(${read}) AND last_in IS NOT NULL
+      ON CONFLICT (buyer_id) DO UPDATE SET read_at = GREATEST(COALESCE(hub_buyer_marks.read_at, 0), EXCLUDED.read_at)`;
 }
 
 /** Store one conversation's texts. Returns how many texts it holds, 0 when they never wrote in. */
@@ -140,7 +140,7 @@ async function syncThread(c: Conv, seenTypes?: Record<string, number>) {
   const id = ghlRowId(c.contactId);
   const tags = cleanTags(c.tags ?? []);
   await sql`
-    INSERT INTO buyers (id, name, phone, last_in, last_touch, thread_synced, tags, email, source, ghl_conv)
+    INSERT INTO hub_buyers (id, name, phone, last_in, last_touch, thread_synced, tags, email, source, ghl_conv)
     VALUES (${id}, ${c.contactName || c.fullName || "Unknown"}, ${c.phone ?? null}, ${lastIn}, ${lastTouch}, ${lastTouch}, ${tags}, ${c.email ?? null}, 'ghl', ${c.id})
     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone, last_in = EXCLUDED.last_in,
       last_touch = EXCLUDED.last_touch, thread_synced = EXCLUDED.thread_synced, tags = EXCLUDED.tags, email = EXCLUDED.email,
@@ -148,13 +148,13 @@ async function syncThread(c: Conv, seenTypes?: Record<string, number>) {
   for (const m of texts) {
     // Status moves on after the first store (pending → delivered or failed), so keep it current.
     await sql`
-      INSERT INTO buyer_replies (activity_id, buyer_id, body, at, outgoing, status, media)
+      INSERT INTO hub_buyer_replies (activity_id, buyer_id, body, at, outgoing, status, media)
       VALUES (${`ghl:${m.id}`}, ${id}, ${m.body?.trim() ?? ""}, ${at(m)}, ${m.direction !== "inbound"}, ${m.status ?? null}, ${m.attachments ?? []})
       ON CONFLICT (activity_id) DO UPDATE SET status = EXCLUDED.status, media = EXCLUDED.media`;
   }
   // A text sent from here is stored at once under a placeholder id when GHL didn't return one;
   // the real copy is in now.
-  await sql`DELETE FROM buyer_replies WHERE buyer_id = ${id} AND activity_id LIKE 'ghl:local:%'`;
+  await sql`DELETE FROM hub_buyer_replies WHERE buyer_id = ${id} AND activity_id LIKE 'ghl:local:%'`;
   return texts.length;
 }
 
@@ -164,7 +164,7 @@ async function syncThread(c: Conv, seenTypes?: Record<string, number>) {
  */
 export async function syncGhlContact(contactId: string) {
   const id = ghlRowId(contactId);
-  const [contact, [row]] = await Promise.all([getContact(contactId), sql`SELECT ghl_conv FROM buyers WHERE id = ${id}`]);
+  const [contact, [row]] = await Promise.all([getContact(contactId), sql`SELECT ghl_conv FROM hub_buyers WHERE id = ${id}`]);
   let conv = (row?.ghl_conv as string | null) ?? null;
   if (!conv) {
     const qs = new URLSearchParams({ locationId: ghlConfig()!.locationId, contactId, limit: "1" });
@@ -173,6 +173,6 @@ export async function syncGhlContact(contactId: string) {
   const tags = cleanTags(contact.tags ?? []);
   if (conv)
     await syncThread({ id: conv, contactId, contactName: contactName(contact) || null, phone: contact.phone, email: contact.email, tags });
-  await sql`UPDATE buyers SET tags = ${tags}, dnd = ${!!contact.dnd} WHERE id = ${id}`;
+  await sql`UPDATE hub_buyers SET tags = ${tags}, dnd = ${!!contact.dnd} WHERE id = ${id}`;
   return { tags, dnd: !!contact.dnd, conversationId: conv };
 }

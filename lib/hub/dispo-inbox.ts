@@ -57,9 +57,9 @@ export async function loadInbox() {
   const sources = await inboxSources();
   const on = ghlConfig() ? ["ghl"] : [];
   const [buyers, replies, marks, status, users, ghlStatus] = await Promise.all([
-    sql`SELECT id, name, phone, email, last_in, tags, areas, owners, deals_count, source, dnd FROM buyers WHERE kind = 'buyer' AND source = ANY(${on})`,
-    sql`SELECT activity_id, buyer_id, body, at, outgoing, status, media FROM buyer_replies ORDER BY at`,
-    sql`SELECT buyer_id, label, handled, read_at, starred, name FROM buyer_marks`,
+    sql`SELECT id, name, phone, email, last_in, tags, areas, owners, deals_count, source, dnd FROM hub_buyers WHERE kind = 'buyer' AND source = ANY(${on})`,
+    sql`SELECT activity_id, buyer_id, body, at, outgoing, status, media FROM hub_buyer_replies ORDER BY at`,
+    sql`SELECT buyer_id, label, handled, read_at, starred, name FROM hub_buyer_marks`,
     kvGet<number>("ghl_inbox_synced"),
     ghlConfig() ? locationUsers().catch(() => []) : Promise.resolve([]),
     kvGet<{ at: number; ok: boolean; error?: string }>("ghl_inbox_status"),

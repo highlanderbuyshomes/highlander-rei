@@ -604,8 +604,8 @@ model GhlSyncState {
 
 // ---------------------------------------------------------------------------
 // Hub admin (copied from the THC admin). The copied code in lib/hub/ talks to
-// these tables with raw SQL (lib/hub/db.ts), so each model keeps THC's table
-// and column names. Created by the *_hub_admin migration.
+// these tables with raw SQL (lib/hub/db.ts), so each model keeps THC's column names;
+// tables carry a hub_ prefix (THC's name after it). Created by the *_hub_admin migration.
 // ---------------------------------------------------------------------------
 
 /// Small settings and sync watermarks (e.g. board_pipelines, ghl_inbox_watermark).
@@ -614,7 +614,7 @@ model HubKv {
   value      Json
   updated_at DateTime @default(now()) @db.Timestamptz(6)
 
-  @@map("kv")
+  @@map("hub_kv")
 }
 
 /// Everyone who has texted in, mirrored from GHL conversations (id "ghl:<contactId>").
@@ -637,7 +637,7 @@ model HubThread {
   ghl_conv       String?
   dnd            Boolean  @default(false)
 
-  @@map("buyers")
+  @@map("hub_buyers")
 }
 
 /// Every text in those threads, both ways.
@@ -650,8 +650,8 @@ model HubReply {
   status      String?
   media       String[] @default([])
 
-  @@index([buyer_id], map: "buyer_replies_buyer_idx")
-  @@map("buyer_replies")
+  @@index([buyer_id], map: "hub_buyer_replies_buyer_idx")
+  @@map("hub_buyer_replies")
 }
 
 /// Inbox state per thread: label, handled, team-wide read-up-to, star, typed name.
@@ -663,7 +663,7 @@ model HubMark {
   starred  Boolean @default(false)
   name     String?
 
-  @@map("buyer_marks")
+  @@map("hub_buyer_marks")
 }
 
 /// Details typed on a Pipeline card (buyer_id = "g:<contactId>").
@@ -683,7 +683,7 @@ model HubProfile {
   vip           Boolean?
   updated_at    DateTime @default(now()) @db.Timestamptz(6)
 
-  @@map("buyer_profiles")
+  @@map("hub_buyer_profiles")
 }
 
 /// Properties a contact closed with us, by address.
@@ -694,8 +694,8 @@ model HubContactDeal {
   closed_on  DateTime? @db.Date
   created_at DateTime  @default(now()) @db.Timestamptz(6)
 
-  @@index([buyer_id], map: "buyer_deals_buyer_idx")
-  @@map("buyer_deals")
+  @@index([buyer_id], map: "hub_buyer_deals_buyer_idx")
+  @@map("hub_buyer_deals")
 }
 
 /// Local copy of the Sellers board's GHL cards + contacts (lib/hub/boards.ts).
@@ -706,7 +706,7 @@ model HubGhlSeller {
   contact_at BigInt?
   updated_at BigInt  @default(0)
 
-  @@map("ghl_sellers")
+  @@map("hub_ghl_sellers")
 }
 
 /// Local copy of the Buyers board's GHL cards + contacts.
@@ -717,7 +717,7 @@ model HubGhlBuyer {
   contact_at BigInt?
   updated_at BigInt  @default(0)
 
-  @@map("ghl_buyers")
+  @@map("hub_ghl_buyers")
 }
 
 /// Local copy of the Agent Outreach board's GHL cards + contacts.
@@ -728,7 +728,7 @@ model HubGhlAgent {
   contact_at BigInt?
   updated_at BigInt  @default(0)
 
-  @@map("ghl_agents")
+  @@map("hub_ghl_agents")
 }
 
 /// Local copy of the Investors board's GHL cards + contacts.
@@ -739,7 +739,7 @@ model HubGhlInvestor {
   contact_at BigInt?
   updated_at BigInt  @default(0)
 
-  @@map("ghl_investors")
+  @@map("hub_ghl_investors")
 }
 
 /// Tasks page (THC's "tasks" table). scope: "sellers" | "buyers".
@@ -774,23 +774,23 @@ model HubRevenueDeal {
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
 
-  @@index([date], map: "revenue_deals_date_idx")
-  @@map("revenue_deals")
+  @@index([date], map: "hub_revenue_deals_date_idx")
+  @@map("hub_revenue_deals")
 }
 
 /// Marketing: people who opted in on Steven's website for the MLS deal.
 model HubSignup {
   id             String   @id @db.Uuid
   name           String   @default("")
-  email          String?  @unique(map: "signups_email_key")
+  email          String?  @unique(map: "hub_signups_email_key")
   phone          String?
   source         String   @default("")
   ghl_contact_id String?
   created_at     DateTime @default(now()) @db.Timestamptz(6)
   updated_at     DateTime @default(now()) @db.Timestamptz(6)
 
-  @@index([created_at], map: "signups_created_at_idx")
-  @@map("signups")
+  @@index([created_at], map: "hub_signups_created_at_idx")
+  @@map("hub_signups")
 }
 
 /// Marketing: every cold email sent through GHL, one row per recipient.
@@ -805,6 +805,6 @@ model HubColdEmail {
   sent_by    String   @default("")
   sent_at    DateTime @default(now()) @db.Timestamptz(6)
 
-  @@index([sent_at], map: "cold_emails_sent_at_idx")
-  @@map("cold_emails")
+  @@index([sent_at], map: "hub_cold_emails_sent_at_idx")
+  @@map("hub_cold_emails")
 }

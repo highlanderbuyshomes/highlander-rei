@@ -3,16 +3,16 @@
 -- with one of these names already exists, this migration stops instead of reusing it.
 
 -- CreateTable
-CREATE TABLE "kv" (
+CREATE TABLE "hub_kv" (
     "key" TEXT NOT NULL,
     "value" JSONB NOT NULL,
     "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "kv_pkey" PRIMARY KEY ("key")
+    CONSTRAINT "hub_kv_pkey" PRIMARY KEY ("key")
 );
 
 -- CreateTable
-CREATE TABLE "buyers" (
+CREATE TABLE "hub_buyers" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "phone" TEXT,
@@ -31,11 +31,11 @@ CREATE TABLE "buyers" (
     "ghl_conv" TEXT,
     "dnd" BOOLEAN NOT NULL DEFAULT false,
 
-    CONSTRAINT "buyers_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "hub_buyers_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "buyer_replies" (
+CREATE TABLE "hub_buyer_replies" (
     "activity_id" TEXT NOT NULL,
     "buyer_id" TEXT NOT NULL,
     "body" TEXT NOT NULL,
@@ -44,11 +44,11 @@ CREATE TABLE "buyer_replies" (
     "status" TEXT,
     "media" TEXT[] DEFAULT ARRAY[]::TEXT[],
 
-    CONSTRAINT "buyer_replies_pkey" PRIMARY KEY ("activity_id")
+    CONSTRAINT "hub_buyer_replies_pkey" PRIMARY KEY ("activity_id")
 );
 
 -- CreateTable
-CREATE TABLE "buyer_marks" (
+CREATE TABLE "hub_buyer_marks" (
     "buyer_id" TEXT NOT NULL,
     "label" TEXT,
     "handled" BOOLEAN NOT NULL DEFAULT false,
@@ -56,11 +56,11 @@ CREATE TABLE "buyer_marks" (
     "starred" BOOLEAN NOT NULL DEFAULT false,
     "name" TEXT,
 
-    CONSTRAINT "buyer_marks_pkey" PRIMARY KEY ("buyer_id")
+    CONSTRAINT "hub_buyer_marks_pkey" PRIMARY KEY ("buyer_id")
 );
 
 -- CreateTable
-CREATE TABLE "buyer_profiles" (
+CREATE TABLE "hub_buyer_profiles" (
     "buyer_id" TEXT NOT NULL,
     "company" TEXT,
     "contact" TEXT,
@@ -76,62 +76,62 @@ CREATE TABLE "buyer_profiles" (
     "vip" BOOLEAN,
     "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "buyer_profiles_pkey" PRIMARY KEY ("buyer_id")
+    CONSTRAINT "hub_buyer_profiles_pkey" PRIMARY KEY ("buyer_id")
 );
 
 -- CreateTable
-CREATE TABLE "buyer_deals" (
+CREATE TABLE "hub_buyer_deals" (
     "id" UUID NOT NULL,
     "buyer_id" TEXT NOT NULL,
     "address" TEXT NOT NULL,
     "closed_on" DATE,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "buyer_deals_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "hub_buyer_deals_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "ghl_sellers" (
+CREATE TABLE "hub_ghl_sellers" (
     "contact_id" TEXT NOT NULL,
     "opp" JSONB,
     "contact" JSONB,
     "contact_at" BIGINT,
     "updated_at" BIGINT NOT NULL DEFAULT 0,
 
-    CONSTRAINT "ghl_sellers_pkey" PRIMARY KEY ("contact_id")
+    CONSTRAINT "hub_ghl_sellers_pkey" PRIMARY KEY ("contact_id")
 );
 
 -- CreateTable
-CREATE TABLE "ghl_buyers" (
+CREATE TABLE "hub_ghl_buyers" (
     "contact_id" TEXT NOT NULL,
     "opp" JSONB,
     "contact" JSONB,
     "contact_at" BIGINT,
     "updated_at" BIGINT NOT NULL DEFAULT 0,
 
-    CONSTRAINT "ghl_buyers_pkey" PRIMARY KEY ("contact_id")
+    CONSTRAINT "hub_ghl_buyers_pkey" PRIMARY KEY ("contact_id")
 );
 
 -- CreateTable
-CREATE TABLE "ghl_agents" (
+CREATE TABLE "hub_ghl_agents" (
     "contact_id" TEXT NOT NULL,
     "opp" JSONB,
     "contact" JSONB,
     "contact_at" BIGINT,
     "updated_at" BIGINT NOT NULL DEFAULT 0,
 
-    CONSTRAINT "ghl_agents_pkey" PRIMARY KEY ("contact_id")
+    CONSTRAINT "hub_ghl_agents_pkey" PRIMARY KEY ("contact_id")
 );
 
 -- CreateTable
-CREATE TABLE "ghl_investors" (
+CREATE TABLE "hub_ghl_investors" (
     "contact_id" TEXT NOT NULL,
     "opp" JSONB,
     "contact" JSONB,
     "contact_at" BIGINT,
     "updated_at" BIGINT NOT NULL DEFAULT 0,
 
-    CONSTRAINT "ghl_investors_pkey" PRIMARY KEY ("contact_id")
+    CONSTRAINT "hub_ghl_investors_pkey" PRIMARY KEY ("contact_id")
 );
 
 -- CreateTable
@@ -156,7 +156,7 @@ CREATE TABLE "hub_tasks" (
 );
 
 -- CreateTable
-CREATE TABLE "revenue_deals" (
+CREATE TABLE "hub_revenue_deals" (
     "id" UUID NOT NULL,
     "date" DATE NOT NULL,
     "address" TEXT NOT NULL DEFAULT '',
@@ -165,11 +165,11 @@ CREATE TABLE "revenue_deals" (
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "revenue_deals_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "hub_revenue_deals_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "signups" (
+CREATE TABLE "hub_signups" (
     "id" UUID NOT NULL,
     "name" TEXT NOT NULL DEFAULT '',
     "email" TEXT,
@@ -179,11 +179,11 @@ CREATE TABLE "signups" (
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "signups_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "hub_signups_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "cold_emails" (
+CREATE TABLE "hub_cold_emails" (
     "id" UUID NOT NULL,
     "board" TEXT NOT NULL,
     "contact_id" TEXT NOT NULL,
@@ -194,27 +194,27 @@ CREATE TABLE "cold_emails" (
     "sent_by" TEXT NOT NULL DEFAULT '',
     "sent_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "cold_emails_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "hub_cold_emails_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
-CREATE INDEX "buyer_replies_buyer_idx" ON "buyer_replies"("buyer_id");
+CREATE INDEX "hub_buyer_replies_buyer_idx" ON "hub_buyer_replies"("buyer_id");
 
 -- CreateIndex
-CREATE INDEX "buyer_deals_buyer_idx" ON "buyer_deals"("buyer_id");
+CREATE INDEX "hub_buyer_deals_buyer_idx" ON "hub_buyer_deals"("buyer_id");
 
 -- CreateIndex
 CREATE INDEX "hub_tasks_status_idx" ON "hub_tasks"("status");
 
 -- CreateIndex
-CREATE INDEX "revenue_deals_date_idx" ON "revenue_deals"("date");
+CREATE INDEX "hub_revenue_deals_date_idx" ON "hub_revenue_deals"("date");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "signups_email_key" ON "signups"("email");
+CREATE UNIQUE INDEX "hub_signups_email_key" ON "hub_signups"("email");
 
 -- CreateIndex
-CREATE INDEX "signups_created_at_idx" ON "signups"("created_at");
+CREATE INDEX "hub_signups_created_at_idx" ON "hub_signups"("created_at");
 
 -- CreateIndex
-CREATE INDEX "cold_emails_sent_at_idx" ON "cold_emails"("sent_at");
+CREATE INDEX "hub_cold_emails_sent_at_idx" ON "hub_cold_emails"("sent_at");
 

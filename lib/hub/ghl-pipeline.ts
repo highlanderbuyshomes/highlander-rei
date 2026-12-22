@@ -155,7 +155,7 @@ async function lastOutbound(contactIds: string[]) {
   };
   const want = new Set(ids);
   const [rows, convs] = await Promise.all([
-    sql`SELECT buyer_id, max(at) AS at FROM buyer_replies WHERE outgoing AND buyer_id = ANY(${ids.map((c) => `ghl:${c}`)}) GROUP BY buyer_id`.catch(() => []),
+    sql`SELECT buyer_id, max(at) AS at FROM hub_buyer_replies WHERE outgoing AND buyer_id = ANY(${ids.map((c) => `ghl:${c}`)}) GROUP BY buyer_id`.catch(() => []),
     conversations().catch(() => [] as ConvRow[]),
   ]);
   for (const r of rows) bump(String(r.buyer_id).slice(4), Number(r.at));
@@ -186,7 +186,7 @@ async function inboxState(contactIds: string[]) {
   if (!ids.length) return out;
   const rows = await sql`
     SELECT DISTINCT ON (r.buyer_id) r.buyer_id, r.body, r.at, r.outgoing, b.last_in, m.read_at, m.handled
-    FROM buyer_replies r JOIN buyers b ON b.id = r.buyer_id LEFT JOIN buyer_marks m ON m.buyer_id = r.buyer_id
+    FROM hub_buyer_replies r JOIN hub_buyers b ON b.id = r.buyer_id LEFT JOIN hub_buyer_marks m ON m.buyer_id = r.buyer_id
     WHERE r.buyer_id = ANY(${ids})
     ORDER BY r.buyer_id, r.at DESC`.catch(() => []);
   for (const r of rows) {

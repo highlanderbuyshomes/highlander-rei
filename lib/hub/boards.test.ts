@@ -35,7 +35,7 @@ test("default GHL pipeline names", () => {
 test("boards keep their own local copy, sync key and route", () => {
   assert.deepEqual(
     BOARDS.map((b) => b.table),
-    ["ghl_sellers", "ghl_buyers", "ghl_agents", "ghl_investors"],
+    ["hub_ghl_sellers", "hub_ghl_buyers", "hub_ghl_agents", "hub_ghl_investors"],
   );
   assert.equal(new Set(BOARDS.map((b) => b.syncKey)).size, 4);
   assert.equal(boardOf("agents").route, "/admin/pipeline/agents");

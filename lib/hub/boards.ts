@@ -24,7 +24,7 @@ export type Board = {
   nounPlural: string;
   route: string;
   /** Local copy of the board's cards + contacts (prisma/schema.prisma). */
-  table: "ghl_sellers" | "ghl_buyers" | "ghl_agents" | "ghl_investors";
+  table: "hub_ghl_sellers" | "hub_ghl_buyers" | "hub_ghl_agents" | "hub_ghl_investors";
   /** kv key: when the board's full card list was last copied in. */
   syncKey: string;
 };
@@ -45,10 +45,10 @@ const board = (key: BoardKey, label: string, ghlPipeline: string, noun: string, 
 
 /** In subtab order. */
 export const BOARDS: Board[] = [
-  board("sellers", "Sellers", "Sellers", "seller", "ghl_sellers"),
-  board("buyers", "Buyers", "Buyers", "buyer", "ghl_buyers"),
-  board("agents", "Agent Outreach", "Agent Outreach", "agent", "ghl_agents"),
-  board("investors", "Investors", "Investors", "investor", "ghl_investors"),
+  board("sellers", "Sellers", "Sellers", "seller", "hub_ghl_sellers"),
+  board("buyers", "Buyers", "Buyers", "buyer", "hub_ghl_buyers"),
+  board("agents", "Agent Outreach", "Agent Outreach", "agent", "hub_ghl_agents"),
+  board("investors", "Investors", "Investors", "investor", "hub_ghl_investors"),
 ];
 
 export const isBoardKey = (k: unknown): k is BoardKey => BOARDS.some((b) => b.key === k);

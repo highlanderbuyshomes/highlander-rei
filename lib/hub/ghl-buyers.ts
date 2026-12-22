@@ -295,8 +295,8 @@ export async function loadBuyerRecords(board: BoardKey = "buyers"): Promise<{ bu
   const local = buyers.map((b) => b.id);
   if (local.length) {
     const [profiles, deals] = await Promise.all([
-      sql`SELECT buyer_id, contact, notes FROM buyer_profiles WHERE buyer_id = ANY(${local})`,
-      sql`SELECT id, buyer_id, address, to_char(closed_on, 'YYYY-MM-DD') AS closed_on FROM buyer_deals WHERE buyer_id = ANY(${local}) ORDER BY closed_on DESC NULLS LAST`,
+      sql`SELECT buyer_id, contact, notes FROM hub_buyer_profiles WHERE buyer_id = ANY(${local})`,
+      sql`SELECT id, buyer_id, address, to_char(closed_on, 'YYYY-MM-DD') AS closed_on FROM hub_buyer_deals WHERE buyer_id = ANY(${local}) ORDER BY closed_on DESC NULLS LAST`,
     ]);
     for (const b of buyers) {
       const p = profiles.find((x) => x.buyer_id === b.id);
