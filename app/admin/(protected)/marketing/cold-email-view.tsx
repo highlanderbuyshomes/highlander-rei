@@ -65,7 +65,8 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
       setResult(null);
       const r = await sendColdEmailAction({ board, contactIds: [...picked], subject, body });
       setResult(r);
-      if (r.ok) setPicked(new Set(r.failed.map((f) => f.id)));
+      // Keep only who can still be sent to (GHL errors and the time-limit remainder); sent and skipped drop out.
+      if (r.ok) setPicked(new Set(r.failed.filter((f) => f.status !== "skipped").map((f) => f.id)));
     });
 
   return (
@@ -160,8 +161,11 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
             {result?.ok && (
               <div className="mt-2 text-sm">
                 <p className="text-emerald-700">
-                  Sent {result.sent}.{result.failed.length ? ` ${result.failed.length} not sent (still picked):` : ""}
+                  Sent {result.sent}.{result.failed.length ? ` ${result.failed.length} not sent:` : ""}
                 </p>
+                {result.failed.some((f) => f.status === "not_sent") && (
+                  <p className="mt-1 text-amber-700">Stopped at the time limit. The rest are still picked: press Send again.</p>
+                )}
                 {result.failed.length > 0 && (
                   <ul className="mt-1 max-h-32 overflow-y-auto text-xs text-muted">
                     {result.failed.map((f) => (

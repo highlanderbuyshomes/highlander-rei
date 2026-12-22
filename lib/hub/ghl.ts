@@ -31,7 +31,7 @@ export class GhlError extends Error {
 }
 
 /** One GHL call; retries rate limits. Throws GhlError with GHL's own message on failure. */
-export async function ghl<T>(path: string, init: { method?: string; body?: unknown; version?: string } = {}): Promise<T> {
+export async function ghl<T>(path: string, init: { method?: string; body?: unknown; version?: string; timeoutMs?: number } = {}): Promise<T> {
   const cfg = ghlConfig();
   if (!cfg) throw new GhlError(0, "GHL isn't connected (GHL_API_TOKEN / GHL_LOCATION_ID)");
   for (let attempt = 0; ; attempt++) {
@@ -45,6 +45,11 @@ export async function ghl<T>(path: string, init: { method?: string; body?: unkno
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
+      // Optional per-attempt limit (cold emails); other callers keep waiting as before.
+      ...(init.timeoutMs ? { signal: AbortSignal.timeout(init.timeoutMs) } : {}),
+    }).catch((e) => {
+      if (init.timeoutMs && (e as Error)?.name === "TimeoutError") throw new GhlError(0, `GHL didn't answer within ${Math.round(init.timeoutMs / 1000)}s`);
+      throw e;
     });
     if (res.status === 429 && attempt < 3) {
       await sleep(1500 * (attempt + 1));
@@ -176,10 +181,11 @@ export async function sendSms(contactId: string, message: string) {
 }
 
 /** An email from the sub-account's sending domain; the reply lands in the GHL conversation. */
-export async function sendEmail(contactId: string, subject: string, html: string) {
+export async function sendEmail(contactId: string, subject: string, html: string, opts: { timeoutMs?: number } = {}) {
   return ghl<{ messageId?: string; conversationId?: string }>("/conversations/messages", {
     method: "POST",
     version: CONV,
+    timeoutMs: opts.timeoutMs,
     body: { type: "Email", contactId, subject, html },
   });
 }

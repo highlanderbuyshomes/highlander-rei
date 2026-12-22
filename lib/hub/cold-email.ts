@@ -44,41 +44,74 @@ export async function boardContacts(board: ColdBoard): Promise<ColdContact[]> {
     .sort((a, b) => (a.name || "~").localeCompare(b.name || "~"));
 }
 
+export type ColdFailure = { id: string; error: string; status: "failed" | "skipped" | "not_sent" };
+export const NOT_SENT_MSG = "Not sent (time limit) — send again";
+export const ALREADY_SENT_MSG = "Already sent";
+
+/** Per GHL attempt. Worst case per email (4 attempts + 429 sleeps) is ~69 s, so budget + that stays under maxDuration 300. */
+export const SEND_TIMEOUT_MS = 15_000;
+/** No new email is started after this long; the rest come back as not_sent. */
+export const SEND_BUDGET_MS = 225_000;
+
 /**
- * Sends one email per contact, in order, a short pause apart. Contacts not on the board or without an
- * email are skipped and reported in `failed`. Every attempt is recorded in hub_cold_emails.
+ * Sends one email per contact, in order, a short pause apart. Contacts not on the board, without an email,
+ * or already sent this subject on this board in the last 12 hours are skipped. Once the time budget is
+ * used up the rest are returned as not_sent (nothing recorded for them). Every attempt and skip is
+ * recorded in hub_cold_emails.
  */
 export async function sendColdEmail(
   { board, contactIds, subject, body }: { board: ColdBoard; contactIds: string[]; subject: string; body: string },
   sentBy = "",
-): Promise<{ sent: number; failed: { id: string; error: string }[] }> {
+  opts: { now?: () => number; budgetMs?: number; gapMs?: number } = {},
+): Promise<{ sent: number; failed: ColdFailure[] }> {
+  const now = opts.now ?? Date.now;
+  const started = now();
+  const budget = opts.budgetMs ?? SEND_BUDGET_MS;
+  const gap = opts.gapMs ?? GAP_MS;
   const ids = [...new Set(contactIds.map(String))];
-  if (!ghlConfig()) return { sent: 0, failed: ids.map((id) => ({ id, error: "GHL not connected" })) };
+  if (!ghlConfig()) return { sent: 0, failed: ids.map((id) => ({ id, error: "GHL not connected", status: "failed" as const })) };
   if (!COLD_BOARDS.includes(board)) throw new Error("Pick Sellers or Buyers.");
   if (!subject.trim() || !body.trim()) throw new Error("Write a subject and a message.");
   if (ids.length > MAX_RECIPIENTS) throw new Error(`Send to ${MAX_RECIPIENTS} people or fewer at a time.`);
 
-  const onBoard = new Map((await boardContacts(board)).map((c) => [c.id, c]));
-  const failed: { id: string; error: string }[] = [];
+  const [contacts, already] = await Promise.all([
+    boardContacts(board),
+    sql`
+      SELECT DISTINCT contact_id FROM hub_cold_emails
+      WHERE board = ${board} AND subject = ${subject} AND status = 'sent' AND sent_at > now() - interval '12 hours' AND contact_id = ANY(${ids})`,
+  ]);
+  const onBoard = new Map(contacts.map((c) => [c.id, c]));
+  const done = new Set(already.map((r) => String(r.contact_id)));
+  const failed: ColdFailure[] = [];
   let sent = 0;
-  for (const [i, id] of ids.entries()) {
+  let first = true;
+  for (const id of ids) {
     const c = onBoard.get(id);
     let error: string | null = null;
-    if (!c) error = `Not on the ${boardOf(board).label} board`;
-    else if (!c.email) error = "No email address";
+    let status: "sent" | "failed" | "skipped" = "sent";
+    if (!c) [error, status] = [`Not on the ${boardOf(board).label} board`, "skipped"];
+    else if (!c.email) [error, status] = ["No email address", "skipped"];
+    else if (done.has(id)) [error, status] = [ALREADY_SENT_MSG, "skipped"];
     else {
-      if (i > 0) await sleep(GAP_MS);
+      if (now() - started >= budget) {
+        failed.push({ id, error: NOT_SENT_MSG, status: "not_sent" });
+        continue;
+      }
+      if (!first) await sleep(gap);
+      first = false;
       try {
-        await sendEmail(id, personalize(subject, c.firstName).trim(), toHtml(personalize(body, c.firstName)));
+        const subj = personalize(subject, c.firstName).replace(/[\r\n\t]+/g, " ").trim();
+        await sendEmail(id, subj, toHtml(personalize(body, c.firstName)), { timeoutMs: SEND_TIMEOUT_MS });
       } catch (e) {
         error = String((e as Error)?.message ?? e).slice(0, 300) || "Send failed";
+        status = "failed";
       }
     }
-    if (error) failed.push({ id, error });
+    if (error) failed.push({ id, error, status: status as "failed" | "skipped" });
     else sent++;
     await sql`
       INSERT INTO hub_cold_emails (id, board, contact_id, subject, body, status, error, sent_by)
-      VALUES (${crypto.randomUUID()}, ${board}, ${id}, ${subject}, ${body}, ${error ? (c?.email ? "failed" : "skipped") : "sent"}, ${error}, ${sentBy})`.catch((e) =>
+      VALUES (${crypto.randomUUID()}, ${board}, ${id}, ${subject}, ${body}, ${status}, ${error}, ${sentBy})`.catch((e) =>
       console.error("cold email log failed", e),
     );
   }
