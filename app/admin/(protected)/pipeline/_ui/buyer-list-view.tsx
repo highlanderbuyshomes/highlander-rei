@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
-import { btnPrimary, btnSecondary, card, th } from "../../_ui/look";
+import { btnPrimary, btnSecondary, card, chip, th } from "../../_ui/look";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
 import { addBuyerDeal, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./actions";
@@ -354,6 +354,7 @@ export function BuyerListView({
   const [refreshing, startRefresh] = useTransition();
   const board = useBoard();
   const callLink = useCallLink();
+  const ghlUrl = useGhlContactUrl();
 
   const states = useMemo(() => {
     const c = new Map<string, number>();
@@ -452,7 +453,7 @@ export function BuyerListView({
         <GhlNotice status={status} />
       ) : (
       /* Full width with the same padding as Pipeline and Inbox, so the toolbar doesn't move between views. */
-      <main className={`space-y-3 px-4 pt-4 sm:px-6 ${picked.length ? "pb-40 sm:pb-28" : "pb-5"}`}>
+      <main className="space-y-3 px-4 pb-5 pt-4 sm:px-6">
         <BuyerFilterBar
           view="list"
           states={states}
@@ -472,26 +473,31 @@ export function BuyerListView({
           onQ={setQ}
           right={
             <>
-              {!picked.length && <ActionsMenu
+              {picked.length > 0 && (
+                <button onClick={() => setSelected(new Set())} className={chip(true)}>
+                  {picked.length} selected
+                  <X />
+                </button>
+              )}
+              <ActionsMenu
                 picked={picked}
                 empty={`Select ${board.nounPlural} to text or email`}
+                noun={board.noun}
+                crmUrl={(id) => ghlUrl(shown.find((b) => b.id === id)?.contactId ?? null)}
                 extra={!board.buyerExtras ? undefined : (close) => (
-                  <button
+                  <MenuItem
+                    primary
                     onClick={() => {
                       close();
                       setDialing(picked.length ? picked : shown);
                     }}
                     disabled={!shown.length}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-40"
-                  >
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z" />
-                    </svg>
-                    Single Line Dialer
-                    <span className="ml-auto text-xs font-normal text-muted tabular-nums">{picked.length || shown.length}</span>
-                  </button>
+                    icon={DIAL_ICON}
+                    label="Single Line Dialer"
+                    hint={(picked.length || shown.length) === 1 ? `Start a call session with this ${board.noun}` : `Call ${picked.length || shown.length} ${board.nounPlural}${picked.length ? "" : " in view"}, one by one`}
+                  />
                 )}
-              />}
+              />
             </>
           }
         />
@@ -664,16 +670,6 @@ export function BuyerListView({
       )}
 
       <BuyerCard buyer={open} onClose={() => setOpenId(null)} onCall={board.buyerExtras ? setCalling : undefined} />
-      {picked.length > 0 && (
-        <SelectionBar
-          picked={picked}
-          total={shown.length}
-          noun={picked.length === 1 ? board.noun : board.nounPlural}
-          onAll={picked.length < shown.length ? () => setSelected(new Set(shown.map((b) => b.id))) : undefined}
-          onClear={() => setSelected(new Set())}
-          onDial={board.buyerExtras ? () => setDialing(picked) : undefined}
-        />
-      )}
       {dialing && <BuyerDialer buyers={dialing} onClose={() => setDialing(null)} />}
       {calling && <BuyerDialer key={calling.id} buyers={[calling]} single onClose={() => setCalling(null)} />}
     </div>
@@ -943,157 +939,99 @@ export function BuyerFilterBar({
 }
 
 type Reachable = { id: string; phone: string | null; email: string | null };
-const PHONE_PATH = "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z";
-
-/**
- * What you can do with the picked buyers, pinned to the bottom while any are picked: dial them in the
- * Single Line Dialer, text, email, call (one buyer, through LeadConnector) or copy their numbers/emails.
- * Esc clears the selection.
- */
-function SelectionBar({
-  picked,
-  total,
-  noun,
-  onAll,
-  onClear,
-  onDial,
+/** One row of the Actions menu. `primary`: the highlighted row on top (Single Line Dialer). A link when `href` is given. */
+export function MenuItem({
+  icon,
+  label,
+  hint,
+  count,
+  primary,
+  href,
+  target,
+  onClick,
+  disabled,
+  title,
 }: {
-  picked: DirectoryBuyer[];
-  total: number;
-  noun: string;
-  /** Select everyone the filters show; left out when they already are. */
-  onAll?: () => void;
-  onClear: () => void;
-  /** Start the Single Line Dialer on the picked buyers (Buyers only). */
-  onDial?: () => void;
+  icon: React.ReactNode;
+  label: React.ReactNode;
+  hint?: React.ReactNode;
+  count?: number;
+  primary?: boolean;
+  href?: string;
+  target?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  title?: string;
 }) {
-  const ghlUrl = useGhlContactUrl();
-  const callLink = useCallLink();
-  const [copied, setCopied] = useState("");
-  const { open: copyOpen, setOpen: setCopyOpen, ref: copyRef } = usePopover();
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && !copyOpen && onClear();
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [onClear, copyOpen]);
-
-  const phones = picked.map((b) => b.phone).filter((p): p is string => !!p);
-  const emails = picked.map((b) => b.email).filter((e): e is string => !!e);
-  const one = picked.length === 1 ? picked[0] : null;
-  // One buyer: text from GHL so it goes out on our number and is logged. Several: a group text.
-  const smsHref = !phones.length ? undefined : (one && ghlUrl(one.contactId ?? null)) || (phones.length === 1 ? `sms:${phones[0]}` : `sms://open?addresses=${phones.join(",")}`);
-  const call = one?.phone ? callLink({ phone: one.phone, contactId: one.contactId, buyerId: one.id }) : null;
-  const copy = async (label: string, text: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopyOpen(false);
-    setCopied(label);
-    setTimeout(() => setCopied(""), 1600);
-  };
-
-  const action =
-    "flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white aria-disabled:pointer-events-none aria-disabled:opacity-35 sm:flex-row sm:gap-2 sm:text-sm";
-  const n = (x: number) => <span className="hidden rounded-full bg-white/15 px-1.5 text-[11px] tabular-nums sm:inline">{x}</span>;
-
-  return (
-    <div role="toolbar" aria-label={`${picked.length} selected`} className="fixed inset-x-3 bottom-3 z-30 sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 lg:ml-[38px]">
-      <div className="animate-rise flex flex-col gap-2 rounded-2xl bg-navy-deep p-2 text-white shadow-[0_24px_60px_-12px_rgba(6,40,24,0.55)] ring-1 ring-black/10 sm:flex-row sm:items-center sm:gap-1">
-        <div className="flex items-center gap-2 px-2 sm:pr-3">
-          <span className="grid h-7 min-w-7 place-items-center rounded-full bg-gold px-2 text-sm font-semibold tabular-nums text-navy-deep">{picked.length}</span>
-          <span className="whitespace-nowrap text-sm font-medium">{noun} selected</span>
-          {onAll && (
-            <button onClick={onAll} className="whitespace-nowrap text-sm font-medium text-gold-soft/90 underline-offset-2 hover:underline">
-              Select all {total}
-            </button>
-          )}
-          <button onClick={onClear} aria-label="Clear selection" title="Clear (Esc)" className="ml-auto grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white sm:hidden">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <span aria-hidden className="hidden h-7 w-px bg-white/15 sm:block" />
-
-        <div className={`grid gap-1 ${onDial ? "grid-cols-5" : "grid-cols-4"} sm:flex sm:items-center`}>
-          {onDial && (
-            <button onClick={onDial} className="flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-gold px-3 py-2 text-xs font-semibold text-navy-deep transition-colors hover:bg-[#c9a63c] sm:flex-row sm:gap-2 sm:px-4 sm:text-sm">
-              <Svg className="h-4 w-4">
-                <path d={PHONE_PATH} />
-              </Svg>
-              <span className="sm:hidden">Dial</span>
-              <span className="hidden sm:inline">Start dialer</span>
-            </button>
-          )}
-          <a href={smsHref} target={one && smsHref?.startsWith("http") ? "leadconnector" : undefined} aria-disabled={!phones.length} className={action}>
-            <Svg className="h-4 w-4">
-              <path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.4-5.1A8.5 8.5 0 1 1 21 12Z" />
-            </Svg>
-            {phones.length > 1 ? <><span className="sm:hidden">Text</span><span className="hidden sm:inline">Group text</span></> : "Text"}
-            {phones.length > 1 && n(phones.length)}
-          </a>
-          <a href={emails.length ? `mailto:?bcc=${emails.join(",")}` : undefined} aria-disabled={!emails.length} className={action}>
-            <Svg className="h-4 w-4">
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="m3 7 9 6 9-6" />
-            </Svg>
-            Email
-            {emails.length > 1 && n(emails.length)}
-          </a>
-          <a
-            {...(call ?? { href: undefined })}
-            aria-disabled={!call}
-            title={call ? "Call through LeadConnector" : "Pick one buyer to call, or use the dialer for several"}
-            className={action}
-          >
-            <Svg className="h-4 w-4">
-              <path d={PHONE_PATH} />
-            </Svg>
-            Call
-          </a>
-          <div ref={copyRef} className="relative">
-            <button onClick={() => setCopyOpen((o) => !o)} aria-expanded={copyOpen} aria-disabled={!phones.length && !emails.length} className={`${action} w-full`}>
-              <Svg className="h-4 w-4">
-                {copied ? <path d="m5 12 5 5L20 7" /> : <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>}
-              </Svg>
-              {copied ? "Copied" : "Copy"}
-              <Svg className="hidden h-3 w-3 opacity-70 sm:block">
-                <path d="m6 15 6-6 6 6" />
-              </Svg>
-            </button>
-            {copyOpen && (
-              <div className="animate-menu-in absolute bottom-full right-0 mb-2 w-52 rounded-xl border border-line bg-white p-1.5 text-ink shadow-[0_20px_50px_-12px_rgba(17,17,16,0.3)]">
-                <button onClick={() => copy("phones", phones.map(fmtPhone).join("\n"))} disabled={!phones.length} className="flex w-full items-center rounded-lg px-2.5 py-2 text-left text-sm hover:bg-canvas disabled:opacity-40">
-                  Phone numbers
-                  <span className="ml-auto text-xs text-muted tabular-nums">{phones.length}</span>
-                </button>
-                <button onClick={() => copy("emails", emails.join(", "))} disabled={!emails.length} className="flex w-full items-center rounded-lg px-2.5 py-2 text-left text-sm hover:bg-canvas disabled:opacity-40">
-                  Emails
-                  <span className="ml-auto text-xs text-muted tabular-nums">{emails.length}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <span aria-hidden className="hidden h-7 w-px bg-white/15 sm:block" />
-        <button onClick={onClear} aria-label="Clear selection" title="Clear (Esc)" className="hidden h-9 w-9 place-items-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white sm:grid">
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
-    </div>
+  const cls = `group flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors aria-disabled:pointer-events-none aria-disabled:opacity-40 ${
+    primary ? "bg-navy/[0.05] ring-1 ring-inset ring-navy/10 hover:bg-navy/[0.09]" : "hover:bg-ink/[0.04]"
+  }`;
+  const body = (
+    <>
+      <span
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
+          primary ? "bg-navy text-white shadow-[0_1px_2px_rgba(6,95,53,0.35)]" : "bg-ink/[0.05] text-ink/70 group-hover:bg-white group-hover:text-navy group-hover:shadow-[0_1px_2px_rgba(17,17,16,0.08)]"
+        }`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium leading-5 text-ink">{label}</span>
+        {hint && <span className="block truncate text-xs leading-4 text-muted">{hint}</span>}
+      </span>
+      {count !== undefined && (
+        <span className="rounded-md bg-ink/[0.05] px-1.5 py-0.5 text-[11px] font-medium tabular-nums leading-none text-muted">{count}</span>
+      )}
+    </>
+  );
+  return href !== undefined || !onClick ? (
+    <a href={disabled ? undefined : href} target={target} rel={target ? "noreferrer" : undefined} aria-disabled={disabled || !href} title={title} className={cls}>
+      {body}
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} aria-disabled={disabled} disabled={disabled} title={title} className={cls}>
+      {body}
+    </button>
   );
 }
 
-/** Gold Actions menu: text, email, call, copy numbers/emails for the picked buyers. `extra` goes on top. */
+/** Small uppercase label over a group of menu rows. */
+export const MenuLabel = ({ children }: { children: React.ReactNode }) => (
+  <div className="px-2 pb-1 pt-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">{children}</div>
+);
+
+export const DIAL_ICON = (
+  <Svg className="h-4 w-4">
+    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z" />
+  </Svg>
+);
+const COPY_ICON = (
+  <Svg className="h-4 w-4">
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+  </Svg>
+);
+const CHECK_ICON = (
+  <Svg className="h-4 w-4">
+    <path d="m5 12 5 5L20 7" />
+  </Svg>
+);
+
+/** Actions menu: text, email, call, copy numbers/emails for the picked buyers. `extra` goes on top (use MenuItem). */
 export function ActionsMenu({
   picked,
   crmUrl = () => null,
   extra,
   empty = "Select buyers first",
+  noun = "buyer",
 }: {
   picked: Reachable[];
   /** Where a single buyer opens to call/text from our number; null = no such link. */
   crmUrl?: (id: string) => string | null;
   extra?: (close: () => void) => React.ReactNode;
   empty?: string;
+  /** What's picked, for the menu's heading ("3 buyers selected"). */
+  noun?: string;
 }) {
   const { open, setOpen, ref } = usePopover();
   const [copied, setCopied] = useState("");
@@ -1102,77 +1040,74 @@ export function ActionsMenu({
   // One contact: text/call from GHL (when there's a link) so it goes out on our number and is logged. Several: group text.
   const single = picked.length === 1 && phones.length === 1 ? crmUrl(picked[0].id) : null;
   const smsHref = single ?? (phones.length === 1 ? `sms:${phones[0]}` : `sms://open?addresses=${phones.join(",")}`);
+  const callHref = single ?? (phones.length === 1 && picked.length === 1 ? `tel:${phones[0].replace(/[^\d+]/g, "")}` : undefined);
   const copy = async (label: string, text: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(label);
     setTimeout(() => setCopied(""), 1500);
   };
-  const row = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-canvas aria-disabled:pointer-events-none aria-disabled:opacity-40";
-  const count = (x: number) => <span className="ml-auto text-xs text-muted tabular-nums">{x}</span>;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
   return (
     <div ref={ref} className="relative">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className={`${btnSecondary} px-3`}
-      >
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`${btnSecondary} px-3 aria-expanded:border-navy/30 aria-expanded:bg-navy/[0.04]`}>
         Actions
-        <Svg className="h-3.5 w-3.5">
+        <Svg className={`h-3.5 w-3.5 text-muted transition-transform ${open ? "rotate-180" : ""}`}>
           <path d="m6 9 6 6 6-6" />
         </Svg>
       </button>
       {open && (
-        <div className="animate-menu-in absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-line bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(17,17,16,0.25)]">
-          {extra && (
-            <>
-              {extra(() => setOpen(false))}
-              <div className="my-1 border-t border-line" />
-            </>
-          )}
-          {!picked.length && <div className="px-2.5 py-2 text-sm text-muted">{empty}</div>}
-          <a href={phones.length ? smsHref : undefined} target={single ? "_blank" : undefined} rel="noreferrer" aria-disabled={!phones.length} className={row}>
-            <Svg>
-              <path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.4-5.1A8.5 8.5 0 1 1 21 12Z" />
-            </Svg>
-            {phones.length > 1 ? "Group text" : "Text"}
-            {count(phones.length)}
-          </a>
-          <a href={emails.length ? `mailto:?bcc=${emails.join(",")}` : undefined} aria-disabled={!emails.length} className={row}>
-            <Svg>
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="m3 7 9 6 9-6" />
-            </Svg>
-            Email
-            {count(emails.length)}
-          </a>
-          <a
-            href={single ?? (phones.length === 1 && picked.length === 1 ? `tel:${phones[0]}` : undefined)}
-            target={single ? "_blank" : undefined}
-            rel="noreferrer"
-            aria-disabled={!(picked.length === 1 && phones.length === 1)}
-            className={row}
-            title={single ? "Opens the contact in GHL" : "Call"}
-          >
-            <Svg>
-              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z" />
-            </Svg>
-            {single ? "Call in GHL" : "Call"}
-          </a>
-          <div className="my-1 border-t border-line" />
-          <button onClick={() => copy("phones", phones.map(fmtPhone).join("\n"))} aria-disabled={!phones.length} className={row}>
-            <Svg>
-              <rect x="9" y="9" width="12" height="12" rx="2" />
-              <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-            </Svg>
-            {copied === "phones" ? "Copied" : "Copy phone numbers"}
-          </button>
-          <button onClick={() => copy("emails", emails.join(", "))} aria-disabled={!emails.length} className={row}>
-            <Svg>
-              <rect x="9" y="9" width="12" height="12" rx="2" />
-              <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-            </Svg>
-            {copied === "emails" ? "Copied" : "Copy emails"}
-          </button>
+        <div className="animate-menu-in absolute right-0 top-full z-40 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-white/95 shadow-[0_1px_2px_rgba(17,17,16,0.04),0_24px_48px_-16px_rgba(17,17,16,0.28)] backdrop-blur-md">
+          <div className="flex items-center gap-2 border-b border-line bg-canvas/50 px-3.5 py-2.5">
+            {picked.length ? (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-navy" />
+                <span className="text-xs font-medium text-ink">{plural(picked.length, noun)} selected</span>
+              </>
+            ) : (
+              <span className="text-xs text-muted">{empty}</span>
+            )}
+          </div>
+          <div className="p-1.5">
+            {extra && <div className="space-y-1 pb-1">{extra(() => setOpen(false))}</div>}
+            <MenuLabel>Reach out</MenuLabel>
+            <MenuItem
+              href={phones.length ? smsHref : undefined}
+              target={single ? "leadconnector" : undefined}
+              disabled={!phones.length}
+              icon={
+                <Svg className="h-4 w-4">
+                  <path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.4-5.1A8.5 8.5 0 1 1 21 12Z" />
+                </Svg>
+              }
+              label={phones.length > 1 ? "Group text" : "Text"}
+              count={phones.length}
+            />
+            <MenuItem
+              href={emails.length ? `mailto:?bcc=${emails.join(",")}` : undefined}
+              disabled={!emails.length}
+              icon={
+                <Svg className="h-4 w-4">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
+                </Svg>
+              }
+              label="Email"
+              hint={emails.length > 1 ? "Everyone on BCC" : undefined}
+              count={emails.length}
+            />
+            <MenuItem
+              href={callHref}
+              target={single ? "leadconnector" : undefined}
+              disabled={!callHref}
+              icon={DIAL_ICON}
+              label={single ? "Call in LeadConnector" : "Call"}
+              hint={callHref ? undefined : "Pick one to call"}
+            />
+            <MenuLabel>Copy</MenuLabel>
+            <MenuItem onClick={() => copy("phones", phones.map(fmtPhone).join("\n"))} disabled={!phones.length} icon={copied === "phones" ? CHECK_ICON : COPY_ICON} label={copied === "phones" ? "Copied" : "Phone numbers"} count={phones.length} />
+            <MenuItem onClick={() => copy("emails", emails.join(", "))} disabled={!emails.length} icon={copied === "emails" ? CHECK_ICON : COPY_ICON} label={copied === "emails" ? "Copied" : "Emails"} count={emails.length} />
+          </div>
         </div>
       )}
     </div>
