@@ -36,7 +36,7 @@ export const SCREENS: Screen[] = [
   { group: "Search", label: "Deal Search", href: "/playground/search", note: "Map needs a Maps key" },
   { group: "Dialer", label: "Buyer dialer", href: "/playground/dialer" },
   { group: "Tasks", label: "Tasks", href: "/playground/tasks" },
-  { group: "Marketing", label: "Cold emails", href: "/playground/marketing" },
+  { group: "Marketing", label: "Email Marketing", href: "/playground/marketing" },
   { group: "Marketing", label: "Website signups", href: "/playground/marketing?tab=signups" },
   { group: "Revenue", label: "Revenue", href: "/playground/revenue" },
   ...SETTINGS_TABS.map(([key, label]) => ({ group: "Settings", label, href: `/playground/settings?tab=${key}` })),

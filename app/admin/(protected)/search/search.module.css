@@ -452,7 +452,6 @@
 .copyAddress:hover, .copyAddress:focus-visible { background: #e8f6ee; color: #047c43; }
 .copyStatus { position: absolute; z-index: 1; top: 100%; left: 0; width: max-content; max-width: 190px; font-size: 11px; color: #166534; background: #fff; border-radius: 4px; }
 .copyStatus:not(:empty) { padding: 4px 6px; box-shadow: 0 2px 8px #0002; }
-.scoreHint { display: block; margin: 4px 0; text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 400; color: #6b6b66; }
 .dealActions { width: 130px; grid-template-columns: 1fr; gap: 5px; }
 .dealActions a { width: 100%; min-height: 30px; box-sizing: border-box; text-align: center; }
 .detailLinks { align-items: stretch; flex-wrap: wrap; }

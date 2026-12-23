@@ -184,7 +184,7 @@ const SUBMENUS: Partial<Record<AdminPage, { items: readonly Sub[]; current: (pat
   ),
   marketing: {
     items: [
-      { key: "email", label: "Cold emails", href: "/admin/marketing" },
+      { key: "email", label: "Email Marketing", href: "/admin/marketing" },
       { key: "signups", label: "Website signups", href: "/admin/marketing?tab=signups" },
     ],
     current: (_, q) => (q.get("tab") === "signups" ? "signups" : "email"),

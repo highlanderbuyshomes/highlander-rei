@@ -2,7 +2,7 @@ import { PageHeader, SubTabs } from "../hub-nav";
 import { pageWide } from "../_ui/look";
 
 const TABS = [
-  { key: "email", href: "/admin/marketing", label: "Cold emails" },
+  { key: "email", href: "/admin/marketing", label: "Email Marketing" },
   { key: "signups", href: "/admin/marketing?tab=signups", label: "Website signups" },
 ] as const;
 
