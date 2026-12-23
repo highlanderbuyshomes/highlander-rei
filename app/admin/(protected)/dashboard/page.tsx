@@ -1,6 +1,7 @@
 import { after, connection } from "next/server";
 import type { Metadata } from "next";
 import { requireHubAdmin } from "@/lib/hub/auth";
+import { isBoardKey } from "@/lib/hub/boards";
 import { dashboardData } from "@/lib/hub/dashboard";
 import { clock } from "@/lib/hub/format";
 import { ghlConfig } from "@/lib/hub/ghl";
@@ -9,12 +10,12 @@ import { DashboardView } from "./dashboard-view";
 
 export const metadata: Metadata = { title: "Dashboard | Highlander REI" };
 
-/** THC's Control Center (src/app/admin/page.tsx) as the Dashboard: every Pipeline board's conversations at a glance. */
-export default async function DashboardPage() {
+/** THC's Control Center speed-to-lead view as the Dashboard, over every Pipeline board. `?board=` picks one. */
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ board?: string }> }) {
   await requireHubAdmin();
   await connection();
-  const [data, stale] = await Promise.all([dashboardData(), ghlConfig() ? ghlInboxStale().catch(() => false) : false]);
-  // Serve what's mirrored now; pull new GHL texts after the response (positive replies read the mirror).
+  const [{ board }, data, stale] = await Promise.all([searchParams, dashboardData(), ghlConfig() ? ghlInboxStale().catch(() => false) : false]);
+  // Serve what's mirrored now; pull new GHL messages (and their call/text counts) after the response.
   if (stale) after(() => syncGhlInbox().catch((e) => console.error("syncGhlInbox", e)));
-  return <DashboardView data={data} now={clock().now} />;
+  return <DashboardView data={data} now={clock().now} initialBoard={isBoardKey(board) ? board : "all"} />;
 }

@@ -119,11 +119,11 @@ export async function loadPipeline(board: BoardKey = "buyers"): Promise<Pipeline
   }
 }
 
-type ConvRow = { contactId: string; lastMessageDate?: number | null; lastMessageDirection?: string | null; lastMessageType?: string | null; lastManualMessageDate?: number | null; lastOutboundMessageDate?: number | null };
+export type ConvRow = { contactId: string; lastMessageDate?: number | null; lastMessageDirection?: string | null; lastMessageType?: string | null; lastManualMessageDate?: number | null; lastOutboundMessageDate?: number | null };
 let convCache: { at: number; rows: ConvRow[] } | null = null;
 
 /** Every GHL conversation's latest-message facts, newest first; cached 2 minutes (the board refreshes every 60s). */
-async function conversations(): Promise<ConvRow[]> {
+export async function conversations(): Promise<ConvRow[]> {
   if (convCache && Date.now() - convCache.at < 120_000) return convCache.rows;
   const cfg = ghlConfig()!;
   const rows: ConvRow[] = [];
