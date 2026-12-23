@@ -2,10 +2,10 @@
 
 // Copied from the THC admin's src/app/admin/buyer-list/buyer-dialer.tsx (Pipeline › Buyers only).
 // Buyer call session (single line): a pre-call brief (buyer brief + buy box) with Start Call, an in-call
-// panel (timer, texts), then a Call Result step before the next buyer. Calls ring through the phone/GHL app
-// (tel: links). THC's deal pitching (text/email a live deal) is left out: Highlander has no deal list here.
+// panel (timer, texts), then a Call Result step before the next buyer. Calls go out through LeadConnector
+// (useCallLink: the contact opens in GHL, which rings from the GHL number with the browser's mic). THC's deal pitching (text/email a live deal) is left out: Highlander has no deal list here.
 
-import { useBoard } from "./board-context";
+import { useBoard, useCallLink, type CallLink } from "./board-context";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import type { GhlNote, GhlText } from "@/lib/hub/ghl";
@@ -214,6 +214,7 @@ function Session({
   const [edited, setEdited] = useState<Record<string, DirectoryBuyer>>({});
   const b = queue[at] ? (edited[queue[at].id] ?? queue[at]) : undefined;
   const contactId = b ? contacts[b.id] : null;
+  const call = useCallLink()(b ? { phone: b.phone, contactId, buyerId: b.id } : { phone: null });
 
   const startCall = () => {
     setCallStart(Date.now());
@@ -275,7 +276,7 @@ function Session({
               </div>
               <div className="border-t border-line p-4">
                 <a
-                  href={b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : undefined}
+                  {...call}
                   onClick={startCall}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy py-3 font-semibold text-white hover:bg-navy-deep"
                 >
@@ -353,6 +354,7 @@ function Session({
           stages={ctx?.stages ?? {}}
           outcomes={ctx?.outcomes}
           isLast={at + 1 >= queue.length}
+          redial={call}
           onRedial={startCall}
           onContact={(cid) => setContacts((c) => ({ ...c, [b.id]: cid }))}
           onSaved={(log, movedTo, error, then) => {
@@ -691,6 +693,7 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
   const [saved, setSaved] = useState<Person>(() => fromRecord(b, contactId));
   const [main, setMain] = useState<Person>(saved);
   const [others, setOthers] = useState<Person[] | null>(null);
+  const callLink = useCallLink();
   const [editing, setEditing] = useState<{ at: number | "new"; p: Person } | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -802,7 +805,7 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
                   <div className="truncate text-xs text-muted">{[p.phone && fmtPhone(p.phone), p.email].filter(Boolean).join(" · ")}</div>
                 </div>
                 {p.phone && (
-                  <a href={`tel:${p.phone}`} title={`Call ${p.firstName}`} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-white hover:text-navy">
+                  <a {...callLink({ phone: p.phone, contactId: p.contactId })} title={`Call ${p.firstName}`} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-white hover:text-navy">
                     <Icon d={PHONE_D} className="h-4 w-4" />
                   </a>
                 )}
@@ -1089,6 +1092,7 @@ function CallResult({
   stages,
   outcomes,
   isLast,
+  redial,
   onRedial,
   onContact,
   onSaved,
@@ -1099,6 +1103,8 @@ function CallResult({
   /** The board's own result buttons (Agent Outreach: its pipeline stages); Buyers' OUTCOMES when left out. */
   outcomes?: OutcomeOption[];
   isLast: boolean;
+  /** Where Redial dials (LeadConnector, see useCallLink). */
+  redial: CallLink;
   onRedial: () => void;
   onContact: (cid: string) => void;
   onSaved: (log: CallLog | null, movedTo: string | undefined, error: string | undefined, then: "next" | "exit") => void;
@@ -1233,9 +1239,9 @@ function CallResult({
         </section>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button onClick={onRedial} className="rounded-full border border-navy/20 px-5 py-2.5 text-sm font-semibold text-navy hover:bg-navy/5">
+          <a {...redial} onClick={onRedial} className="rounded-full border border-navy/20 px-5 py-2.5 text-sm font-semibold text-navy hover:bg-navy/5">
             ↻ Redial
-          </button>
+          </a>
           <span className="flex-1" />
           <button
             onClick={() => save("next")}
@@ -1248,7 +1254,6 @@ function CallResult({
             Exit
           </button>
         </div>
-        {!ready && <p className="mt-2 text-right text-xs text-muted">Pick a call outcome or phone status to save this call.</p>}
         </div>
       </div>
     </div>

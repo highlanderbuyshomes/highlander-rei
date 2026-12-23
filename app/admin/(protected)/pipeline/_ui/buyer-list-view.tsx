@@ -9,7 +9,7 @@ import { addBuyerDeal, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./
 import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { BoardPicker, type BoardView } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
-import { useBoard, useGhlContactUrl } from "./board-context";
+import { useBoard, useCallLink, useGhlContactUrl } from "./board-context";
 import { BuyerDialer, BuyerProfile } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
 
@@ -353,6 +353,7 @@ export function BuyerListView({
   // A row opens the buyer card: brief, buy box, contact.
   const [refreshing, startRefresh] = useTransition();
   const board = useBoard();
+  const callLink = useCallLink();
 
   const states = useMemo(() => {
     const c = new Map<string, number>();
@@ -621,7 +622,7 @@ export function BuyerListView({
                         <div className="space-y-0.5 text-xs">
                           {b.phone && (
                             <a
-                              href={`tel:${b.phone}`}
+                              {...callLink({ phone: b.phone, contactId: b.contactId, buyerId: b.id })}
                               title="Call"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1059,6 +1060,7 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
   const [pending, start] = useTransition();
   const [vipError, setVipError] = useState<string | null>(null);
   const ghlHref = useGhlContactUrl()(b.contactId ?? null);
+  const call = useCallLink()({ phone: b.phone, contactId: b.contactId, buyerId: b.id });
   const deals = dealCount(b);
   const board = useBoard();
 
@@ -1115,7 +1117,7 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 pl-14 text-sm">
           {b.phone && (
             <a
-              href={`tel:${b.phone}`}
+              {...call}
               onClick={onCall}
               title="Call"
               className="inline-flex items-center gap-1.5 font-medium tabular-nums text-navy hover:underline"

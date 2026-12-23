@@ -3,19 +3,20 @@
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 
 /**
- * Call results, in deal order. When the GHL Buyers pipeline has a stage named like a result
- * ("Underwriting", "Walkthrough Scheduled"…), logging it moves the buyer's card there.
+ * Call results for retail buyers, in buying order. When the GHL Buyers pipeline has a stage named like a
+ * result ("Showings", "Writing Offer"…), logging it moves the buyer's card there.
  */
 export const OUTCOMES = [
   { id: "not-interested", label: "Not interested", dot: "bg-muted", tag: null, skip: false },
   { id: "interested", label: "Interested", dot: "bg-navy/40", tag: null, skip: false },
+  { id: "follow-up", label: "Follow up made", dot: "bg-navy/50", tag: null, skip: false },
   { id: "qualified", label: "Qualified", dot: "bg-navy/60", tag: null, skip: false },
-  { id: "deal-sent", label: "Deal sent", dot: "bg-navy/80", tag: null, skip: false },
-  { id: "underwriting", label: "Underwriting", dot: "bg-navy", tag: null, skip: false },
-  { id: "walkthrough", label: "Scheduled walkthrough", dot: "bg-gold/60", tag: null, skip: false },
-  { id: "emd-sent", label: "EMD sent", dot: "bg-gold/80", tag: null, skip: false },
-  { id: "assigned", label: "Deal assigned", dot: "bg-gold", tag: null, skip: false },
-  { id: "vip", label: "VIP Buyer", dot: "bg-gold ring-2 ring-gold-soft", tag: null, skip: false },
+  { id: "booked-appointment", label: "Booked appointment", dot: "bg-navy/80", tag: null, skip: false },
+  { id: "scheduled-showings", label: "Scheduled showings", dot: "bg-navy", tag: null, skip: false },
+  { id: "home-search", label: "Home Search", dot: "bg-gold/60", tag: null, skip: false },
+  { id: "showings", label: "Showings", dot: "bg-gold/80", tag: null, skip: false },
+  { id: "writing-offer", label: "Writing Offer", dot: "bg-gold", tag: null, skip: false },
+  { id: "other", label: "Other", dot: "bg-muted/40", tag: null, skip: false },
 ] as const;
 
 /** How the line went, when there was no real conversation (or alongside one). `skip` = never dial again. */
@@ -33,6 +34,12 @@ export const PHONE_STATUSES = [
 const LEGACY: Record<string, { label: string; skip: boolean }> = {
   talked: { label: "Talked", skip: false },
   "not-buying": { label: "Not buying now", skip: false },
+  "deal-sent": { label: "Deal sent", skip: false },
+  underwriting: { label: "Underwriting", skip: false },
+  walkthrough: { label: "Scheduled walkthrough", skip: false },
+  "emd-sent": { label: "EMD sent", skip: false },
+  assigned: { label: "Deal assigned", skip: false },
+  vip: { label: "VIP Buyer", skip: false },
 };
 
 export type OutcomeId = (typeof OUTCOMES)[number]["id"];

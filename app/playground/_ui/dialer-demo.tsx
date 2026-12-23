@@ -13,7 +13,8 @@ import type { GhlText } from "@/lib/hub/ghl";
 export function DialerDemo({ buyers, sampleTexts }: { buyers: DirectoryBuyer[]; sampleTexts: GhlText[] }) {
   const [open, setOpen] = useState(true);
   return (
-    <BoardProvider board="buyers">
+    // A stand-in GHL address, so Call links show where they go (LeadConnector) in the preview.
+    <BoardProvider board="buyers" contactBase="https://app.gohighlevel.com/v2/location/demo/contacts/detail/">
       <PageHeader active="dialer" title="Dialer" />
       <div className="p-8 text-sm text-muted">
         <p className="mb-4 max-w-md">The live Dialer opens the external My Dialer app. This is the Buyers call session that runs inside the admin, on sample buyers.</p>
