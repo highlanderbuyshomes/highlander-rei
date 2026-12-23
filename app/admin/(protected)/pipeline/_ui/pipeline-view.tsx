@@ -1,7 +1,7 @@
 "use client";
 
 import { useLockedScreen } from "./use-locked-screen";
-import { useBoard } from "./board-context";
+import { useBoard, useCallLink } from "./board-context";
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
 import { useRouter } from "next/navigation";
@@ -604,6 +604,7 @@ export function DealCard({
   extra?: { label: string; onClick: () => void };
 }) {
   const board = useBoard();
+  const callLink = useCallLink();
   const [card, setCard] = useState<ContactCard | null>(null);
   const [tags, setTags] = useState(o.tags);
   const [owner, setOwner] = useState(o.assignedTo ?? "");
@@ -699,7 +700,7 @@ export function DealCard({
             <Panel title="Contact">
               <div className="mb-3 flex gap-2">
                 {o.phone && (
-                  <a href={`tel:${o.phone}`} onClick={onCall} className={quick}>
+                  <a {...callLink({ phone: o.phone, contactId: o.contactId })} onClick={onCall} className={quick}>
                     <Svg>{P.call}</Svg>
                     Call
                   </a>
@@ -919,6 +920,7 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
 /** Texting from a card: the inbox's thread and right panel in a smaller window. */
 function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; stages: { id: string; name: string }[]; onCall: () => void; onClose: () => void }) {
   const board = useBoard();
+  const callLink = useCallLink();
   const [card, setCard] = useState<ContactCard | null>(null);
   const [details, setDetails] = useState(true);
   const [starred, setStarred] = useState(o.tags.some((t) => t.toLowerCase() === "vip"));
@@ -990,7 +992,7 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
             </button>
             <div className="flex shrink-0 items-center gap-0.5">
               {o.phone && (
-                <a href={`tel:${o.phone}`} onClick={onCall} title="Call" aria-label="Call" className={action}>
+                <a {...callLink({ phone: o.phone, contactId: o.contactId })} onClick={onCall} title="Call" aria-label="Call" className={action}>
                   <Svg className="h-[18px] w-[18px]">{P.call}</Svg>
                 </a>
               )}
@@ -1027,6 +1029,7 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
 }
 
 function ActionBar({ o, onOpen, onCall }: { o: Opp; onOpen: (f: Focus) => void; onCall: () => void }) {
+  const callLink = useCallLink();
   const btn = "relative grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-navy/[0.07] hover:text-navy";
   const stop = (f: Focus) => (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -1039,7 +1042,7 @@ function ActionBar({ o, onOpen, onCall }: { o: Opp; onOpen: (f: Focus) => void; 
   return (
     <div className="mt-2 flex items-center gap-0.5 border-t border-black/[0.07] pt-1.5" onClick={(e) => e.stopPropagation()}>
       {o.phone ? (
-        <a href={`tel:${o.phone}`} onClick={onCall} title={o.waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={`${btn} ${o.waiting.call ? "!text-red-600" : ""}`}>
+        <a {...callLink({ phone: o.phone, contactId: o.contactId })} onClick={onCall} title={o.waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={`${btn} ${o.waiting.call ? "!text-red-600" : ""}`}>
           {icon(
             <>
               {P.call}

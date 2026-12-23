@@ -22,3 +22,21 @@ export function useGhlContactUrl(): (contactId: string | null) => string | null 
   const base = useContext(BoardContext).contactBase;
   return (id) => (base && id ? base + encodeURIComponent(id) : null);
 }
+
+/** Where a Call link goes and in which tab. Spread it onto the <a>. */
+export type CallLink = { href: string | undefined; target?: string };
+
+/**
+ * Calls go out through LeadConnector (GHL), so they ring from the GHL number with the browser's mic:
+ * the link opens the contact in GHL, always in the same "leadconnector" tab, and you press Call there.
+ * No GHL contact yet: /admin/dialer/call makes one from the buyer record first. GHL not connected: the
+ * device's phone app (tel:).
+ */
+export function useCallLink(): (to: { phone: string | null | undefined; contactId?: string | null; buyerId?: string }) => CallLink {
+  const { board, contactBase } = useContext(BoardContext);
+  return ({ phone, contactId, buyerId }) => {
+    if (contactBase && contactId) return { href: contactBase + encodeURIComponent(contactId), target: "leadconnector" };
+    if (contactBase && buyerId) return { href: `/admin/dialer/call?${new URLSearchParams({ buyer: buyerId, board })}`, target: "leadconnector" };
+    return { href: phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined };
+  };
+}

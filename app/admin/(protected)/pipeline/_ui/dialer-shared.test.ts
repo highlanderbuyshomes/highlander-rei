@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
-import { buyerTypes, eligible, formatPriceRange, parsePriceRange, stageFor } from "./dialer-shared";
+import { buyerTypes, eligible, formatPriceRange, OUTCOMES, outcome, parsePriceRange, stageFor } from "./dialer-shared";
 
 const buyer = (id: string, over: Partial<DirectoryBuyer> = {}) => ({ id, name: `B ${id}`, phone: "6025550101", cities: [], states: [], ...over }) as DirectoryBuyer;
 const DAY = 86_400_000;
@@ -48,4 +48,13 @@ test("buyerTypes: reads tags, buy box strategy and notes; nothing found is empty
   assert.deepEqual(ids({ tags: ["developer"], strategies: [], notes: "" }), ["developer"]);
   assert.deepEqual(ids({ tags: ["vip"], strategies: ["Other"], notes: "Great guy" }), []);
   assert.equal(buyerTypes({ tags: ["wholesaler"], strategies: [], notes: "" })[0].from, "tag “wholesaler”");
+});
+
+test("retail buyer outcomes: each matches only its own stage; older results still read", () => {
+  const stages = ["Home Search", "Showings", "Scheduled Showings", "Writing Offer", "Booked Appointment"].map((name, i) => ({ id: String(i), name }));
+  assert.equal(stageFor(OUTCOMES.find((o) => o.id === "showings")!.label, stages)?.name, "Showings");
+  assert.equal(stageFor(OUTCOMES.find((o) => o.id === "scheduled-showings")!.label, stages)?.name, "Scheduled Showings");
+  assert.equal(stageFor(OUTCOMES.find((o) => o.id === "writing-offer")!.label, stages)?.name, "Writing Offer");
+  assert.equal(outcome("vip")?.label, "VIP Buyer");
+  assert.equal(outcome("follow-up")?.label, "Follow up made");
 });

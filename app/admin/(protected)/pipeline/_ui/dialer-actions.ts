@@ -68,8 +68,7 @@ async function resultStages(board: BoardKey = "buyers"): Promise<Record<string, 
   const p = await buyersPipeline().catch(() => null);
   const out: Record<string, { id: string; name: string }> = {};
   for (const o of OUTCOMES) {
-    // VIP Buyer → the VIP stage, the same one that makes a buyer VIP everywhere else.
-    const s = !p ? null : o.id === "vip" ? (p.stages.find((x) => /vip/i.test(x.name)) ?? null) : stageFor(o.label, p.stages);
+    const s = p ? stageFor(o.label, p.stages) : null;
     if (s) out[o.id] = { id: s.id, name: s.name };
   }
   return out;
