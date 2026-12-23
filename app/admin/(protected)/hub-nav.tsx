@@ -225,13 +225,16 @@ function NavDone({ onDone }: { onDone: () => void }) {
   return null;
 }
 
-/** Desktop rail + page-change bar around every admin page. Callers only see Dialer. */
-export function AdminShell({ children, role }: { children: React.ReactNode; role?: string }) {
+/**
+ * Desktop rail + page-change bar around every admin page. Callers only see Dialer.
+ * `current` lights a rail item when the URL can't say which (the dev-only /playground).
+ */
+export function AdminShell({ children, role, current }: { children: React.ReactNode; role?: string; current?: AdminPage }) {
   const path = usePathname();
   // The item tapped lights up and a thin bar runs at the top until the next page arrives.
   const [pending, setPending] = useState<AdminPage | null>(null);
   const done = useCallback(() => setPending(null), []);
-  const active = pending ?? pageFor(path)?.key;
+  const active = pending ?? current ?? pageFor(path)?.key;
   const go = (key: AdminPage) => (e: React.MouseEvent, href: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     if (href === window.location.pathname + window.location.search) return;
