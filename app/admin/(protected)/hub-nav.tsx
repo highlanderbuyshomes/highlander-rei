@@ -255,7 +255,7 @@ export function AdminShell({ children, role, current }: { children: React.ReactN
         <Link href={role === "caller" ? "/admin/dialer" : "/admin/dashboard"} aria-label="Highlander REI home" className="flex h-14 shrink-0 items-center">
           <HubMark className="h-9 w-9" />
         </Link>
-        <span className="mb-2 h-px w-full bg-line" />
+        <span className="mb-5 h-px w-full bg-line" />
         <nav className="flex w-full flex-1 flex-col items-center gap-0.5 px-1.5" aria-label="Admin navigation">
           {items
             .filter((p) => p.key !== "settings")
