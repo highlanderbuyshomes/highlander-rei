@@ -2,7 +2,7 @@
 // Dev-only (404 elsewhere). To add a screen: add a branch below and an entry in ../_screens.ts.
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { isBoardKey } from "@/lib/hub/boards";
+import { isBoardKey, isBoardView } from "@/lib/hub/boards";
 import { clock } from "@/lib/hub/format";
 import { parseRange, parseTab } from "@/lib/esign-status";
 
@@ -195,16 +195,15 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
       return <LoginView error={q("error")} action={noop} />;
   }
 
-  // pipeline/<board>, with ?tab=pipeline|inbox and ?c=<thread> like the admin.
+  // inbox|list|pipeline/<board>, each its own page like the admin; ?c=<thread> on Inbox.
   const [first, key, ...rest] = screen;
-  if (first !== "pipeline" || !isBoardKey(key) || rest.length) notFound();
-  const tab = q("tab");
+  if (!isBoardView(first) || !isBoardKey(key) || rest.length) notFound();
   const c = q("c");
   const status = { connected: true, error: null };
   let view: React.ReactNode;
-  if (tab === "pipeline") {
+  if (first === "pipeline") {
     view = <PipelineView now={now} today={today} pipeline={pipeline(key, now)} error={null} connected ghlUrl={null} />;
-  } else if (tab === "inbox" || c) {
+  } else if (first === "inbox") {
     const dir = directory(key, now);
     view = (
       <BuyersView
@@ -224,7 +223,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
     view = <BuyerListView now={now} buyers={directory(key, now)} syncedAt={now - 6 * 60_000} status={status} />;
   }
   return (
-    <Shell active="pipeline" ownHeader>
+    <Shell active={first} ownHeader>
       <BoardProvider board={key} contactBase={null}>
         {view}
       </BoardProvider>

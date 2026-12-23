@@ -1,7 +1,7 @@
 // From the THC admin's src/lib/boards.test.ts, for Highlander's four boards (node:test → vitest).
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { BOARDS, boardOf, isBoardKey, missingPipelineMessage, pickPipeline, pipelineName } from "./boards";
+import { BOARDS, boardHref, boardOf, isBoardKey, missingPipelineMessage, pickPipeline, pipelineName } from "./boards";
 
 const p = (name: string) => ({ id: name.toLowerCase().replace(/\s+/g, "-"), name });
 
@@ -29,7 +29,6 @@ test("default GHL pipeline names", () => {
     BOARDS.map((b) => b.ghlPipeline),
     ["Sellers", "Buyers", "Agent Outreach", "Investors"],
   );
-  assert.ok(BOARDS.every((b) => b.nav === "pipeline"));
 });
 
 test("boards keep their own local copy, sync key and route", () => {
@@ -38,7 +37,9 @@ test("boards keep their own local copy, sync key and route", () => {
     ["hub_ghl_sellers", "hub_ghl_buyers", "hub_ghl_agents", "hub_ghl_investors"],
   );
   assert.equal(new Set(BOARDS.map((b) => b.syncKey)).size, 4);
-  assert.equal(boardOf("agents").route, "/admin/pipeline/agents");
+  assert.equal(boardHref("pipeline", "agents"), "/admin/pipeline/agents");
+  assert.equal(boardHref("list", "sellers"), "/admin/list/sellers");
+  assert.equal(boardHref("inbox", "buyers", "ghl:a b"), "/admin/inbox/buyers?c=ghl%3Aa%20b");
   // Anything unknown is Buyers.
   assert.equal(boardOf(undefined).key, "buyers");
   assert.equal(boardOf("nope").key, "buyers");

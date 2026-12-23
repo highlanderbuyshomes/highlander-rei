@@ -1,35 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { BOARDS } from "@/lib/hub/boards";
+import { BOARDS, boardHref, type BoardView } from "@/lib/hub/boards";
 import { useBoard } from "./board-context";
 import { usePopover } from "../../hub-nav";
-import { subTab, subTabRow } from "../../_ui/look";
 
-export type BoardView = "list" | "pipeline" | "inbox";
-
-/** `?tab=` for a view; List is the board's front door (no tab). */
-export const viewQuery = (view: BoardView) => (view === "list" ? "" : `?tab=${view}`);
-
-const VIEWS: { key: BoardView; label: string }[] = [
-  { key: "list", label: "List" },
-  { key: "pipeline", label: "Pipeline" },
-  { key: "inbox", label: "Inbox" },
-];
-
-/** List · Pipeline · Inbox sub-tabs, right under each board's page header. */
-export function ViewTabs({ view }: { view: BoardView }) {
-  const { route } = useBoard();
-  return (
-    <nav aria-label="Views" className={subTabRow}>
-      {VIEWS.map((v) => (
-        <Link key={v.key} href={`${route}${viewQuery(v.key)}`} aria-current={v.key === view ? "page" : undefined} className={subTab(v.key === view)}>
-          {v.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
+export type { BoardView };
 
 const Svg = ({ className, children }: { className: string; children: React.ReactNode }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -39,7 +15,7 @@ const Svg = ({ className, children }: { className: string; children: React.React
 
 /**
  * Sellers / Buyers / Agent Outreach / Investors picker, first in each board's toolbar. Same look as the
- * Dashboard's "Everyone" picker. Switching boards keeps the view.
+ * Dashboard's "Everyone" picker. Switching boards stays on the same page (Inbox, List or Pipeline).
  */
 export function BoardPicker({ view }: { view: BoardView }) {
   const board = useBoard();
@@ -73,7 +49,7 @@ export function BoardPicker({ view }: { view: BoardView }) {
             return (
               <Link
                 key={b.key}
-                href={`${b.route}${viewQuery(view)}`}
+                href={boardHref(view, b.key)}
                 onClick={() => setOpen(false)}
                 aria-current={on ? "page" : undefined}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${on ? "bg-ink/[0.05] font-medium" : "hover:bg-canvas"}`}

@@ -7,7 +7,7 @@ import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
 import { addBuyerDeal, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./actions";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
-import { BoardPicker, ViewTabs, type BoardView } from "./board-tabs";
+import { BoardPicker, type BoardView } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
 import { useBoard, useGhlContactUrl } from "./board-context";
 import { BuyerDialer, BuyerProfile } from "./buyer-dialer";
@@ -423,7 +423,7 @@ export function BuyerListView({
 
   return (
     <div className="min-h-screen">
-      <PageHeader active={board.nav} tools={
+      <PageHeader active="list" tools={
             <BuyerHeaderTools
               status={
                 <span className="hidden text-muted sm:inline">{syncedAt ? `Synced ${ago(syncedAt, now)}` : "Syncing…"}</span>
@@ -446,7 +446,6 @@ export function BuyerListView({
               }
             />
       } />
-      <ViewTabs view="list" />
 
       {(!status.connected || status.error) && !buyers.length ? (
         <GhlNotice status={status} />

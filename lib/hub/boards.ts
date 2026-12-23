@@ -13,8 +13,6 @@ export type Board = {
   label: string;
   /** Default GHL pipeline name; kv `board_pipelines` can override it per board (see pipelineName). */
   ghlPipeline: string;
-  /** The admin nav item the board lives under (hub-nav.tsx PAGES key). */
-  nav: "pipeline";
   /** Buyer-only extras (deal blasts, buyer dialer, sign-ups, buyer logins): Buyers only. */
   buyerExtras: boolean;
   /** One person on the board, for copy ("Add buyer", "agent"). */
@@ -22,7 +20,6 @@ export type Board = {
   /** "Buyer" / "Agent", for headings and buttons. */
   Noun: string;
   nounPlural: string;
-  route: string;
   /** Local copy of the board's cards + contacts (prisma/schema.prisma). */
   table: "hub_ghl_sellers" | "hub_ghl_buyers" | "hub_ghl_agents" | "hub_ghl_investors";
   /** kv key: when the board's full card list was last copied in. */
@@ -33,17 +30,27 @@ const board = (key: BoardKey, label: string, ghlPipeline: string, noun: string, 
   key,
   label,
   ghlPipeline,
-  nav: "pipeline",
   buyerExtras: key === "buyers",
   noun,
   Noun: noun[0].toUpperCase() + noun.slice(1),
   nounPlural: `${noun}s`,
-  route: `/admin/pipeline/${key}`,
   table,
   syncKey: `${table}_opps_at`,
 });
 
-/** In subtab order. */
+/**
+ * The three board pages, each its own admin page (and rail item): Inbox, List, Pipeline. Every board
+ * (Sellers, Buyers, …) shows on each one: /admin/<view>/<board>.
+ */
+export type BoardView = "inbox" | "list" | "pipeline";
+export const BOARD_VIEWS: BoardView[] = ["inbox", "list", "pipeline"];
+export const isBoardView = (v: unknown): v is BoardView => BOARD_VIEWS.includes(v as BoardView);
+
+/** A board's page for one view; `c` opens that thread (Inbox). */
+export const boardHref = (view: BoardView, key: BoardKey, c?: string | null) =>
+  `/admin/${view}/${key}${c ? `?c=${encodeURIComponent(c)}` : ""}`;
+
+/** In picker order. */
 export const BOARDS: Board[] = [
   board("sellers", "Sellers", "Sellers", "seller", "hub_ghl_sellers"),
   board("buyers", "Buyers", "Buyers", "buyer", "hub_ghl_buyers"),

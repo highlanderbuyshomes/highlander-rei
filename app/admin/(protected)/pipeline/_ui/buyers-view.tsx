@@ -15,7 +15,6 @@ import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { Bubbles, Composer, useOutbox } from "./chat";
 import type { BuyerRow } from "@/lib/hub/dispo-inbox";
 import type { Stage } from "@/lib/hub/ghl-pipeline";
-import { ViewTabs } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { tagName } from "./tag-search";
@@ -313,7 +312,7 @@ export function BuyersView({
 
   return (
     <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
-      <PageHeader active={board.nav} className={openId ? "max-md:hidden" : undefined} tools={
+      <PageHeader active="inbox" className={openId ? "max-md:hidden" : undefined} tools={
             <BuyerHeaderTools
               status={
                 <span
@@ -341,9 +340,6 @@ export function BuyersView({
               }
             />
       } />
-      <div className={open ? "max-md:hidden" : ""}>
-        <ViewTabs view="inbox" />
-      </div>
       {ghlError && <div className="shrink-0 bg-amber-50 px-4 py-1.5 text-xs text-amber-800 sm:px-6">GHL inbox sync: {ghlError}</div>}
 
       {(!status.connected || status.error) && !rows.length ? (

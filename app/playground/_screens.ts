@@ -22,11 +22,11 @@ const SETTINGS_TABS = [
 export const SCREENS: Screen[] = [
   { group: "Dashboard", label: "Dashboard", href: "/playground/dashboard" },
   ...BOARDS.flatMap(([key, label]) => [
-    { group: `Pipeline · ${label}`, label: "List View", href: `/playground/pipeline/${key}` },
-    { group: `Pipeline · ${label}`, label: "Pipeline", href: `/playground/pipeline/${key}?tab=pipeline` },
-    { group: `Pipeline · ${label}`, label: "Inbox", href: `/playground/pipeline/${key}?tab=inbox` },
-    { group: `Pipeline · ${label}`, label: "Thread + contact panel", href: `/playground/pipeline/${key}?tab=inbox&c=ghl:ghl-${key}-1` },
+    { group: `Inbox · ${label}`, label: "Inbox", href: `/playground/inbox/${key}` },
+    { group: `Inbox · ${label}`, label: "Thread + contact panel", href: `/playground/inbox/${key}?c=ghl:ghl-${key}-1` },
   ]),
+  ...BOARDS.map(([key, label]) => ({ group: "List", label, href: `/playground/list/${key}` })),
+  ...BOARDS.map(([key, label]) => ({ group: "Pipeline", label, href: `/playground/pipeline/${key}` })),
   { group: "E-Sign", label: "Documents", href: "/playground/esign" },
   { group: "E-Sign", label: "Documents · all", href: "/playground/esign?status=all" },
   { group: "E-Sign", label: "New agreement", href: "/playground/esign/new" },
@@ -44,6 +44,8 @@ export const SCREENS: Screen[] = [
   { group: "Login", label: "Sign in · error", href: "/playground/login?error=1" },
 ];
 
+const VIEWS: string[] = ["inbox", "list", "pipeline"];
+
 /** The playground screen for an admin URL, keeping its query; null when there isn't one. */
 export function toPlayground(url: URL): string | null {
   const path = url.pathname.replace(/\/+$/, "");
@@ -51,8 +53,15 @@ export function toPlayground(url: URL): string | null {
   const simple = ["dashboard", "search", "dialer", "tasks", "marketing", "revenue", "settings", "login"];
   const seg = path.split("/").slice(2);
   if (path.startsWith("/admin/") && seg.length === 1 && simple.includes(seg[0])) return `/playground/${seg[0]}${q}`;
-  if (path === "/admin" || path === "/admin/pipeline") return "/playground/pipeline/sellers";
-  if (seg[0] === "pipeline" && seg.length === 2) return `/playground/pipeline/${seg[1]}${q}`;
+  if (path === "/admin") return "/playground/dashboard";
+  if (VIEWS.includes(seg[0]) && seg.length === 1) return `/playground/${seg[0]}/sellers`;
+  if (VIEWS.includes(seg[0]) && seg.length === 2) {
+    // Old `?tab=` links (List, Pipeline and Inbox used to be tabs of the Pipeline page).
+    const tab = url.searchParams.get("tab") ?? url.searchParams.get("view");
+    const c = url.searchParams.get("c");
+    const view = tab === "directory" ? "list" : tab && VIEWS.includes(tab) ? tab : c ? "inbox" : seg[0];
+    return `/playground/${view}/${seg[1]}${view === "inbox" && c ? `?c=${encodeURIComponent(c)}` : ""}`;
+  }
   if (seg[0] === "agreements") {
     if (seg.length === 1) return `/playground/esign${q}`;
     if (seg[1] === "new") return `/playground/esign/new${q}`;

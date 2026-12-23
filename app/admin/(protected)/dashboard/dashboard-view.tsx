@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import type { DashboardData } from "@/lib/hub/dashboard";
-import { BOARDS, boardOf, type BoardKey } from "@/lib/hub/boards";
+import { BOARDS, boardHref, boardOf, type BoardKey } from "@/lib/hub/boards";
 import { ago, duration, initials } from "@/lib/hub/format";
 import {
   DAY,
@@ -61,7 +61,7 @@ const nextSort = (cur: Sort, key: SortKey): Sort => (cur?.key !== key ? { key, d
 const lastAttempt = (l: DashLead) => l.lastOut?.at ?? 0;
 /** Rows drawn per tab (a big list import would otherwise draw thousands). */
 const MAX_ROWS = 200;
-const inboxHref = (l: DashLead) => `${boardOf(l.board).route}?tab=inbox&c=${encodeURIComponent(`ghl:${l.contactId}`)}`;
+const inboxHref = (l: DashLead) => boardHref("inbox", boardOf(l.board).key, `ghl:${l.contactId}`);
 
 export function DashboardView({ data, now, initialBoard, tools }: {
   data: DashboardData;

@@ -14,10 +14,10 @@ import { subTab } from "./_ui/look";
 import { HubLogo, HubMark } from "./_ui/brand";
 
 export { HubMark };
-import { BOARDS } from "@/lib/hub/boards";
+import { BOARD_VIEWS, BOARDS, boardHref } from "@/lib/hub/boards";
 import { Icon, NAV_ITEMS, navItemsFor, type NavItem, type NavKey } from "./nav-items";
 
-/** Dashboard, Pipeline, E-Sign, Search, Dialer, Tasks, Marketing, Revenue, Settings. */
+/** Dashboard, Inbox, List, Pipeline, E-Sign, Search, Dialer, Tasks, Marketing, Revenue, Settings. */
 export const PAGES = NAV_ITEMS;
 export type AdminPage = NavKey;
 
@@ -172,10 +172,16 @@ type Sub = { key: string; label: string; href: string };
 
 /** Pop-out sections in the desktop rail, and which one the current URL is on. */
 const SUBMENUS: Partial<Record<AdminPage, { items: readonly Sub[]; current: (path: string, q: URLSearchParams) => string }>> = {
-  pipeline: {
-    items: BOARDS.map((b) => ({ key: b.key, label: b.label, href: b.route })),
-    current: (path) => BOARDS.find((b) => path.startsWith(b.route))?.key ?? "sellers",
-  },
+  // Inbox, List and Pipeline: each pops out the four boards, opening that board on the same page.
+  ...Object.fromEntries(
+    BOARD_VIEWS.map((view) => [
+      view,
+      {
+        items: BOARDS.map((b) => ({ key: b.key, label: b.label, href: boardHref(view, b.key) })),
+        current: (path: string) => BOARDS.find((b) => path.startsWith(boardHref(view, b.key)))?.key ?? "sellers",
+      },
+    ]),
+  ),
   marketing: {
     items: [
       { key: "email", label: "Cold emails", href: "/admin/marketing" },

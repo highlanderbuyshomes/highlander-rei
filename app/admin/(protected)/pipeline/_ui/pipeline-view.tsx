@@ -29,7 +29,6 @@ import { GhlNotes, TagEditor } from "./contact-bits";
 import { tagName } from "./tag-search";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { ActionsMenu, BuyerCard, BuyerFilterBar, fits, NO_FILTERS, type Filters, type Option } from "./buyer-list-view";
-import { ViewTabs } from "./board-tabs";
 import { GhlNotice } from "./ghl-notice";
 import { BuyerDialer, BuyerTypeBanner, NotesLog } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
@@ -315,7 +314,7 @@ export function PipelineView({
 
   return (
     <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
-      <PageHeader active={board.nav} tools={
+      <PageHeader active="pipeline" tools={
             <BuyerHeaderTools
               actions={
                 <>
@@ -336,8 +335,6 @@ export function PipelineView({
               }
             />
       } />
-
-      <ViewTabs view="pipeline" />
 
       {!pipeline ? (
         <GhlNotice status={{ connected, error }} />
