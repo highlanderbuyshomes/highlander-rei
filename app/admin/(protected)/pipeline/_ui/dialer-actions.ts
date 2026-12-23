@@ -9,8 +9,9 @@ import { FIELD } from "@/lib/hub/buyer-records";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { buyBoxFieldIds, buyerRecord, buyersPipeline, cardOf, ensureGhlContact, loadBuyerRecords, patchMirrorOpp, refreshGhlBuyers, setMirrorCard } from "@/lib/hub/ghl-buyers";
 import { moveOpp, placeContact } from "@/lib/hub/ghl-pipeline";
+import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
 import { sendContactText } from "./actions";
-import { BUYER_TYPES, formatPriceRange, OUTCOMES, outcome, stageFor, stageOutcomeId, stageOutcomes, type BuyBox, type CallLog, type OutcomeOption, type Person } from "./dialer-shared";
+import { BUYER_TYPES, formatPriceRange, isBookedAppointment, OUTCOMES, outcome, stageFor, stageOutcomeId, stageOutcomes, type BuyBox, type CallLog, type OutcomeOption, type Person } from "./dialer-shared";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
 
 type Result = { error?: string };
@@ -81,11 +82,13 @@ async function resultStages(board: BoardKey = "buyers"): Promise<Record<string, 
 export async function dialerContext(board: BoardKey = "buyers"): Promise<{
   stages: Record<string, { id: string; name: string }>;
   outcomes?: OutcomeOption[];
+  /** The appointments Google Calendar is connected (Booked appointment results go on it). */
+  calendar: boolean;
 }> {
   await requireHubAdmin();
-  const stages = await resultStages(board);
-  if (board === "buyers") return { stages };
-  return { stages, outcomes: stageOutcomes(await stageResults(board)) };
+  const [stages, calendar] = await Promise.all([resultStages(board), calendarConnected()]);
+  if (board === "buyers") return { stages, calendar };
+  return { stages, calendar, outcomes: stageOutcomes(await stageResults(board)) };
 }
 
 /** The contact's GHL contact id: texts and notes go there. Made from the record when missing. */
@@ -247,11 +250,15 @@ export async function logCall(
   result: { outcome: string | null; status: string | null },
   note: string,
   board: BoardKey = "buyers",
+  /** When a Booked appointment result is for (epoch ms): it goes on the appointments Google Calendar. */
+  appointmentAt?: number | null,
 ): Promise<Result & { log?: CallLog; contactId?: string; movedTo?: string }> {
   const me = await requireHubAdmin();
   const o = outcome(result.outcome);
   const st = outcome(result.status);
   if (!o && !st) return { error: "Pick a call outcome or phone status" };
+  const booking = isBookedAppointment(o?.label);
+  if (booking && !(appointmentAt && Number.isFinite(appointmentAt))) return { error: "Pick the appointment date and time" };
   const log: CallLog = { at: Date.now(), outcome: (o ?? st)!.id, status: st?.id ?? null, note: note.trim() || null, by: me.name };
   try {
     await ensureSchema();
@@ -259,9 +266,22 @@ export async function logCall(
     await sql`INSERT INTO hub_buyer_calls (id, buyer_id, contact_id, outcome, phone_status, note, by_name, at)
       VALUES (${crypto.randomUUID()}, ${buyerId}, ${cid}, ${log.outcome}, ${log.status}, ${log.note}, ${log.by}, ${log.at})`;
     let movedTo: string | undefined;
+    // Booked appointment → the appointments calendar. A calendar failure doesn't lose the call log.
+    let calendarError: string | undefined;
+    const when = booking ? appointmentTime(appointmentAt!) : null;
+    if (booking) {
+      const name = (await buyerRecord(buyerId, board).catch(() => null))?.name || "Appointment";
+      await bookAppointment({
+        start: appointmentAt!,
+        title: `Appointment: ${name}`,
+        description: [`Booked on a call by ${log.by ?? "the team"}.`, log.note].filter(Boolean).join("\n\n"),
+      }).catch((e) => {
+        calendarError = `Call saved, but the appointment isn't on the calendar: ${message(e)}`;
+      });
+    }
     if (cid) {
       const what = [o?.label, st && st !== o ? st.label : null].filter(Boolean).join(" · ");
-      await addContactNote(cid, [`Call: ${what}${log.by ? ` (${log.by})` : ""}`, log.note].filter(Boolean).join("\n"));
+      await addContactNote(cid, [`Call: ${what}${log.by ? ` (${log.by})` : ""}`, when && `Appointment: ${when}`, log.note].filter(Boolean).join("\n"));
       const tags = [o?.tag, st?.tag].filter((t): t is string => !!t);
       if (tags.length) await addTags(cid, tags);
       const stage = o ? (await resultStages(board))[o.id] : undefined;
@@ -278,11 +298,15 @@ export async function logCall(
       }
       await refreshGhlBuyers([cid], board);
     }
-    return { log, contactId: cid ?? undefined, movedTo };
+    return { log, contactId: cid ?? undefined, movedTo, error: calendarError };
   } catch (e) {
     return { error: message(e), log };
   }
 }
+
+/** "Tue, Dec 23, 3:00 PM AZ" in Arizona time, for the GHL note. */
+const appointmentTime = (at: number) =>
+  new Date(at).toLocaleString("en-US", { timeZone: "America/Phoenix", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " AZ";
 
 /** Text them from our GHL number while on the call. */
 export async function dialerText(buyerId: string, contactId: string | null, text: string, board: BoardKey = "buyers"): Promise<Result & { contactId?: string }> {
