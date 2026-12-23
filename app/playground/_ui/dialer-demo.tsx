@@ -1,7 +1,7 @@
 "use client";
 
-// The Buyers board's call session (BuyerDialer) on sample buyers. The real /admin/dialer route just
-// hands off to the external My Dialer app, so this is the dialer UI that lives in Highlander itself.
+// The Buyers board's call session (BuyerDialer) on sample buyers, the one List View / Pipeline open on the
+// Buyers board. (The Dialer page itself is ../../admin/(protected)/dialer/_ui/dialer-view.tsx.)
 import { useState } from "react";
 import { BuyerDialer } from "@/app/admin/(protected)/pipeline/_ui/buyer-dialer";
 import { BoardProvider } from "@/app/admin/(protected)/pipeline/_ui/board-context";

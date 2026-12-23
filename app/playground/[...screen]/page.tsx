@@ -36,13 +36,15 @@ import { revenue, tasks, TEAM } from "../_fixtures/team";
 import { coldContacts, coldEmailLog, signups } from "../_fixtures/marketing";
 import { arvRun, arvSamples, hubSettings, settingsTeam } from "../_fixtures/settings";
 import { DialerDemo } from "../_ui/dialer-demo";
+import { DialerView, type DialerSeed } from "@/app/admin/(protected)/dialer/_ui/dialer-view";
+import { dialerLists, dialerOutcomes, ghlSeed, pipelineSeed, sessionSeed, smartLists as dialerSmartLists, uploadSeed } from "../_fixtures/dialer";
 import { Shell } from "../_ui/shell";
 
 type Query = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ screen: string[] }>; searchParams: Promise<Query> };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const SETTINGS_TABS: SettingsTab[] = ["password", "team", "connections", "boards", "arv", "billing"];
+const SETTINGS_TABS: SettingsTab[] = ["password", "team", "connections", "boards", "dialer", "arv", "billing"];
 
 export default async function PlaygroundScreen({ params, searchParams }: Props) {
   if (process.env.NODE_ENV !== "development") notFound();
@@ -136,12 +138,36 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
         </Shell>
       );
 
-    case "dialer":
+    case "dialer": {
+      // ?view=buyers: the Buyers board's own call session. Otherwise the Dialer page, on the source picked.
+      if (q("view") === "buyers")
+        return (
+          <Shell active="dialer" ownHeader>
+            <DialerDemo buyers={directory("buyers", now).slice(0, 6)} sampleTexts={inbox("buyers", now)[0].messages} />
+          </Shell>
+        );
+      const src = q("source");
+      const seed: DialerSeed =
+        q("session") === "1"
+          ? { session: sessionSeed(now) }
+          : src === "upload"
+            ? { source: "upload", upload: q("preview") === "0" ? undefined : uploadSeed() }
+            : src === "ghl"
+              ? { source: "ghl", ghl: ghlSeed(now) }
+              : { source: "pipeline", pipeline: pipelineSeed(now) };
       return (
         <Shell active="dialer" ownHeader>
-          <DialerDemo buyers={directory("buyers", now).slice(0, 6)} sampleTexts={inbox("buyers", now)[0].messages} />
+          <DialerView
+            outcomes={dialerOutcomes}
+            lists={dialerLists(now)}
+            smartLists={dialerSmartLists}
+            ghlConnected={q("ghl") !== "0"}
+            now={now}
+            seed={{ ...seed, pipeline: seed.pipeline ?? pipelineSeed(now), ghl: seed.ghl ?? ghlSeed(now) }}
+          />
         </Shell>
       );
+    }
 
     case "tasks":
       return (
@@ -179,6 +205,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
             error={q("error")}
             team={settingsTeam}
             hubSettings={hubSettings}
+            dialerOutcomes={dialerOutcomes}
             arvRun={arvRun(now)}
             arvSamples={arvSamples}
             dialerConfigured

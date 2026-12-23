@@ -5,6 +5,7 @@ import { isResoConfigured } from "@/lib/integrations/reso";
 import { SettingsView, type SettingsTab } from "./settings-view";
 import type { ArvAccuracySummary } from "@/lib/search/backtest";
 import { loadHubSettings } from "@/lib/hub/settings";
+import { loadOutcomes } from "@/lib/hub/dialer-store";
 
 export const metadata: Metadata = { title: "Settings | Highlander REI" };
 // "Run now" on the ARV accuracy tab runs the backtest in a Server Action (~40 s).
@@ -17,7 +18,7 @@ export default async function SettingsPage({
 }) {
   await requireAdmin();
   const params = await searchParams;
-  const activeTab = (["password", "team", "connections", "boards", "arv", "billing"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
+  const activeTab = (["password", "team", "connections", "boards", "dialer", "arv", "billing"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
   const team = activeTab === "team" ? await prisma.adminUser.findMany({ orderBy: { createdAt: "asc" } }) : [];
   const pendingAssignments = activeTab === "connections" ? await prisma.callAssignment.count({ where: { status: "pending" } }) : 0;
   const lastLiveSync = activeTab === "connections"
@@ -26,6 +27,7 @@ export default async function SettingsPage({
   const arvRun = activeTab === "arv" ? await prisma.arvAccuracyRun.findFirst({ orderBy: { createdAt: "desc" } }) : null;
   const arvSamples = activeTab === "arv" ? await prisma.arvSample.findMany({ orderBy: { createdAt: "asc" } }) : [];
   const hubSettings = activeTab === "boards" ? await loadHubSettings() : null;
+  const dialerOutcomes = activeTab === "dialer" ? await loadOutcomes() : null;
   const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
   return (
@@ -35,6 +37,7 @@ export default async function SettingsPage({
       error={params.error}
       team={team.map((m) => ({ id: m.id, name: m.name, email: m.email, role: m.role }))}
       hubSettings={hubSettings}
+      dialerOutcomes={dialerOutcomes}
       arvRun={arvRun && { createdAt: arvRun.createdAt, summary: arvRun.summary as unknown as ArvAccuracySummary }}
       arvSamples={arvSamples}
       dialerConfigured={dialerConfigured}
