@@ -29,8 +29,7 @@ import { GhlNotes, TagEditor } from "./contact-bits";
 import { tagName } from "./tag-search";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { ActionsMenu, BuyerCard, BuyerFilterBar, fits, NO_FILTERS, type Filters, type Option } from "./buyer-list-view";
-import { ViewToggle } from "./tabs";
-import { BoardTabs } from "./board-tabs";
+import { ViewTabs } from "./board-tabs";
 import { GhlNotice } from "./ghl-notice";
 import { BuyerDialer, BuyerTypeBanner, NotesLog } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
@@ -338,7 +337,7 @@ export function PipelineView({
             />
       } />
 
-      <BoardTabs view="pipeline" />
+      <ViewTabs view="pipeline" />
 
       {!pipeline ? (
         <GhlNotice status={{ connected, error }} />
@@ -346,6 +345,7 @@ export function PipelineView({
         <main className="flex min-h-0 flex-1 flex-col">
           <div className="px-4 pb-3 pt-4 sm:px-6">
             <BuyerFilterBar
+              view="pipeline"
               states={states}
               state={state}
               onState={(v) => {
@@ -363,7 +363,6 @@ export function PipelineView({
               onQ={setQ}
               right={
                 <>
-                  <ViewToggle active="pipeline" />
                   {picked.length > 0 && <SelectedActionButton count={picked.length} onOpen={() => setBulkOpen(true)} onClear={() => setSelected(new Set())} />}
                   <ActionsMenu
                     picked={picked.map((o) => ({ id: o.id, phone: o.phone, email: o.email }))}
@@ -378,7 +377,7 @@ export function PipelineView({
                           void startCalls(picked.length ? picked : shown);
                         }}
                         disabled={!shown.length}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-40"
                       >
                         <Svg className="h-4 w-4">
                           <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
@@ -1295,7 +1294,7 @@ function EditRow({ name, value, onSave, type = "text", options, long }: { name: 
           />
         )}
         {state === "saving" && <span className="shrink-0 text-[11px] text-muted">Saving…</span>}
-        {state === "done" && <span className="shrink-0 text-[11px] text-emerald-600">Saved</span>}
+        {state === "done" && <span className="shrink-0 text-[11px] text-teal-600">Saved</span>}
       </label>
       {failed && <div className="pb-1 text-right text-xs text-red-600">{state}</div>}
     </div>

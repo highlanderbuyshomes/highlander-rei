@@ -130,7 +130,7 @@ export function DueDatePicker({ name, defaultValue, today }: { name: string; def
                           : inMonth
                             ? "text-ink hover:bg-navy/10"
                             : "text-ink/35 hover:bg-navy/10"
-                    } ${d === today && !sel ? "font-semibold ring-1 ring-gold" : ""}`}
+                    } ${d === today && !sel ? "font-semibold ring-1 ring-brand" : ""}`}
                   >
                     {Number(d.slice(8))}
                   </button>

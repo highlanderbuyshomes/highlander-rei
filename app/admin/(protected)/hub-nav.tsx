@@ -11,6 +11,9 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { subTab } from "./_ui/look";
+import { HubLogo, HubMark } from "./_ui/brand";
+
+export { HubMark };
 import { BOARDS } from "@/lib/hub/boards";
 import { Icon, NAV_ITEMS, navItemsFor, type NavItem, type NavKey } from "./nav-items";
 
@@ -49,15 +52,6 @@ const badge = (on: boolean) =>
     on ? "bg-navy/10 text-navy" : "bg-canvas text-muted group-hover:text-ink"
   }`;
 
-/** Highlander's round mark. */
-export function HubMark({ className = "h-9 w-9 text-sm" }: { className?: string }) {
-  return (
-    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full bg-navy font-semibold tracking-tight text-white ${className}`}>
-      H<span className="text-gold">.</span>
-    </span>
-  );
-}
-
 /** The nav page for a URL (longest match wins). */
 export const pageFor = (path: string): NavItem | undefined =>
   [...PAGES].sort((a, b) => b.href.length - a.href.length).find((p) => path === p.href || path.startsWith(p.href + "/"));
@@ -89,6 +83,9 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
 
       {open && (
         <nav className={`${panel} left-0 w-64`} aria-label="Admin navigation">
+          <div className="mb-1 border-b border-line px-2 pb-2.5 pt-1.5">
+            <HubLogo className="h-7 w-auto" />
+          </div>
           {navItemsFor(role).map((p) => {
             const on = p.key === active;
             return (
@@ -97,7 +94,7 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
                   <Icon size={17}>{p.icon}</Icon>
                 </span>
                 <span className="font-medium">{p.label}</span>
-                {on && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" />}
+                {on && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-light" />}
               </Link>
             );
           })}
@@ -250,7 +247,7 @@ export function AdminShell({ children, role, current }: { children: React.ReactN
     <>
       <aside className="fixed inset-y-0 left-0 z-[70] hidden w-[var(--rail-w)] flex-col items-center border-r border-line bg-white pb-4 text-ink lg:flex">
         <Link href={role === "caller" ? "/admin/dialer" : "/admin/dashboard"} aria-label="Highlander REI home" className="flex h-14 shrink-0 items-center">
-          <HubMark className="h-8 w-8 text-[13px]" />
+          <HubMark className="h-9 w-9" />
         </Link>
         <span className="mb-2 h-px w-full bg-line" />
         <nav className="flex w-full flex-1 flex-col items-center gap-0.5 px-1.5" aria-label="Admin navigation">

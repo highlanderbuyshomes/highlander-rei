@@ -1,14 +1,19 @@
 @import "tailwindcss";
 
-/* Hub admin tokens (from the THC admin's globals.css), in Highlander's colors. */
+/* Hub admin tokens (from the THC admin's globals.css), in Highlander's colors.
+   `navy` is the admin accent (name kept from THC): the logo green, deepened a touch so white text on it and
+   green text on white pass 4.5:1. `brand*` are the exact logo colours (marks, small dots, decoration). */
 @theme inline {
-  --color-navy: #2478c5;
-  --color-navy-deep: #1b5e9c;
+  --color-navy: #047c43;
+  --color-navy-deep: #065f35;
+  --color-brand: #03944c;
+  --color-brand-light: #4ed688;
+  --color-brand-ink: #022818;
   --color-gold: #B8962E;
   --color-gold-soft: #f6efdc;
   --color-canvas: #f8f7f4;
   --color-line: #e8e7e2;
-  --color-ink: #111110;
+  --color-ink: #0f1d16;
   --color-muted: #8a8a84;
   --font-sans: var(--font-ui), Arial, sans-serif;
 }

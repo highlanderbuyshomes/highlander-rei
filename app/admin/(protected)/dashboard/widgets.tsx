@@ -59,6 +59,7 @@ function Svg({ children, className = "h-4 w-4" }: { children: React.ReactNode; c
 }
 
 export const QICON = {
+  filter: <path d="M4 5h16l-6.2 7.4V18l-3.6 2v-7.6z" />,
   dots: (
     <>
       <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
@@ -95,6 +96,7 @@ export function Picker({
   iconOnly = false,
   title,
   fill = false,
+  badge = false,
 }: {
   icon: keyof typeof QICON;
   value: string;
@@ -105,6 +107,8 @@ export function Picker({
   title?: string;
   /** Phones: stretch to the cell and open from the left edge so the menu stays on screen. */
   fill?: boolean;
+  /** Icon-only: a green dot on the button (a filter other than the default is on). */
+  badge?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -128,17 +132,18 @@ export function Picker({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        title={iconOnly ? title : undefined}
-        aria-label={iconOnly ? title || chosen?.label : undefined}
-        className={`flex h-9 items-center gap-2 rounded-lg max-sm:gap-1 border border-line bg-white ${iconOnly ? "w-9 justify-center" : "px-3 max-sm:px-2.5"} ${
+        title={iconOnly ? (badge ? `${title}: ${chosen?.label}` : title) : undefined}
+        aria-label={iconOnly ? (title ? `${title}: ${chosen?.label}` : chosen?.label) : undefined}
+        className={`relative flex h-9 items-center gap-2 rounded-lg max-sm:gap-1 border border-line bg-white ${iconOnly ? "w-9 justify-center" : "px-3 max-sm:px-2.5"} ${
           fill ? "max-sm:w-full" : ""
         } text-sm font-medium text-ink transition-colors hover:bg-canvas ${open ? "ring-2 ring-ink/10" : ""}`}
       >
         <Svg className={`shrink-0 ${iconOnly ? "h-4 w-4 text-ink/70" : "h-4 w-4 text-muted"} ${fill ? "max-sm:hidden" : ""}`}>{QICON[icon]}</Svg>
+        {iconOnly && badge && <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-navy ring-2 ring-white" />}
         {!iconOnly && (
           <>
             <span className="min-w-0 max-w-[160px] flex-1 truncate text-left">{chosen?.label}</span>
-            <Svg className={`h-3.5 w-3.5 text-muted transition-transform ${open ? "rotate-180" : ""}`}>
+            <Svg className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""} ${fill ? "max-sm:hidden" : ""}`}>
               <path d="m6 9 6 6 6-6" />
             </Svg>
           </>
@@ -165,13 +170,13 @@ export function Picker({
                   className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${on ? "bg-ink/[0.05] font-medium" : "hover:bg-canvas"}`}
                 >
                   {o.avatar && (
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${on ? "bg-gold text-white" : "bg-ink/[0.06] text-ink/70"}`}>
+                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${on ? "bg-navy text-white" : "bg-ink/[0.06] text-ink/70"}`}>
                       {i === 0 ? <Svg className="h-3.5 w-3.5">{QICON.user}</Svg> : initials(o.label)}
                     </span>
                   )}
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>
                   {on ? (
-                    <Svg className="h-4 w-4 text-ink">
+                    <Svg className="h-4 w-4 text-navy">
                       <path d="m5 12.5 4.5 4.5L19 7.5" />
                     </Svg>
                   ) : o.count != null ? (

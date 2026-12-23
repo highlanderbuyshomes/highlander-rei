@@ -3,7 +3,7 @@
 // The playground index: pick a screen to preview it full width (Desktop) or in a 390px frame (Phone).
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { HubMark } from "@/app/admin/(protected)/hub-nav";
+import { HubLogo, HubMark } from "@/app/admin/(protected)/_ui/brand";
 import type { Screen } from "../_screens";
 
 type Device = "desktop" | "phone";
@@ -22,7 +22,9 @@ export function PlaygroundIndex({ screens }: { screens: Screen[] }) {
     <div className="min-h-screen bg-canvas text-ink">
       <header className="sticky top-0 z-40 border-b border-line bg-white">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
-          <HubMark className="h-8 w-8 text-[13px]" />
+          <HubMark className="h-8 w-8 sm:hidden" />
+          <HubLogo className="hidden h-7 w-auto sm:block" priority />
+          <span aria-hidden className="hidden h-7 w-px bg-line sm:block" />
           <div className="min-w-0">
             <h1 className="text-[15px] font-semibold tracking-tight">Admin playground</h1>
             <p className="truncate text-xs text-muted">Sample data · local only · nothing reaches the database or GHL</p>

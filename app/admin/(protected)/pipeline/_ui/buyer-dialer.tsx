@@ -295,7 +295,7 @@ function Session({
                 <div className="flex items-center gap-3">
                   <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">
                     {initialsOf(b.company || b.name)}
-                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-emerald-500 ring-2 ring-white" />
+                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-teal-500 ring-2 ring-white" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{b.company || b.name}</div>
@@ -524,7 +524,7 @@ function Brief({
   const closed = b.deals.length;
   const { Noun } = useBoard();
   const types = useMemo(() => buyerTypes(b), [b]);
-  const tabBtn = "px-1 pb-2.5 -mb-px border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-gold aria-selected:text-navy";
+  const tabBtn = "px-1 pb-2.5 -mb-px border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-navy aria-selected:text-navy";
 
   return (
     <main className="flex flex-col gap-3 bg-canvas p-5 lg:min-h-0 lg:overflow-y-auto">
@@ -765,7 +765,7 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
       <Section title="Main contact" hint={b.company ?? undefined}>
         {fields(main, setMain)}
         <div className="mt-4 flex items-center justify-end gap-3">
-          {done && <span className="text-sm font-semibold text-emerald-700">✓ Saved to GHL</span>}
+          {done && <span className="text-sm font-semibold text-teal-700">✓ Saved to GHL</span>}
           {dirty && (
             <button onClick={() => setMain(saved)} className={ghost}>
               Undo
@@ -1070,7 +1070,7 @@ export function BuyBoxEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; con
           onClick={save}
           disabled={!dirty || pending}
           className={`min-w-[220px] rounded-full px-6 py-2.5 text-sm font-semibold shadow-[0_4px_12px_-2px_rgba(16,24,40,0.2)] transition-colors ${
-            dirty ? "bg-navy text-white hover:bg-navy-deep" : msg && !msg.error ? "bg-emerald-600 text-white" : "bg-line text-muted shadow-none"
+            dirty ? "bg-navy text-white hover:bg-navy-deep" : msg && !msg.error ? "bg-teal-600 text-white" : "bg-line text-muted shadow-none"
           } disabled:cursor-default`}
         >
           {pending ? "Saving…" : dirty ? "Save buy box" : msg && !msg.error ? "✓ Saved" : "Save buy box"}
@@ -1200,7 +1200,7 @@ function CallResult({
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className="pb-2 -mb-px border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-gold aria-selected:text-navy"
+                className="pb-2 -mb-px border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-navy aria-selected:text-navy"
               >
                 {t === "sms" ? "Send SMS" : "Add Note"}
               </button>
@@ -1228,7 +1228,7 @@ function CallResult({
               </button>
             </div>
           )}
-          {sent && <p className="mt-2 text-xs text-emerald-700">Texted: “{sent.slice(0, 80)}”</p>}
+          {sent && <p className="mt-2 text-xs text-teal-700">Texted: “{sent.slice(0, 80)}”</p>}
           {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
         </section>
 

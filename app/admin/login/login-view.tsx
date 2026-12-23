@@ -1,4 +1,5 @@
 // The sign-in card. Presentational: page.tsx passes the server action that checks the password.
+import { HubLogo } from "../(protected)/_ui/brand";
 import { btnPrimary, btnSecondary, errBox, field, fieldLabel } from "../(protected)/_ui/look";
 
 const ERRORS: Record<string, string> = {
@@ -14,11 +15,8 @@ export function LoginView({ error, action }: { error?: string; action: (formData
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="w-full max-w-[380px] rounded-xl border border-line bg-white p-8 shadow-[0_1px_2px_rgba(17,17,16,0.04)]">
         <div className="mb-7 flex flex-col items-center text-center">
-          <span aria-hidden className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-navy text-[15px] font-semibold tracking-tight text-white">
-            H<span className="text-gold">.</span>
-          </span>
-          <div className="text-[17px] font-semibold tracking-tight text-ink">Highlander REI</div>
-          <div className="mt-0.5 text-sm text-muted">Sign in to the admin</div>
+          <HubLogo className="h-10 w-auto" priority />
+          <div className="mt-4 text-sm text-muted">Sign in to the admin</div>
         </div>
 
         {error && (

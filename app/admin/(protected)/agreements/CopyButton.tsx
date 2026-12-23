@@ -18,7 +18,7 @@ export default function CopyButton({ text }: { text: string }) {
       type="button"
       onClick={copy}
       className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition active:scale-95 ${
-        copied ? "bg-emerald-50 text-emerald-700" : "bg-navy text-white hover:bg-navy-deep"
+        copied ? "bg-teal-50 text-teal-700" : "bg-navy text-white hover:bg-navy-deep"
       }`}
     >
       <Ico className="h-4 w-4" strokeWidth={1.75} />

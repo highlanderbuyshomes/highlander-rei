@@ -51,7 +51,7 @@ export const avatar = "grid h-8 w-8 shrink-0 place-items-center rounded-full bg-
 
 export type Tone = "green" | "amber" | "red" | "gray" | "navy";
 const TONES: Record<Tone, string> = {
-  green: "bg-emerald-500/10 text-emerald-700",
+  green: "bg-teal-500/10 text-teal-700",
   amber: "bg-amber-500/10 text-amber-700",
   red: "bg-red-500/10 text-red-700",
   gray: "bg-ink/[0.06] text-ink/70",
@@ -77,5 +77,5 @@ export const modalHead = "flex items-center justify-between gap-3 border-b borde
 export const modalFoot = "flex items-center justify-end gap-2 border-t border-line px-5 py-3";
 
 /** Green "saved" / red "error" banner. */
-export const okBox = "rounded-lg border border-emerald-600/20 bg-emerald-500/[0.07] px-4 py-3 text-sm text-emerald-800";
+export const okBox = "rounded-lg border border-teal-600/20 bg-teal-500/[0.07] px-4 py-3 text-sm text-teal-800";
 export const errBox = "rounded-lg border border-red-600/20 bg-red-500/[0.06] px-4 py-3 text-sm text-red-700";

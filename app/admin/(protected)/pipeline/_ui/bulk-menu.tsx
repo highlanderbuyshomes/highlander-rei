@@ -416,7 +416,7 @@ function Done({ result, item, onClose }: { result: BulkResult; item: BulkItem; o
   return (
     <div className="space-y-4 p-6">
       <div className="flex items-center gap-3">
-        <span className={`grid h-10 w-10 place-items-center rounded-full ${result.failed.length ? "bg-amber-50 text-amber-600" : "bg-emerald-50 text-emerald-600"}`}>
+        <span className={`grid h-10 w-10 place-items-center rounded-full ${result.failed.length ? "bg-amber-50 text-amber-600" : "bg-teal-50 text-teal-600"}`}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
             {result.failed.length ? <path d="M12 8v5M12 16.5v.5" /> : <path d="M5 12l5 5L20 7" />}
           </svg>

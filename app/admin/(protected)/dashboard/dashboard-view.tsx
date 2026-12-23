@@ -23,11 +23,12 @@ import {
 import { PageHeader, RefreshButton } from "../hub-nav";
 import { BuyerHeaderTools } from "../pipeline/_ui/buyer-header-tools";
 import { GhlNotice } from "../pipeline/_ui/ghl-notice";
-import { card, chip, pageWide } from "../_ui/look";
+import { card, pageWide } from "../_ui/look";
 import { dismissLead, undismissLead } from "./actions";
 import { CountUp, Ico, Picker, type CountFormat } from "./widgets";
 
 type BoardPick = "all" | BoardKey;
+const BOARD_PICKS: { key: BoardPick; label: string }[] = [{ key: "all", label: "All" }, ...BOARDS];
 const QUEUES: { key: Queue; label: string; tip: string }[] = [
   { key: "awaiting", label: "Awaiting reply", tip: "Open cards whose last call or text from them came in after our last call or text" },
   { key: "new", label: "New leads", tip: "Cards created in the picked window (⋯)" },
@@ -139,14 +140,6 @@ export function DashboardView({ data, now, initialBoard, tools }: {
       <PageHeader active="dashboard" tools={tools ?? <BuyerHeaderTools allBoards actions={<RefreshButton title="Refresh from GHL" />} />} />
 
       <main className={`${pageWide} space-y-5`}>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0" role="tablist" aria-label="Pipeline">
-          {([{ key: "all", label: "All" }, ...BOARDS] as { key: BoardPick; label: string }[]).map((b) => (
-            <button key={b.key} type="button" role="tab" aria-selected={board === b.key} onClick={() => setBoard(b.key)} className={chip(board === b.key)}>
-              {b.label}
-            </button>
-          ))}
-        </div>
-
         {!connected && (
           <section className={card}>
             <GhlNotice status={{ connected: false, error: null }} what="the dashboard" />
@@ -202,7 +195,7 @@ export function DashboardView({ data, now, initialBoard, tools }: {
                   onClick={() => setQueue(t.key)}
                   title={t.tip}
                   className={`shrink-0 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition-colors max-sm:flex-1 ${
-                    queue === t.key ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"
+                    queue === t.key ? "border-navy text-ink" : "border-transparent text-muted hover:text-ink"
                   }`}
                 >
                   <span className="max-sm:hidden">{t.label}</span>
@@ -219,6 +212,16 @@ export function DashboardView({ data, now, initialBoard, tools }: {
                 value={rep}
                 onChange={setRep}
                 options={[{ value: "all", label: "Everyone", avatar: true }, ...reps.map((u) => ({ value: u.id, label: u.name, avatar: true }))]}
+              />
+              <Picker
+                iconOnly
+                icon="filter"
+                align="right"
+                title="Board"
+                badge={board !== "all"}
+                value={board}
+                onChange={(v) => setBoard(v as BoardPick)}
+                options={BOARD_PICKS.map((b) => ({ value: b.key, label: b.label }))}
               />
               <div className="flex gap-1.5 sm:hidden">
                 {SORT_COLS.map((c) => (
@@ -315,7 +318,7 @@ export function DashboardView({ data, now, initialBoard, tools }: {
                               onClick={() => dismiss(l)}
                               title="Done: no reply needed (comes back if they message again)"
                               aria-label={`Done with ${l.name}`}
-                              className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-muted transition-colors hover:border-emerald-500 hover:text-emerald-600"
+                              className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-muted transition-colors hover:border-teal-500 hover:text-teal-600"
                             >
                               <Ico name="check" className="h-4 w-4" />
                             </button>
@@ -346,7 +349,7 @@ export function DashboardView({ data, now, initialBoard, tools }: {
       {undo && (
         <div className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-lg bg-ink px-4 py-2.5 text-sm text-white shadow-lg">
           <span>{undo.name} cleared</span>
-          <button type="button" onClick={() => restore(undo)} className="font-semibold text-gold hover:underline">
+          <button type="button" onClick={() => restore(undo)} className="font-semibold text-navy hover:underline">
             Undo
           </button>
         </div>
@@ -363,7 +366,7 @@ function TouchBar({ lead }: { lead: DashLead }) {
   return (
     <div className="w-36 max-sm:w-full">
       <div className="flex items-baseline justify-between">
-        <span className={`text-[13px] font-semibold tabular-nums ${done ? "text-emerald-600" : "text-ink"}`}>
+        <span className={`text-[13px] font-semibold tabular-nums ${done ? "text-teal-600" : "text-ink"}`}>
           {n}
           <span className="font-normal text-muted">/{TOUCH_GOAL}</span>
         </span>
@@ -380,7 +383,7 @@ function TouchBar({ lead }: { lead: DashLead }) {
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/[0.06]">
         <div
-          className={`h-full rounded-full transition-[width] ${done ? "bg-emerald-500" : "bg-gradient-to-r from-gold to-amber-400"}`}
+          className={`h-full rounded-full transition-[width] ${done ? "bg-navy" : "bg-gradient-to-r from-brand to-brand-light"}`}
           style={{ width: `${Math.max(pct, n ? 4 : 0)}%` }}
         />
       </div>
@@ -400,7 +403,7 @@ function SortHead({ col, sort, onClick, chip: asChip }: { col: (typeof SORT_COLS
       }`}
     >
       {asChip ? col.short : col.label}
-      <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${dir ? "" : "opacity-40 group-hover:opacity-80"}`} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 ${dir ? "" : asChip ? "hidden" : "opacity-40 group-hover:opacity-80"}`} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         {dir === "asc" ? <path d="M12 19V5M6 11l6-6 6 6" /> : dir === "desc" ? <path d="M12 5v14M6 13l6 6 6-6" /> : <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />}
       </svg>
     </button>
@@ -412,7 +415,7 @@ function LastAttempt({ lead, now }: { lead: DashLead; now: number }) {
   if (!o?.at) return <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-600/15">Never</span>;
   const age = now - o.at;
   const tone =
-    age >= 3 * DAY ? "bg-red-50 text-red-700 ring-red-600/15" : age >= DAY ? "bg-amber-50 text-amber-700 ring-amber-600/15" : "bg-emerald-50 text-emerald-700 ring-emerald-600/15";
+    age >= 3 * DAY ? "bg-red-50 text-red-700 ring-red-600/15" : age >= DAY ? "bg-amber-50 text-amber-700 ring-amber-600/15" : "bg-teal-50 text-teal-700 ring-teal-600/15";
   return (
     <span
       title={`${o.kind} · ${new Date(o.at).toLocaleString("en-US", { timeZone: "America/Phoenix" })}`}
@@ -426,7 +429,7 @@ function LastAttempt({ lead, now }: { lead: DashLead; now: number }) {
 
 function waitTone(ms: number) {
   const h = ms / 3_600_000;
-  return h > 24 ? "text-red-600" : h > 2 ? "text-amber-600" : "text-emerald-600";
+  return h > 24 ? "text-red-600" : h > 2 ? "text-amber-600" : "text-teal-600";
 }
 
 function Avatar({ name }: { name: string }) {
@@ -447,7 +450,7 @@ function Kpi(p: {
   active?: boolean;
   className?: string;
 }) {
-  const tone = { good: "text-emerald-600", warn: "text-amber-600", bad: "text-red-600" }[p.tone ?? "good"];
+  const tone = { good: "text-teal-600", warn: "text-amber-600", bad: "text-red-600" }[p.tone ?? "good"];
   const Tag = p.onClick ? "button" : "div";
   return (
     <Tag
@@ -455,10 +458,10 @@ function Kpi(p: {
       onClick={p.onClick}
       title={p.tip}
       className={`relative overflow-hidden rounded-xl border bg-white px-4 py-4 text-left shadow-[0_1px_2px_rgba(17,17,16,0.04)] transition sm:px-5 ${
-        p.active ? "border-gold ring-1 ring-gold" : "border-line"
-      } ${p.onClick ? "hover:border-gold/70" : ""} ${p.className ?? ""}`}
+        p.active ? "border-navy ring-1 ring-navy" : "border-line"
+      } ${p.onClick ? "hover:border-navy/40" : ""} ${p.className ?? ""}`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-light/70 to-transparent" />
       <div className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{p.label}</div>
       <div className={`mt-2 font-mono text-[28px] font-semibold leading-none tracking-tight ${p.value != null && p.tone ? tone : "text-ink"}`}>
         {p.value == null ? "—" : <CountUp value={p.value} format={p.format} />}
