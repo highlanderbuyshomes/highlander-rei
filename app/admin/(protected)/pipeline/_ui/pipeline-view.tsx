@@ -28,7 +28,7 @@ import { Bubbles, Composer, useOutbox } from "./chat";
 import { GhlNotes, TagEditor } from "./contact-bits";
 import { tagName } from "./tag-search";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
-import { ActionsMenu, BuyerCard, BuyerFilterBar, fits, NO_FILTERS, type Filters, type Option } from "./buyer-list-view";
+import { ActionsMenu, BuyerCard, BuyerFilterBar, DIAL_ICON, fits, MenuItem, NO_FILTERS, type Filters, type Option } from "./buyer-list-view";
 import { GhlNotice } from "./ghl-notice";
 import { BuyerDialer, BuyerTypeBanner, NotesLog } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
@@ -365,36 +365,34 @@ export function PipelineView({
                     picked={picked.map((o) => ({ id: o.id, phone: o.phone, email: o.email }))}
                     crmUrl={(id) => opps.find((o) => o.id === id)?.url ?? null}
                     empty="Select cards to text or email them"
+                    noun="card"
                     extra={(close) => (
                       <>
-                      {board.buyerExtras && (
-                      <button
-                        onClick={() => {
-                          close();
-                          void startCalls(picked.length ? picked : shown);
-                        }}
-                        disabled={!shown.length}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-40"
-                      >
-                        <Svg className="h-4 w-4">
-                          <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
-                        </Svg>
-                        Single Line Dialer
-                        <span className="ml-auto text-xs font-normal text-muted tabular-nums">{picked.length || shown.length}</span>
-                      </button>
-                      )}
-                      <button
-                        onClick={() => {
-                          close();
-                          setAdding(true);
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-navy hover:bg-canvas"
-                      >
-                        <Svg>
-                          <path d="M12 5v14M5 12h14" />
-                        </Svg>
-                        Add {board.noun}
-                      </button>
+                        {board.buyerExtras && (
+                          <MenuItem
+                            primary
+                            onClick={() => {
+                              close();
+                              void startCalls(picked.length ? picked : shown);
+                            }}
+                            disabled={!shown.length}
+                            icon={DIAL_ICON}
+                            label="Single Line Dialer"
+                            hint={(picked.length || shown.length) === 1 ? `Start a call session with this ${board.noun}` : `Call ${picked.length || shown.length} ${board.nounPlural}${picked.length ? "" : " in view"}, one by one`}
+                          />
+                        )}
+                        <MenuItem
+                          onClick={() => {
+                            close();
+                            setAdding(true);
+                          }}
+                          icon={
+                            <Svg className="h-4 w-4">
+                              <path d="M12 5v14M5 12h14" />
+                            </Svg>
+                          }
+                          label={`Add ${board.noun}`}
+                        />
                       </>
                     )}
                   />
