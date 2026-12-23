@@ -106,7 +106,7 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
 
 /** A header icon button (bell, tasks, calendar, refresh …). */
 export const headerIconBtn =
-  "relative grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-60";
+  "relative grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-60";
 
 /**
  * The one admin page header: white, 56px, hairline under it. Title on the left (with the menu button on
@@ -160,7 +160,7 @@ export function RefreshButton({ title = "Refresh" }: { title?: string }) {
   const [pending, start] = useTransition();
   return (
     <button type="button" onClick={() => start(() => router.refresh())} disabled={pending} title={title} aria-label="Refresh" className={headerIconBtn}>
-      <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${pending ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg viewBox="0 0 24 24" className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M21 12a9 9 0 1 1-2.64-6.36" />
         <path d="M21 3v6h-6" />
       </svg>

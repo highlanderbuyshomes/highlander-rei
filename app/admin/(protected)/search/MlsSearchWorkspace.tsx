@@ -10,6 +10,7 @@ import GoogleMapStage from "./GoogleMapStage";
 import InvestorComps from "./InvestorComps";
 import BuyerPay from "./BuyerPay";
 import styles from "./search.module.css";
+import { Building2, Eye } from "lucide-react";
 
 type WorkspaceView = "map" | "list" | "detail";
 
@@ -378,9 +379,13 @@ function CompsSection({ listing, comps, asIs }: { listing: DealCandidate; comps:
 
 // CurbView opens the listing directly; Flexmls has no public listing URL, so it
 // opens MLS search with the MLS # copied for pasting.
-function MlsSiteLinks({ listing, className }: { listing: ListingRecord; className?: string }) {
+function MlsSiteLinks({ listing, className, iconOnly }: { listing: ListingRecord; className?: string; iconOnly?: boolean }) {
   const links = mlsLinks(listing);
   const copy = (text: string) => { navigator.clipboard?.writeText(text).catch(() => {}); };
+  if (iconOnly) return <>
+    <a className={styles.iconLink} href={links.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${links.flexmls.copy})`} aria-label="Open in Flexmls" onClick={() => copy(links.flexmls.copy)}><Building2 size={15} aria-hidden /></a>
+    <a className={styles.iconLink} href={links.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${links.curbview.copy} in CurbView`} aria-label="Open in CurbView"><Eye size={15} aria-hidden /></a>
+  </>;
   const anchors = <>
     <a href={links.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${links.flexmls.copy})`} onClick={() => copy(links.flexmls.copy)}>Flexmls ↗</a>
     <a href={links.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${links.curbview.copy} in CurbView`}>CurbView ↗</a>
@@ -486,9 +491,9 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
               <td><span className={`${styles.priorityBadge} ${styles[`priority${candidate.priority.replace(/\s/g, "")}`]}`}>{candidate.priority}</span></td>
               <td><div className={styles.propertyAddress}><a className={styles.linkButton} href={mlsLinks(candidate).rpr.href} target="_blank" rel="noopener noreferrer" title={`Underwrite MLS # ${candidate.mlsNumber} in RPR`}><strong>{candidate.address}</strong></a><CopyAddress listing={candidate} /></div><small>{candidate.city}, {candidate.zip} · MLS {candidate.mlsNumber}</small></td>
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
-              <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong><small>ARV {arvWithRange(candidate, true)} · {arvBasis(candidate)}</small></td>
+              <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
               <td><div className={styles.reasonList}>{candidate.reasons.length ? candidate.reasons.map((reason) => <span key={reason}>{reason}</span>) : <span>Needs more data</span>}</div></td>
-              <td><div className={styles.dealActions}><MlsSiteLinks listing={candidate} /><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a></div></td>
+              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><MlsSiteLinks listing={candidate} iconOnly /></div></td>
             </tr>;
           })}</tbody>
         </table>

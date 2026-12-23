@@ -97,7 +97,7 @@ export function BuyerHeaderTools({ status, actions, allBoards = false }: {
       <div className="flex items-center gap-0.5">
         {PANELS.map((p) => (
           <button key={p.key} onClick={() => data && setPanel(p.key)} title={p.label} aria-label={p.label} className={headerIconBtn}>
-            <Icon name={p.key} className="h-[18px] w-[18px]" />
+            <Icon name={p.key} className="h-4 w-4" />
             {badges[p.key] > 0 && (
               <span className={`absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-semibold leading-none ring-2 ring-white ${tone(p.key)}`}>
                 {badges[p.key]}

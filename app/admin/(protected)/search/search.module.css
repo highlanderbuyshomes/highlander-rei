@@ -525,3 +525,9 @@
   .searchWorkspace { padding: 12px 16px; }
   .dealSection, .buyerDesk { margin-left: 16px; margin-right: 16px; }
 }
+
+/* Lead scoring action cell: offer button, then MLS + CurbView as small icons on the right. */
+.dealActions { width: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.dealActions a.offerButton { width: auto; white-space: nowrap; padding: 0 12px; min-height: 30px; display: inline-flex; align-items: center; }
+.dealActions a.iconLink { width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0; display: inline-grid; place-items: center; border: 1px solid #e8e7e2; border-radius: 6px; background: #fff; color: #6b6b66; }
+.dealActions a.iconLink:hover { background: #f8f7f4; color: #0f1d16; }
