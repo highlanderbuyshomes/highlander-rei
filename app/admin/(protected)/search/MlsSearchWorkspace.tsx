@@ -10,6 +10,7 @@ import GoogleMapStage from "./GoogleMapStage";
 import InvestorComps from "./InvestorComps";
 import BuyerPay from "./BuyerPay";
 import styles from "./search.module.css";
+import { Building2, Eye } from "lucide-react";
 
 type WorkspaceView = "map" | "list" | "detail";
 
@@ -339,7 +340,7 @@ function ListingDetail({ listing, comps, asIs, threshold }: { listing: DealCandi
   const closed = normalizeStatus(listing.status) === "Closed";
   return <div className={styles.detailView}><span>{normalizeStatus(listing.status)} · MLS #{listing.mlsNumber}</span><h2><a className={styles.linkButton} href={mlsLinks(listing).rpr.href} target="_blank" rel="noopener noreferrer" title={`Underwrite MLS # ${listing.mlsNumber} in RPR`}>{listing.address}</a></h2><p>{listing.city}, {listing.state} {listing.zip}</p>
     <MlsSiteLinks listing={listing} className={styles.detailLinks} />
-    <div className={styles.detailGrid}>{[[closed ? "Sold price" : "List price", money(priceOf(listing))], ["Projected ARV", arvWithRange(listing)], [closed ? "Sold / ARV" : "List / ARV", pct(listing.listToArvPct)], [`${threshold}% of ARV`, money(listing.rule70Price)], ["ARV basis", arvBasis(listing)], ["Deal score", closed ? "—" : `${listing.dealScore}/99 · Higher is better · ${listing.priority}`]].map(([label, value]) => <div key={String(label)}><small>{label}</small><strong>{value}</strong></div>)}</div>
+    <div className={styles.detailGrid}>{[[closed ? "Sold price" : "List price", money(priceOf(listing))], ["Projected ARV", arvWithRange(listing)], [closed ? "Sold / ARV" : "List / ARV", pct(listing.listToArvPct)], [`${threshold}% of ARV`, money(listing.rule70Price)], ["ARV basis", arvBasis(listing)], ["Deal score", closed ? "—" : `${listing.dealScore}/99 · ${listing.priority}`]].map(([label, value]) => <div key={String(label)}><small>{label}</small><strong>{value}</strong></div>)}</div>
     <div className={styles.detailGrid}>{[["List price", money(listing.listPrice)], ["Closed date", shortDate(listing.closedDate)], ["Dwelling type", listing.dwellingType], ["Bedrooms", listing.beds ?? "—"], ["Bathrooms", listing.baths ?? "—"], ["Square feet", listing.sqft?.toLocaleString() ?? "—"], ["Year built", listing.yearBuilt ?? "—"], ["Lot size", listing.lotSqft?.toLocaleString() ?? "—"], ["Private pool", listing.pool == null ? "Unknown" : listing.pool ? "Yes" : "No"], ["Interior levels", listing.interiorLevels ?? "—"], ["Zip code", listing.zip], ["Owner", listing.ownerName ?? "Not enriched"]].map(([label,value]) => <div key={String(label)}><small>{label}</small><strong>{value}</strong></div>)}</div>
     <CompsSection key={listing.id} listing={listing} comps={comps} asIs={asIs} />
   </div>;
@@ -378,9 +379,13 @@ function CompsSection({ listing, comps, asIs }: { listing: DealCandidate; comps:
 
 // CurbView opens the listing directly; Flexmls has no public listing URL, so it
 // opens MLS search with the MLS # copied for pasting.
-function MlsSiteLinks({ listing, className }: { listing: ListingRecord; className?: string }) {
+function MlsSiteLinks({ listing, className, iconOnly }: { listing: ListingRecord; className?: string; iconOnly?: boolean }) {
   const links = mlsLinks(listing);
   const copy = (text: string) => { navigator.clipboard?.writeText(text).catch(() => {}); };
+  if (iconOnly) return <>
+    <a className={styles.iconLink} href={links.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${links.flexmls.copy})`} aria-label="Open in Flexmls" onClick={() => copy(links.flexmls.copy)}><Building2 size={15} aria-hidden /></a>
+    <a className={styles.iconLink} href={links.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${links.curbview.copy} in CurbView`} aria-label="Open in CurbView"><Eye size={15} aria-hidden /></a>
+  </>;
   const anchors = <>
     <a href={links.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${links.flexmls.copy})`} onClick={() => copy(links.flexmls.copy)}>Flexmls ↗</a>
     <a href={links.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${links.curbview.copy} in CurbView`}>CurbView ↗</a>
@@ -480,15 +485,15 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
 
       <div className={styles.dealTableWrap}>
         <table className={styles.dealTable}>
-          <thead><tr><th>Priority</th><th>Property</th><th>Deal score <span className={styles.scoreHint}>Higher is better · 0–99</span></th><th>% of ARV · {threshold}% threshold<span className={styles.scoreHint}>Lower means a bigger discount</span></th><th>Why it surfaced</th><th>Action</th></tr></thead>
+          <thead><tr><th>Priority</th><th>Property</th><th>Deal score</th><th>% of ARV</th><th>Why it surfaced</th><th>Action</th></tr></thead>
           <tbody>{visible.slice(0, 25).map((candidate) => {
             return <tr key={candidate.id}>
               <td><span className={`${styles.priorityBadge} ${styles[`priority${candidate.priority.replace(/\s/g, "")}`]}`}>{candidate.priority}</span></td>
               <td><div className={styles.propertyAddress}><a className={styles.linkButton} href={mlsLinks(candidate).rpr.href} target="_blank" rel="noopener noreferrer" title={`Underwrite MLS # ${candidate.mlsNumber} in RPR`}><strong>{candidate.address}</strong></a><CopyAddress listing={candidate} /></div><small>{candidate.city}, {candidate.zip} · MLS {candidate.mlsNumber}</small></td>
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
-              <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong><small>ARV {arvWithRange(candidate, true)} · {arvBasis(candidate)}</small></td>
+              <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
               <td><div className={styles.reasonList}>{candidate.reasons.length ? candidate.reasons.map((reason) => <span key={reason}>{reason}</span>) : <span>Needs more data</span>}</div></td>
-              <td><div className={styles.dealActions}><MlsSiteLinks listing={candidate} /><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a></div></td>
+              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><MlsSiteLinks listing={candidate} iconOnly /></div></td>
             </tr>;
           })}</tbody>
         </table>

@@ -160,7 +160,7 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
             {result && !result.ok && <p className="mt-2 text-sm text-red-600">{result.error}</p>}
             {result?.ok && (
               <div className="mt-2 text-sm">
-                <p className="text-emerald-700">
+                <p className="text-teal-700">
                   Sent {result.sent}.{result.failed.length ? ` ${result.failed.length} not sent:` : ""}
                 </p>
                 {result.failed.some((f) => f.status === "not_sent") && (

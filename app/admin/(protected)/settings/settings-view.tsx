@@ -7,16 +7,19 @@ import GhlPanel from "./GhlPanel";
 import ResoSyncPanel from "./ResoSyncPanel";
 import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
+import DialerOutcomesPanel from "./DialerOutcomesPanel";
+import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pill, subTab, subTabRow } from "../_ui/look";
 
-export type SettingsTab = "password" | "team" | "connections" | "boards" | "arv" | "billing";
+export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "arv" | "billing";
 
 const TABS: { key: SettingsTab; label: string }[] = [
   { key: "password", label: "Password" },
   { key: "team", label: "Team" },
   { key: "connections", label: "API Connections" },
   { key: "boards", label: "Boards & Signups" },
+  { key: "dialer", label: "Dialer" },
   { key: "arv", label: "ARV Accuracy" },
   { key: "billing", label: "Billing" },
 ];
@@ -39,6 +42,7 @@ export function SettingsView(p: {
   error?: string;
   team: Member[];
   hubSettings: HubSettings | null;
+  dialerOutcomes?: Outcome[] | null;
   arvRun: ArvProps["run"];
   arvSamples: ArvProps["samples"];
   dialerConfigured: boolean;
@@ -157,6 +161,8 @@ export function SettingsView(p: {
         )}
 
         {tab === "boards" && p.hubSettings && <HubSettingsPanel s={p.hubSettings} ok={success} err={error} />}
+
+        {tab === "dialer" && p.dialerOutcomes && <DialerOutcomesPanel outcomes={p.dialerOutcomes} ok={success} err={error} />}
 
         {tab === "arv" && (
           <>

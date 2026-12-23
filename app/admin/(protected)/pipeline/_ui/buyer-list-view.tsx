@@ -7,8 +7,7 @@ import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
 import { addBuyerDeal, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./actions";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
-import { ViewToggle } from "./tabs";
-import { BoardTabs } from "./board-tabs";
+import { BoardPicker, type BoardView } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
 import { useBoard, useGhlContactUrl } from "./board-context";
 import { BuyerDialer, BuyerProfile } from "./buyer-dialer";
@@ -210,7 +209,7 @@ const panel = "animate-menu-in absolute left-0 top-full z-40 mt-2 rounded-xl bor
 /** Pill colors per funding type. */
 function fundingTone(f: string | null) {
   const v = (f ?? "").toLowerCase();
-  if (v === "cash") return "bg-emerald-50 text-emerald-700 ring-emerald-600/15";
+  if (v === "cash") return "bg-teal-50 text-teal-700 ring-teal-600/15";
   if (v.includes("hard")) return "bg-amber-50 text-amber-700 ring-amber-600/15";
   if (v.includes("private")) return "bg-violet-50 text-violet-700 ring-violet-600/15";
   return "bg-sky-50 text-sky-700 ring-sky-600/15";
@@ -424,7 +423,7 @@ export function BuyerListView({
 
   return (
     <div className="min-h-screen">
-      <PageHeader active={board.nav} tools={
+      <PageHeader active="list" tools={
             <BuyerHeaderTools
               status={
                 <span className="hidden text-muted sm:inline">{syncedAt ? `Synced ${ago(syncedAt, now)}` : "Syncing…"}</span>
@@ -447,7 +446,6 @@ export function BuyerListView({
               }
             />
       } />
-      <BoardTabs view="list" />
 
       {(!status.connected || status.error) && !buyers.length ? (
         <GhlNotice status={status} />
@@ -455,6 +453,7 @@ export function BuyerListView({
       /* Full width with the same padding as Pipeline and Inbox, so the toolbar doesn't move between views. */
       <main className="space-y-3 px-4 pb-5 pt-4 sm:px-6">
         <BuyerFilterBar
+          view="list"
           states={states}
           state={state}
           onState={(v) => {
@@ -472,7 +471,6 @@ export function BuyerListView({
           onQ={setQ}
           right={
             <>
-              <ViewToggle active="list" />
               {picked.length > 0 && (
                 <button onClick={() => setSelected(new Set())} className={chip(true)}>
                   {picked.length} selected
@@ -489,7 +487,7 @@ export function BuyerListView({
                       setDialing(picked.length ? picked : shown);
                     }}
                     disabled={!shown.length}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-40"
                   >
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z" />
@@ -892,7 +890,9 @@ export function BuyerFilterBar({
   q,
   onQ,
   right,
+  view,
 }: {
+  view: BoardView;
   states: Option[];
   state: string;
   onState: (v: string) => void;
@@ -910,6 +910,7 @@ export function BuyerFilterBar({
   const { buyerExtras } = useBoard();
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <BoardPicker view={view} />
       {/* Phones: State and County / City live inside Filters, which is just an icon beside search. */}
       <div className="max-sm:hidden">
         <Select icon={ICON.pin} placeholder="State" allLabel="All states" options={states} values={state ? [state] : []} onChange={(v) => onState(v[0] ?? "")} />

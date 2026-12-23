@@ -131,7 +131,7 @@ export default function ResoSyncPanel({ configured, lastLiveSync }: { configured
         Pulls Active, Under Contract, Pending, and Closed listings for all of ARMLS into Property &amp; Search — powers the Deal Search 70% rule ranking with real MLS data instead of an empty table. The manual Closed month-by-month backfill now covers the whole MLS and is very large.
       </p>
 
-      <p className={`mb-4 text-sm ${lastLiveSync ? "text-emerald-700" : "text-amber-700"}`}>
+      <p className={`mb-4 text-sm ${lastLiveSync ? "text-teal-700" : "text-amber-700"}`}>
         Live sync (every 10 min): {lastLiveSync ? `last ran ${ago(lastLiveSync)}` : "hasn't run yet"}. The button below is only for a manual full re-pull.
       </p>
 
@@ -149,7 +149,7 @@ export default function ResoSyncPanel({ configured, lastLiveSync }: { configured
         {status === "running" ? "Syncing..." : "Sync MLS data"}
       </button>
 
-      {message && <div className={`mt-3 text-sm ${status === "error" ? "text-red-700" : status === "done" ? "text-emerald-700" : "text-muted"}`}>{message}</div>}
+      {message && <div className={`mt-3 text-sm ${status === "error" ? "text-red-700" : status === "done" ? "text-teal-700" : "text-muted"}`}>{message}</div>}
 
       {result && result.errors.length > 0 && (
         <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-3 text-xs leading-relaxed text-amber-800">

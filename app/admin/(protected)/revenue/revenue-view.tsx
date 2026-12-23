@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { totals, type Period, type RevenueDeal } from "@/lib/hub/revenue-totals";
 import { PageHeader, RefreshButton } from "../hub-nav";
 import { BuyerHeaderTools } from "../pipeline/_ui/buyer-header-tools";
+import { CountUp } from "../dashboard/widgets";
 import { removeRevenueDeal, saveRevenueDeal } from "./actions";
 import { btnPrimary, btnSecondary, card, cardTitle, field, pageWide, seg, segItem, statLabel, statValue } from "../_ui/look";
 
@@ -35,7 +36,8 @@ export function RevenueView({ today, deals }: { now: number; today: string; deal
       <PageHeader active="revenue" tools={<BuyerHeaderTools allBoards actions={<RefreshButton title="Refresh" />} />} />
 
       <main className={`${pageWide} space-y-6`}>
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {/* Keyed on the filters: the tiles roll up again whenever Month / Quarter / Year or the year changes. */}
+        <section key={`${period}:${year}`} className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="This month" value={sum(deals.filter((d) => d.date.startsWith(thisMonth)))} />
           <Stat label="This quarter" value={sum(deals.filter((d) => q(d) === thisQ))} />
           <Stat label={`Year ${thisYear}`} value={sum(deals.filter((d) => d.date.startsWith(thisYear)))} />
@@ -75,7 +77,9 @@ export function RevenueView({ today, deals }: { now: number; today: string; deal
                     <span className="text-xs text-muted">
                       {r.count} {r.count === 1 ? "deal" : "deals"}
                     </span>
-                    <span className="ml-auto font-semibold tabular-nums">{usd.format(r.total)}</span>
+                    <span className="ml-auto font-semibold tabular-nums">
+                      <CountUp value={r.total} format="usd" ms={900} />
+                    </span>
                   </div>
                   <div className="mt-2 h-1.5 rounded-full bg-ink/[0.05]">
                     <div className="h-full rounded-full bg-navy/70" style={{ width: `${(r.total / max) * 100}%` }} />
@@ -123,7 +127,9 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className={`${card} px-4 py-4`}>
       <div className={statLabel}>{label}</div>
-      <div className={`${statValue} max-sm:text-xl`}>{usd.format(value)}</div>
+      <div className={`${statValue} max-sm:text-xl`}>
+        <CountUp value={value} format="usd" />
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { sql } from "@/lib/hub/db";
 import { clock } from "@/lib/hub/format";
 import { listTasks, setStatus, TASK_SCOPES, type Task } from "@/lib/hub/tasks";
 import { ghl, ghlConfig, ghlContactUrl, locationUsers } from "@/lib/hub/ghl";
-import { BOARDS, boardOf, type BoardKey } from "@/lib/hub/boards";
+import { BOARDS, boardHref, boardOf, type BoardKey } from "@/lib/hub/boards";
 
 /** A thread on the board that wants a reply. */
 export type BuyerAlert = { id: string; name: string; detail: string; at: number; href: string };
@@ -76,7 +76,7 @@ async function boardAlerts(key: BoardKey, tagged: boolean): Promise<BuyerAlert[]
     name: (r.name as string) || b.Noun,
     detail: tagged ? `${b.label} · Waiting on a reply` : "Waiting on a reply",
     at: Number(r.last_in),
-    href: `${b.route}?tab=inbox&c=${encodeURIComponent(r.id as string)}`,
+    href: boardHref("inbox", b.key, r.id as string),
   }));
 }
 

@@ -97,7 +97,7 @@ export function BuyerHeaderTools({ status, actions, allBoards = false }: {
       <div className="flex items-center gap-0.5">
         {PANELS.map((p) => (
           <button key={p.key} onClick={() => data && setPanel(p.key)} title={p.label} aria-label={p.label} className={headerIconBtn}>
-            <Icon name={p.key} className="h-[18px] w-[18px]" />
+            <Icon name={p.key} className="h-4 w-4" />
             {badges[p.key] > 0 && (
               <span className={`absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-semibold leading-none ring-2 ring-white ${tone(p.key)}`}>
                 {badges[p.key]}
@@ -203,7 +203,7 @@ function TaskRow({ t, today, onChanged }: { t: Task; today: string; onChanged: (
           </div>
         )}
       </div>
-      <span className={`shrink-0 text-xs ${done ? "font-medium text-emerald-600" : late ? "font-semibold text-red-600" : "font-medium text-amber-600"}`}>{done ? "Done" : dueLabel}</span>
+      <span className={`shrink-0 text-xs ${done ? "font-medium text-teal-600" : late ? "font-semibold text-red-600" : "font-medium text-amber-600"}`}>{done ? "Done" : dueLabel}</span>
     </li>
   );
 }
@@ -290,7 +290,7 @@ function Calendar({ data, onChanged }: { data: BuyerHeaderData; onChanged: () =>
                 {Number(k.slice(8))}
                 <span className="mt-0.5 flex h-1.5 gap-0.5">
                   {e?.appts.length ? <span className={`h-1.5 w-1.5 rounded-full ${sel ? "bg-white" : "bg-navy"}`} /> : null}
-                  {e?.tasks.length ? <span className="h-1.5 w-1.5 rounded-full bg-gold" /> : null}
+                  {e?.tasks.length ? <span className="h-1.5 w-1.5 rounded-full bg-brand" /> : null}
                 </span>
                 <span className="sr-only">{n} items</span>
               </button>
@@ -299,7 +299,7 @@ function Calendar({ data, onChanged }: { data: BuyerHeaderData; onChanged: () =>
         </div>
         <div className="flex gap-3 border-t border-line px-4 py-2 text-[11px] text-muted">
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-navy" />Appointment</span>
-          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-gold" />Task due</span>
+          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-brand" />Task due</span>
         </div>
       </Card>
       <Card>

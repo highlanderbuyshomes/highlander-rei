@@ -15,8 +15,6 @@ import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { Bubbles, Composer, useOutbox } from "./chat";
 import type { BuyerRow } from "@/lib/hub/dispo-inbox";
 import type { Stage } from "@/lib/hub/ghl-pipeline";
-import { ViewToggle } from "./tabs";
-import { BoardTabs } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { tagName } from "./tag-search";
@@ -314,7 +312,7 @@ export function BuyersView({
 
   return (
     <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
-      <PageHeader active={board.nav} className={openId ? "max-md:hidden" : undefined} tools={
+      <PageHeader active="inbox" className={openId ? "max-md:hidden" : undefined} tools={
             <BuyerHeaderTools
               status={
                 <span
@@ -342,9 +340,6 @@ export function BuyersView({
               }
             />
       } />
-      <div className={open ? "max-md:hidden" : ""}>
-        <BoardTabs view="inbox" />
-      </div>
       {ghlError && <div className="shrink-0 bg-amber-50 px-4 py-1.5 text-xs text-amber-800 sm:px-6">GHL inbox sync: {ghlError}</div>}
 
       {(!status.connected || status.error) && !rows.length ? (
@@ -354,6 +349,7 @@ export function BuyersView({
       {/* Same toolbar as List View and Pipeline. */}
       <div className={`shrink-0 px-4 pb-1 pt-4 sm:px-6 md:pb-0 ${open ? "max-md:hidden" : ""}`}>
         <BuyerFilterBar
+          view="inbox"
           states={states}
           state={state}
           onState={(v) => {
@@ -371,7 +367,6 @@ export function BuyersView({
           onQ={setQ}
           right={
             <>
-              <ViewToggle active="inbox" />
               <ActionsMenu
                 picked={open ? [{ id: open.id, phone: open.phone, email: open.email }] : []}
                 crmUrl={(id) => rows.find((r) => r.id === id)?.url ?? null}
@@ -388,7 +383,7 @@ export function BuyersView({
         >
           <div className="flex items-center gap-1 px-4 pt-3">
             <h1 className="flex-1 text-[28px] font-bold leading-tight tracking-tight md:text-lg md:font-semibold">Inbox</h1>
-            <Chip on={positiveOnly} onClick={togglePositive} dot="bg-emerald-500">
+            <Chip on={positiveOnly} onClick={togglePositive} dot="bg-teal-500">
               Positive
             </Chip>
             <button
@@ -751,7 +746,7 @@ export function Details({
   );
 
   const card = "rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]";
-  const tabBtn = "-mb-px border-b-2 border-transparent px-1 pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-gold aria-selected:text-navy";
+  const tabBtn = "-mb-px border-b-2 border-transparent px-1 pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-navy aria-selected:text-navy";
 
   return (
     <aside className="flex min-h-0 w-full flex-col overflow-hidden border-line bg-canvas max-lg:fixed max-lg:right-0 max-lg:top-0 max-lg:h-[var(--app-h,100dvh)] max-lg:z-[90] max-lg:w-[min(360px,100vw)] max-lg:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
@@ -851,7 +846,7 @@ export function Details({
               {placing ? (
                 <span className="text-[11px] text-muted">Saving…</span>
               ) : stage ? (
-                <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-medium text-navy">{stages.find((x) => x.id === stage)?.name}</span>
+                <span className="rounded-full bg-navy/[0.08] px-2 py-0.5 text-[11px] font-medium text-navy">{stages.find((x) => x.id === stage)?.name}</span>
               ) : (
                 <span className="text-[11px] text-muted">{canPlace ? "Not on the board" : "Needs a phone number"}</span>
               )}

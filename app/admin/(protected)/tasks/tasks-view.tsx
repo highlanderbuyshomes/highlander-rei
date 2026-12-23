@@ -226,7 +226,7 @@ function Row(p: {
       </td>
       <td className="whitespace-nowrap px-2 py-3 max-sm:order-6 max-sm:ml-auto max-sm:self-center">
         {done ? (
-          <span className="font-medium text-emerald-600">{t.completedAt ? shortDate(new Date(t.completedAt)) : "Done"}</span>
+          <span className="font-medium text-teal-600">{t.completedAt ? shortDate(new Date(t.completedAt)) : "Done"}</span>
         ) : (
           <span className={late ? "font-semibold text-red-600" : "font-medium text-amber-600"}>
             {t.due === today ? "Today" : shortDate(new Date(`${t.due}T12:00:00-07:00`))}

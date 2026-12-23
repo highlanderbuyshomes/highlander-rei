@@ -110,7 +110,7 @@ function Doc({ a, now }: { a: ESignRow; now: number }) {
   const state = esignStatus(a);
   const look = docLook(a.status);
   const done = a.signers.filter((s) => s.signedAt).length;
-  const tile = state === "signed" ? "bg-emerald-50 text-emerald-600" : state === "cancelled" ? "bg-canvas text-muted" : "bg-navy/[0.06] text-navy";
+  const tile = state === "signed" ? "bg-teal-50 text-teal-600" : state === "cancelled" ? "bg-canvas text-muted" : "bg-navy/[0.06] text-navy";
   const pdf = state === "signed" ? (a.completedPdfUrl ?? a.pdfUrl) : a.pdfUrl;
   const href = `/admin/agreements/${a.id}`;
 
@@ -134,7 +134,7 @@ function Doc({ a, now }: { a: ESignRow; now: number }) {
               <span className="flex shrink-0 items-center gap-1.5 max-sm:hidden">
                 <span className="flex gap-0.5" aria-hidden>
                   {a.signers.map((s) => (
-                    <span key={s.id} className={`h-1.5 w-3 rounded-full ${s.signedAt ? "bg-emerald-500" : "bg-line"}`} />
+                    <span key={s.id} className={`h-1.5 w-3 rounded-full ${s.signedAt ? "bg-teal-500" : "bg-line"}`} />
                   ))}
                 </span>
                 <span>

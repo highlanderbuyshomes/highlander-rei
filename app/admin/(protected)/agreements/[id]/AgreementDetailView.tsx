@@ -89,7 +89,7 @@ export function AgreementDetailView({
   const look = docLook(a.status);
   const currentFlowIdx = a.status === "signed" ? 2 : STATUS_FLOW.findIndex((s) => s.key === a.status);
   const canComplete = a.signers.length > 0 ? a.signers.every((signer) => !!signer.signedAt) : !!a.signedAt;
-  const tile = state === "signed" ? "bg-emerald-50 text-emerald-600" : state === "cancelled" ? "bg-canvas text-muted" : "bg-navy/[0.06] text-navy";
+  const tile = state === "signed" ? "bg-teal-50 text-teal-600" : state === "cancelled" ? "bg-canvas text-muted" : "bg-navy/[0.06] text-navy";
   const purchase = a.type === "cash_offer" || a.type === "flex_equity" || a.type === "aif_novation";
 
   return (
@@ -190,15 +190,15 @@ export function AgreementDetailView({
                       >
                         <span
                           className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition ${
-                            current ? "border-navy bg-navy/[0.08]" : done ? "border-emerald-300 bg-emerald-50" : "border-line bg-canvas"
+                            current ? "border-navy bg-navy/[0.08]" : done ? "border-teal-300 bg-teal-50" : "border-line bg-canvas"
                           }`}
                         >
-                          {current ? <span className="h-2 w-2 rounded-full bg-navy" /> : done ? <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.5} /> : null}
+                          {current ? <span className="h-2 w-2 rounded-full bg-navy" /> : done ? <Check className="h-3.5 w-3.5 text-teal-600" strokeWidth={2.5} /> : null}
                         </span>
-                        <span className={`text-xs ${current ? "font-semibold text-navy" : done ? "text-emerald-700" : "text-muted"}`}>{s.label}</span>
+                        <span className={`text-xs ${current ? "font-semibold text-navy" : done ? "text-teal-700" : "text-muted"}`}>{s.label}</span>
                       </button>
                     </form>
-                    {i < STATUS_FLOW.length - 1 && <span className={`mx-1 mt-3.5 h-0.5 flex-1 rounded-full ${i < currentFlowIdx ? "bg-emerald-300" : "bg-line"}`} />}
+                    {i < STATUS_FLOW.length - 1 && <span className={`mx-1 mt-3.5 h-0.5 flex-1 rounded-full ${i < currentFlowIdx ? "bg-teal-300" : "bg-line"}`} />}
                   </li>
                 );
               })}
@@ -237,11 +237,11 @@ export function AgreementDetailView({
             <div className="mb-3 text-xs font-medium text-muted">Legacy signing link</div>
             {a.signedAt ? (
               <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-50 text-teal-600">
                   <CircleCheck className="h-4 w-4" strokeWidth={2} />
                 </span>
                 <div>
-                  <div className="text-sm font-semibold text-emerald-700">Signed by {a.signerName ?? "signer"}</div>
+                  <div className="text-sm font-semibold text-teal-700">Signed by {a.signerName ?? "signer"}</div>
                   <div className="text-xs text-muted">
                     {new Date(a.signedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </div>

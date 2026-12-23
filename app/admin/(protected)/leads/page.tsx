@@ -10,7 +10,7 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 const TYPE_COLORS: Record<string, { bg: string; color: string; border: string }> = {
-  cash_offer: { bg: "rgba(26,86,219,0.08)",  color: "#2478c5", border: "rgba(26,86,219,0.25)" },
+  cash_offer: { bg: "rgba(4, 124, 67,0.08)",  color: "#047c43", border: "rgba(4, 124, 67,0.25)" },
   investor:   { bg: "rgba(184,150,46,0.1)",  color: "#8a6a10", border: "rgba(184,150,46,0.3)" },
   buyer:      { bg: "#eaf6f0",               color: "#3a7a50", border: "#b8dfc8" },
   agent:      { bg: "rgba(107,70,193,0.08)", color: "#6b46c1", border: "rgba(107,70,193,0.25)" },
@@ -68,7 +68,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <option value="highlander-buys-homes">highlanderbuyshomes.com</option>
         </select>
         <input name="q" defaultValue={q ?? ""} placeholder="Search name, email…" style={{ ...inp, width: "240px" }} />
-        <button type="submit" style={{ ...inp, cursor: "pointer", background: "#2478c5", color: "#ffffff", border: "1px solid #1a1a1a" }}>Search</button>
+        <button type="submit" style={{ ...inp, cursor: "pointer", background: "#047c43", color: "#ffffff", border: "1px solid #1a1a1a" }}>Search</button>
         {(q || source) && (
           <a href="/admin/leads" style={{ ...inp, color: "#6b6b66", textDecoration: "none", display: "flex", alignItems: "center" }}>✕ Clear</a>
         )}
@@ -94,7 +94,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 {lead.message && <div style={{ fontSize: "11px", color: "#6b6b66", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "240px" }}>{lead.message}</div>}
               </div>
               <div>
-                <a href={`mailto:${lead.email}`} style={{ fontSize: "12.5px", color: "#2478c5", textDecoration: "none" }}>{lead.email}</a>
+                <a href={`mailto:${lead.email}`} style={{ fontSize: "12.5px", color: "#047c43", textDecoration: "none" }}>{lead.email}</a>
               </div>
               <div style={{ fontSize: "12.5px", color: "#4a4a4a" }}>{lead.phone ?? "—"}</div>
               <div><TypeBadge type={lead.type} /></div>

@@ -11,10 +11,13 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { subTab } from "./_ui/look";
-import { BOARDS } from "@/lib/hub/boards";
+import { HubLogo, HubMark } from "./_ui/brand";
+
+export { HubMark };
+import { BOARD_VIEWS, BOARDS, boardHref } from "@/lib/hub/boards";
 import { Icon, NAV_ITEMS, navItemsFor, type NavItem, type NavKey } from "./nav-items";
 
-/** Dashboard, Pipeline, E-Sign, Search, Dialer, Tasks, Marketing, Revenue, Settings. */
+/** Dashboard, Inbox, List, Pipeline, E-Sign, Search, Dialer, Tasks, Marketing, Revenue, Settings. */
 export const PAGES = NAV_ITEMS;
 export type AdminPage = NavKey;
 
@@ -49,15 +52,6 @@ const badge = (on: boolean) =>
     on ? "bg-navy/10 text-navy" : "bg-canvas text-muted group-hover:text-ink"
   }`;
 
-/** Highlander's round mark. */
-export function HubMark({ className = "h-9 w-9 text-sm" }: { className?: string }) {
-  return (
-    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full bg-navy font-semibold tracking-tight text-white ${className}`}>
-      H<span className="text-gold">.</span>
-    </span>
-  );
-}
-
 /** The nav page for a URL (longest match wins). */
 export const pageFor = (path: string): NavItem | undefined =>
   [...PAGES].sort((a, b) => b.href.length - a.href.length).find((p) => path === p.href || path.startsWith(p.href + "/"));
@@ -89,6 +83,9 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
 
       {open && (
         <nav className={`${panel} left-0 w-64`} aria-label="Admin navigation">
+          <div className="mb-1 border-b border-line px-2 pb-2.5 pt-1.5">
+            <HubLogo className="h-7 w-auto" />
+          </div>
           {navItemsFor(role).map((p) => {
             const on = p.key === active;
             return (
@@ -97,7 +94,7 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
                   <Icon size={17}>{p.icon}</Icon>
                 </span>
                 <span className="font-medium">{p.label}</span>
-                {on && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" />}
+                {on && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-light" />}
               </Link>
             );
           })}
@@ -109,7 +106,7 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
 
 /** A header icon button (bell, tasks, calendar, refresh …). */
 export const headerIconBtn =
-  "relative grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-60";
+  "relative grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-60";
 
 /**
  * The one admin page header: white, 56px, hairline under it. Title on the left (with the menu button on
@@ -163,7 +160,7 @@ export function RefreshButton({ title = "Refresh" }: { title?: string }) {
   const [pending, start] = useTransition();
   return (
     <button type="button" onClick={() => start(() => router.refresh())} disabled={pending} title={title} aria-label="Refresh" className={headerIconBtn}>
-      <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${pending ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg viewBox="0 0 24 24" className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M21 12a9 9 0 1 1-2.64-6.36" />
         <path d="M21 3v6h-6" />
       </svg>
@@ -175,13 +172,19 @@ type Sub = { key: string; label: string; href: string };
 
 /** Pop-out sections in the desktop rail, and which one the current URL is on. */
 const SUBMENUS: Partial<Record<AdminPage, { items: readonly Sub[]; current: (path: string, q: URLSearchParams) => string }>> = {
-  pipeline: {
-    items: BOARDS.map((b) => ({ key: b.key, label: b.label, href: b.route })),
-    current: (path) => BOARDS.find((b) => path.startsWith(b.route))?.key ?? "sellers",
-  },
+  // Inbox, List and Pipeline: each pops out the four boards, opening that board on the same page.
+  ...Object.fromEntries(
+    BOARD_VIEWS.map((view) => [
+      view,
+      {
+        items: BOARDS.map((b) => ({ key: b.key, label: b.label, href: boardHref(view, b.key) })),
+        current: (path: string) => BOARDS.find((b) => path.startsWith(boardHref(view, b.key)))?.key ?? "sellers",
+      },
+    ]),
+  ),
   marketing: {
     items: [
-      { key: "email", label: "Cold emails", href: "/admin/marketing" },
+      { key: "email", label: "Email Marketing", href: "/admin/marketing" },
       { key: "signups", label: "Website signups", href: "/admin/marketing?tab=signups" },
     ],
     current: (_, q) => (q.get("tab") === "signups" ? "signups" : "email"),
@@ -225,13 +228,16 @@ function NavDone({ onDone }: { onDone: () => void }) {
   return null;
 }
 
-/** Desktop rail + page-change bar around every admin page. Callers only see Dialer. */
-export function AdminShell({ children, role }: { children: React.ReactNode; role?: string }) {
+/**
+ * Desktop rail + page-change bar around every admin page. Callers only see Dialer.
+ * `current` lights a rail item when the URL can't say which (the dev-only /playground).
+ */
+export function AdminShell({ children, role, current }: { children: React.ReactNode; role?: string; current?: AdminPage }) {
   const path = usePathname();
   // The item tapped lights up and a thin bar runs at the top until the next page arrives.
   const [pending, setPending] = useState<AdminPage | null>(null);
   const done = useCallback(() => setPending(null), []);
-  const active = pending ?? pageFor(path)?.key;
+  const active = pending ?? current ?? pageFor(path)?.key;
   const go = (key: AdminPage) => (e: React.MouseEvent, href: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     if (href === window.location.pathname + window.location.search) return;
@@ -247,9 +253,9 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
     <>
       <aside className="fixed inset-y-0 left-0 z-[70] hidden w-[var(--rail-w)] flex-col items-center border-r border-line bg-white pb-4 text-ink lg:flex">
         <Link href={role === "caller" ? "/admin/dialer" : "/admin/dashboard"} aria-label="Highlander REI home" className="flex h-14 shrink-0 items-center">
-          <HubMark className="h-8 w-8 text-[13px]" />
+          <HubMark className="h-9 w-9" />
         </Link>
-        <span className="mb-2 h-px w-full bg-line" />
+        <span className="mb-5 h-px w-full bg-line" />
         <nav className="flex w-full flex-1 flex-col items-center gap-0.5 px-1.5" aria-label="Admin navigation">
           {items
             .filter((p) => p.key !== "settings")

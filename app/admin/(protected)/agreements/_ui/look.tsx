@@ -39,7 +39,7 @@ type Look = { label: string; Ico: LucideIcon; tone: string; avatar: string };
 
 /** Chips for one signer: signed, cancelled (agreement voided), link emailed, or not sent yet. */
 export const SIGNER_STATUS: Record<"signed" | "cancelled" | "sent" | "draft", Look> = {
-  signed: { label: "Signed", Ico: CircleCheck, tone: "bg-emerald-50 text-emerald-700", avatar: "bg-emerald-50 text-emerald-700" },
+  signed: { label: "Signed", Ico: CircleCheck, tone: "bg-teal-50 text-teal-700", avatar: "bg-teal-50 text-teal-700" },
   cancelled: { label: "Cancelled", Ico: Ban, tone: "bg-canvas text-muted", avatar: "bg-canvas text-muted" },
   sent: { label: "Sent", Ico: Send, tone: "bg-sky-50 text-sky-700", avatar: "bg-navy/[0.06] text-navy" },
   draft: { label: "Not sent", Ico: Pencil, tone: "bg-canvas text-muted", avatar: "bg-canvas text-muted" },
@@ -51,7 +51,7 @@ export const signerStatusOf = (s: { signedAt: Date | null; emailedAt: Date | nul
 /** Chips for a whole agreement: Waiting (draft or sent), Signed, Cancelled. */
 const DOC_STATUS: Record<ESignStatus, Look> = {
   waiting: { label: "Waiting", Ico: Clock, tone: "bg-amber-50 text-amber-700", avatar: "bg-navy/[0.06] text-navy" },
-  signed: { label: "Signed", Ico: CircleCheck, tone: "bg-emerald-50 text-emerald-700", avatar: "bg-emerald-50 text-emerald-600" },
+  signed: { label: "Signed", Ico: CircleCheck, tone: "bg-teal-50 text-teal-700", avatar: "bg-teal-50 text-teal-600" },
   cancelled: { label: "Cancelled", Ico: Ban, tone: "bg-canvas text-muted", avatar: "bg-canvas text-muted" },
 };
 

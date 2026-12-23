@@ -233,7 +233,7 @@ export default function SignerSection({
                           </button>
                         )}
                         {!s.contactId && (
-                          <button type="button" onClick={() => handleCreateContact(s)} className="font-medium text-gold hover:brightness-90">
+                          <button type="button" onClick={() => handleCreateContact(s)} className="font-medium text-navy hover:brightness-90">
                             Create contact
                           </button>
                         )}
@@ -258,7 +258,7 @@ export default function SignerSection({
                     onClick={() => copy(signingUrl, s.id)}
                     title="Copy signing link"
                     aria-label="Copy signing link"
-                    className={`${iconBtn} ${copied === s.id ? "!bg-emerald-50 !text-emerald-600" : ""}`}
+                    className={`${iconBtn} ${copied === s.id ? "!bg-teal-50 !text-teal-600" : ""}`}
                   >
                     <CopyIco className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -309,7 +309,7 @@ export default function SignerSection({
 
           <form ref={formRef} onSubmit={handleAdd} className="space-y-2.5">
             {selected && (
-              <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+              <div className="flex items-center gap-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-700">
                 <CircleCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                 <span className="truncate">Contact: {selected.name} — {selected.email}</span>
               </div>
@@ -333,7 +333,7 @@ export default function SignerSection({
       {(allSigned || sendMessage || sendBlockedReasons.length > 0) && (
         <div className="space-y-2 border-t border-line/60 px-4 py-3 sm:px-5">
           {allSigned && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-700">
+            <div className="flex items-center gap-2.5 rounded-xl bg-teal-50 px-3.5 py-3 text-sm text-teal-700">
               <CircleCheck className="h-4 w-4 shrink-0" strokeWidth={2} />
               All signers have completed. Agreement is fully executed.
             </div>
@@ -342,7 +342,7 @@ export default function SignerSection({
           {sendMessage && (
             <div
               role={sendMessage.type === "error" ? "alert" : "status"}
-              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-3 text-sm ${sendMessage.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}
+              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-3 text-sm ${sendMessage.type === "success" ? "bg-teal-50 text-teal-700" : "bg-red-50 text-red-700"}`}
             >
               {sendMessage.type === "success" ? <MailCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} /> : <CircleAlert className="h-4 w-4 shrink-0" strokeWidth={1.75} />}
               {sendMessage.text}

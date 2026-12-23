@@ -154,10 +154,10 @@ export function Bubbles({
                 </div>
               )}
               {i === firstNew && (
-                <div className="my-2 flex items-center gap-3 text-[11px] font-semibold text-gold">
-                  <span className="h-px flex-1 bg-gold/40" />
+                <div className="my-2 flex items-center gap-3 text-[11px] font-semibold text-navy">
+                  <span className="h-px flex-1 bg-brand-light" />
                   New
-                  <span className="h-px flex-1 bg-gold/40" />
+                  <span className="h-px flex-1 bg-brand-light" />
                 </div>
               )}
               {m.media.map((src) => (

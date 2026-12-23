@@ -4,7 +4,7 @@
 .hl-admin {
   /* Width of the desktop rail (hub-nav). The shell, progress bar and full-screen Pipeline views offset by it. */
   --rail-w: 76px;
-  --hl-ink: #1a1a1a;
+  --hl-ink: #0f1d16;
   --hl-ink-2: #2b2b2b;
   --hl-night: #111111;
   --hl-canvas: #f8f7f4;
@@ -13,21 +13,21 @@
   --hl-line-2: #d9d6cf;
   --hl-muted: #6b6b66;
   --hl-faint: #8a8a8a;
-  --hl-accent: #4bb9d4;
-  --hl-accent-ink: #237f96;
-  --hl-accent-soft: #e6f5f9;
+  --hl-accent: #4ed688;
+  --hl-accent-ink: #047c43;
+  --hl-accent-soft: #e8f6ee;
 
   --font-body: var(--font-hl-sans), "DM Sans", system-ui, sans-serif;
   --font-display: var(--font-body);
   --font-serif: var(--font-hl-serif), "Cormorant Garamond", Georgia, serif;
   --font-ui: var(--font-hl-sans);
-  /* Old blue tokens used by Highlander's own admin pages resolve to the hub navy. */
-  --blue: #2478c5;
-  --blue-hover: #1b5e9c;
-  --blue-light: rgba(36, 120, 197, 0.08);
-  --blue-border: rgba(36, 120, 197, 0.3);
-  --blue-deep: #1b5e9c;
-  --blue-mid: #2478c5;
+  /* Old blue tokens used by Highlander's own admin pages resolve to the hub accent (logo green). */
+  --blue: #047c43;
+  --blue-hover: #065f35;
+  --blue-light: rgba(4, 124, 67, 0.08);
+  --blue-border: rgba(4, 124, 67, 0.3);
+  --blue-deep: #065f35;
+  --blue-mid: #047c43;
 
   min-height: 100vh;
   background: var(--hl-canvas);
@@ -36,7 +36,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.hl-admin ::selection { background: rgba(36, 120, 197, 0.18); }
+.hl-admin ::selection { background: rgba(4, 124, 67, 0.18); }
 
 .admin-content-wrap {
   min-height: calc(100vh - 57px);
@@ -66,8 +66,8 @@
 /* ── Controls: smooth, round, consistent ────────────────── */
 .hl-admin a, .hl-admin button { transition: background-color 140ms, border-color 140ms, color 140ms, box-shadow 140ms, opacity 140ms, transform 140ms; }
 .hl-admin button:not(:disabled):active { transform: translateY(0.5px); }
-.hl-admin :focus-visible { outline: 2px solid rgba(36, 120, 197, 0.45); outline-offset: 2px; }
-.hl-admin input:focus, .hl-admin select:focus, .hl-admin textarea:focus { border-color: rgba(36, 120, 197, 0.4) !important; box-shadow: 0 0 0 2px rgba(36, 120, 197, 0.15) !important; outline: none; }
+.hl-admin :focus-visible { outline: 2px solid rgba(4, 124, 67, 0.45); outline-offset: 2px; }
+.hl-admin input:focus, .hl-admin select:focus, .hl-admin textarea:focus { border-color: rgba(4, 124, 67, 0.4) !important; box-shadow: 0 0 0 2px rgba(4, 124, 67, 0.15) !important; outline: none; }
 
 .hl-admin input[type="checkbox"] {
   appearance: none;
@@ -84,10 +84,10 @@
   background: #fff;
   cursor: pointer;
 }
-.hl-admin input[type="checkbox"]:hover { border-color: #2478c5; }
+.hl-admin input[type="checkbox"]:hover { border-color: #047c43; }
 .hl-admin input[type="checkbox"]:checked {
-  border-color: #2478c5;
-  background: #2478c5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 70% no-repeat;
+  border-color: #047c43;
+  background: #047c43 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 70% no-repeat;
 }
 .hl-admin input[type="checkbox"]:disabled { cursor: default; opacity: 0.5; }
 

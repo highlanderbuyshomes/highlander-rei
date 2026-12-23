@@ -78,7 +78,7 @@ export default function DialerIntegrationPanel({
       </div>
 
       <div aria-live="polite" className="mt-3 min-h-5 text-sm">
-        {result ? <span className="text-emerald-700">Sent {result.sent}; skipped {result.skipped}.</span> : null}
+        {result ? <span className="text-teal-700">Sent {result.sent}; skipped {result.skipped}.</span> : null}
         {error ? <span className="text-red-700">{error}</span> : null}
       </div>
     </section>
