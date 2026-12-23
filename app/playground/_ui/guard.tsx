@@ -12,7 +12,8 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import Link from "next/link";
+import { useEffect, useSyncExternalStore } from "react";
 import { toPlayground } from "../_screens";
 
 /** Screens whose views wait on an action and fall back when it fails (the dialer's call history): reject there instead of hanging. */
@@ -84,5 +85,19 @@ export function PlaygroundGuard() {
       document.removeEventListener("submit", onSubmit, true);
     };
   }, [router]);
-  return null;
+  // A small corner menu instead of a second left panel: hidden inside the phone frame and on the phone page.
+  const show = useSyncExternalStore(
+    () => () => {},
+    () => window.self === window.top && !window.location.pathname.startsWith("/playground/phone"),
+    () => false,
+  );
+  if (!show) return null;
+  const phone = () => router.push(`/playground/phone?src=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  return (
+    <div className="fixed bottom-4 right-4 z-[200] flex items-center gap-1 rounded-full border border-line bg-white/95 p-1 text-xs font-medium text-ink shadow-lg backdrop-blur">
+      <span className="px-2 text-muted">Playground</span>
+      <button type="button" onClick={phone} className="rounded-full px-3 py-1.5 hover:bg-canvas">Phone view</button>
+      <Link href="/playground/screens" className="rounded-full px-3 py-1.5 hover:bg-canvas">All screens</Link>
+    </div>
+  );
 }

@@ -1,9 +1,7 @@
-import { notFound } from "next/navigation";
-import { SCREENS } from "./_screens";
-import { PlaygroundIndex } from "./_ui/index-view";
+import { notFound, redirect } from "next/navigation";
 
-/** Dev-only index of every admin screen on sample data. 404 in any other environment. */
+/** Dev-only: open straight into the admin as it looks for real. The screen list lives at /playground/screens. */
 export default function PlaygroundPage() {
   if (process.env.NODE_ENV !== "development") notFound();
-  return <PlaygroundIndex screens={SCREENS} />;
+  redirect("/playground/dashboard");
 }
