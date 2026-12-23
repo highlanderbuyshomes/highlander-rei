@@ -5,6 +5,7 @@
 // panel (timer, texts), then a Call Result step before the next buyer. Calls go out through LeadConnector
 // (useCallLink: the contact opens in GHL, which rings from the GHL number with the browser's mic). THC's deal pitching (text/email a live deal) is left out: Highlander has no deal list here.
 
+import { usePathname } from "next/navigation";
 import { useBoard, useCallLink, type CallLink } from "./board-context";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
@@ -16,6 +17,7 @@ import {
   callLabel,
   DEFAULT_OPTIONS,
   eligible,
+  isBookedAppointment,
   OUTCOMES,
   PHONE_STATUSES,
   buyBoxOf,
@@ -80,7 +82,7 @@ function useNow(on: boolean) {
   return now;
 }
 
-type Ctx = { stages: Record<string, { id: string; name: string }>; outcomes?: OutcomeOption[] };
+type Ctx = { stages: Record<string, { id: string; name: string }>; outcomes?: OutcomeOption[]; calendar?: boolean };
 type Phase = "brief" | "call" | "result" | "done";
 
 
@@ -351,8 +353,8 @@ function Session({
           key={`r-${b.id}-${callStart}`}
           b={b}
           contactId={contactId}
-          stages={ctx?.stages ?? {}}
           outcomes={ctx?.outcomes}
+          calendar={!!ctx?.calendar}
           isLast={at + 1 >= queue.length}
           redial={call}
           onRedial={startCall}
@@ -1089,8 +1091,8 @@ export function BuyBoxEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; con
 function CallResult({
   b,
   contactId,
-  stages,
   outcomes,
+  calendar,
   isLast,
   redial,
   onRedial,
@@ -1099,9 +1101,10 @@ function CallResult({
 }: {
   b: DirectoryBuyer;
   contactId: string | null;
-  stages: Record<string, { id: string; name: string }>;
   /** The board's own result buttons (Agent Outreach: its pipeline stages); Buyers' OUTCOMES when left out. */
   outcomes?: OutcomeOption[];
+  /** The appointments Google Calendar is connected. */
+  calendar: boolean;
   isLast: boolean;
   /** Where Redial dials (LeadConnector, see useCallLink). */
   redial: CallLink;
@@ -1118,13 +1121,17 @@ function CallResult({
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const ready = !!(result || status);
+  // Booked appointment: when it is (datetime-local, this browser's time zone) → the appointments calendar.
+  const [when, setWhen] = useState("");
+  const pathname = usePathname();
+  const booking = isBookedAppointment((outcomes ?? OUTCOMES).find((o) => o.id === result)?.label);
+  const ready = !!(result || status) && (!booking || !!when);
 
   const save = (then: "next" | "exit") =>
     start(async () => {
       if (!ready) return onSaved(null, undefined, undefined, then);
       setError(null);
-      const res = await logCall(b.id, contactId, { outcome: result, status }, note, board.key);
+      const res = await logCall(b.id, contactId, { outcome: result, status }, note, board.key, booking && when ? new Date(when).getTime() : null);
       if (!res.log) return setError(res.error ?? "Couldn't save");
       if (res.contactId) onContact(res.contactId);
       onSaved(res.log, res.movedTo, res.error, then);
@@ -1168,17 +1175,37 @@ function CallResult({
                   key={o.id}
                   onClick={() => setResult(result === o.id ? null : o.id)}
                   aria-pressed={result === o.id}
-                  title={stages[o.id] ? `Moves the card to “${stages[o.id].name}”` : undefined}
                   className={`${chip} border-line hover:border-navy/30 hover:bg-canvas aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white`}
                 >
                   <span className={`h-2 w-2 rounded-full ${o.dot}`} />
                   {o.label}
-                  {stages[o.id] && !outcomes && <span className="text-xs font-normal text-muted">→ stage</span>}
                 </button>
               ))}
             </div>
           </div>
         </section>
+
+        {booking && (
+          <section className="mt-4 border-t border-line pt-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <h3 className="w-28 shrink-0 text-sm font-semibold text-navy">
+                Appointment<span className="text-gold">*</span>
+              </h3>
+              <input
+                type="datetime-local"
+                value={when}
+                onChange={(e) => setWhen(e.target.value)}
+                aria-label="Appointment date and time"
+                className="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-navy focus:outline-none"
+              />
+              {!calendar && (
+                <a href={`/api/auth/google/calendar?back=${encodeURIComponent(pathname)}`} className="text-sm font-medium text-navy underline underline-offset-2">
+                  Connect calendar
+                </a>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className="mt-4 border-t border-line pt-4">
           <div className="flex flex-col gap-3 sm:flex-row">

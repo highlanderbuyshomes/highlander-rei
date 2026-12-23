@@ -66,6 +66,9 @@ export function stageOutcome(id: string): Result | null {
   if (!id.startsWith(STAGE_PREFIX) || id.length <= STAGE_PREFIX.length) return null;
   return { id, label: id.slice(STAGE_PREFIX.length), tag: null, skip: false };
 }
+/** A "Booked appointment" result (a pipeline stage named like that): the dialer asks when, and it goes on the calendar. */
+export const isBookedAppointment = (label: string | null | undefined) => !!label && /\bbook/i.test(label) && /appoint|appt/i.test(label);
+
 /** A result button in the dialer: Buyers' OUTCOMES, or one per pipeline stage. */
 export type OutcomeOption = { id: string; label: string; dot: string };
 const STAGE_DOTS = ["bg-muted", "bg-navy/40", "bg-navy/60", "bg-navy/80", "bg-navy", "bg-gold/60", "bg-gold/80", "bg-gold"];

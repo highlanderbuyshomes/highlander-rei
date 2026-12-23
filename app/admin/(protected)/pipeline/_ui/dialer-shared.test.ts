@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
-import { buyerTypes, eligible, formatPriceRange, OUTCOMES, outcome, parsePriceRange, stageFor } from "./dialer-shared";
+import { buyerTypes, eligible, formatPriceRange, isBookedAppointment, OUTCOMES, outcome, parsePriceRange, stageFor } from "./dialer-shared";
 
 const buyer = (id: string, over: Partial<DirectoryBuyer> = {}) => ({ id, name: `B ${id}`, phone: "6025550101", cities: [], states: [], ...over }) as DirectoryBuyer;
 const DAY = 86_400_000;
@@ -57,4 +57,9 @@ test("retail buyer outcomes: each matches only its own stage; older results stil
   assert.equal(stageFor(OUTCOMES.find((o) => o.id === "writing-offer")!.label, stages)?.name, "Writing Offer");
   assert.equal(outcome("vip")?.label, "VIP Buyer");
   assert.equal(outcome("follow-up")?.label, "Follow up made");
+});
+
+test("isBookedAppointment: stages named like a booked appointment", () => {
+  for (const l of ["Booked Appointment", "Appointment Booked", "Appt booked", "BOOKED APPOINTMENTS"]) assert.equal(isBookedAppointment(l), true, l);
+  for (const l of ["Scheduled walkthrough", "Appointment", "Booked", "Underwriting", null, undefined]) assert.equal(isBookedAppointment(l), false, String(l));
 });
