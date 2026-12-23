@@ -18,7 +18,7 @@ import type { Stage } from "@/lib/hub/ghl-pipeline";
 import { ViewToggle } from "./tabs";
 import { BoardTabs } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
-import { AdminNav } from "../../hub-nav";
+import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { tagName } from "./tag-search";
 import type { BuyBox } from "@/lib/hub/ghl-pipeline";
 import { useLockedScreen } from "./use-locked-screen";
@@ -314,14 +314,11 @@ export function BuyersView({
 
   return (
     <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
-      <header className={`shrink-0 bg-navy text-white ${openId ? "max-md:hidden" : ""}`}>
-        <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
-          <AdminNav active={board.nav} />
-          <div className="ml-auto flex items-center gap-2 text-sm">
+      <PageHeader active={board.nav} className={openId ? "max-md:hidden" : undefined} tools={
             <BuyerHeaderTools
               status={
                 <span
-              className={`hidden sm:inline ${syncOk ? "text-white/60" : "text-amber-300"}`}
+              className={`hidden sm:inline ${syncOk ? "text-muted" : "text-amber-600"}`}
               title={syncOk ? new Date(syncedAt).toLocaleString() : "GHL sync failed — retrying automatically"}
             >
               {syncedAt ? `${syncOk ? "Synced" : "Sync paused"} ${ago(syncedAt, now)}` : "Syncing…"}
@@ -334,9 +331,9 @@ export function BuyersView({
               disabled={refreshing}
               title="Refresh"
               aria-label="Refresh"
-              className="rounded-md p-1.5 hover:bg-white/10 disabled:opacity-60"
+              className={headerIconBtn}
             >
-              <svg viewBox="0 0 24 24" className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${refreshing ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                 <path d="M21 3v6h-6" />
               </svg>
@@ -344,9 +341,7 @@ export function BuyersView({
                 </>
               }
             />
-          </div>
-        </div>
-      </header>
+      } />
       <div className={open ? "max-md:hidden" : ""}>
         <BoardTabs view="inbox" />
       </div>
@@ -458,7 +453,7 @@ export function BuyersView({
                     onClick={() => select(r)}
                     onKeyDown={(e) => e.key === "Enter" && select(r)}
                     className={`group cursor-pointer rounded-lg border px-3 py-2.5 transition-colors ${
-                      on ? "border-navy/30 bg-navy/[0.04]" : "border-transparent hover:bg-[#F5F6F8]"
+                      on ? "border-navy/30 bg-navy/[0.04]" : "border-transparent hover:bg-canvas"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -471,7 +466,7 @@ export function BuyersView({
                       <span className={`min-w-0 flex-1 truncate text-[15px] ${r.unread ? "font-semibold text-ink" : "font-medium"}`}>{r.name}</span>
                       <span className="shrink-0 text-xs text-muted">{timeLabel(r.lastAt, now)}</span>
                       {r.unread > 0 ? (
-                        <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded bg-[#2563EB] px-1 text-[11px] font-semibold text-white" title={`${r.unread} unread`}>
+                        <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded bg-navy px-1 text-[11px] font-semibold text-white" title={`${r.unread} unread`}>
                           {r.unread}
                         </span>
                       ) : (
@@ -518,7 +513,7 @@ export function BuyersView({
         {/* Contact details */}
         {open && details && (
           <>
-            <div className="fixed inset-0 z-[80] bg-black/20 lg:hidden" onClick={() => setDetails(false)} />
+            <div className="fixed inset-0 z-[80] bg-ink/20 lg:hidden" onClick={() => setDetails(false)} />
             <Details
               key={open.id}
               r={open}
@@ -582,17 +577,17 @@ function Thread({
     };
   }, [ghl, r.id]);
 
-  const action = "grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-[#F0F2F5] hover:text-navy";
+  const action = "grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-navy";
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-xl md:border md:border-[#D3D8E0] md:shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-xl md:border md:border-line md:shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
       {/* Who you're texting, with quick actions */}
-      <div className="flex shrink-0 items-center gap-3 border-b border-[#D3D8E0] bg-white px-3 py-2.5 md:px-5 md:py-3">
+      <div className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-3 py-2.5 md:px-5 md:py-3">
         <button onClick={onBack} aria-label="Back" className="-ml-1 text-navy md:hidden">
           <Icon d={I.back} className="h-7 w-7" />
         </button>
         <button onClick={onDetails} title="Contact details" className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-navy to-navy-deep text-sm font-semibold text-white">{initials(r.name) || "?"}</span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">{initials(r.name) || "?"}</span>
           <span className="min-w-0">
             <span className="block truncate text-[15px] font-semibold leading-tight">{r.name}</span>
             <span className="block truncate text-xs tabular-nums text-muted">{[r.phone && phone(r.phone), "GHL"].filter(Boolean).join(" · ")}</span>
@@ -615,7 +610,7 @@ function Thread({
 
       <Bubbles messages={messages} now={now} firstNew={firstNew} receipts={ghl} onRetry={retry} name={r.name} />
 
-      <div className="shrink-0 border-t border-[#D3D8E0] bg-white px-3 pb-[max(0.625rem,var(--sab))] pt-2.5 md:px-4 md:pb-3 md:pt-3">
+      <div className="shrink-0 border-t border-line bg-white px-3 pb-[max(0.625rem,var(--sab))] pt-2.5 md:px-4 md:pb-3 md:pt-3">
         {syncError && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">{syncError}</div>}
         {r.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
         <Composer onSend={send} />
@@ -747,7 +742,7 @@ export function Details({
 
   const first = r.messages[0]?.at;
   const canPlace = !!r.phone || ghl;
-  const quick = "flex items-center justify-center gap-1.5 rounded-lg border border-[#D3D8E0] bg-white py-2 text-xs font-semibold text-navy transition-colors hover:border-navy/40 hover:bg-[#F5F6F8]";
+  const quick = "flex items-center justify-center gap-1.5 rounded-lg border border-line bg-white py-2 text-xs font-semibold text-navy transition-colors hover:border-navy/40 hover:bg-canvas";
   const row = (label: string, value: React.ReactNode) => (
     <div className="flex items-center gap-3 py-2.5">
       <div className="w-20 shrink-0 text-xs font-semibold text-ink">{label}</div>
@@ -755,15 +750,15 @@ export function Details({
     </div>
   );
 
-  const card = "rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]";
+  const card = "rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]";
   const tabBtn = "-mb-px border-b-2 border-transparent px-1 pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-gold aria-selected:text-navy";
 
   return (
-    <aside className="flex min-h-0 w-full flex-col overflow-hidden border-[#D3D8E0] bg-[#F5F6F8] max-lg:fixed max-lg:right-0 max-lg:top-0 max-lg:h-[var(--app-h,100dvh)] max-lg:z-[90] max-lg:w-[min(360px,100vw)] max-lg:shadow-2xl sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
+    <aside className="flex min-h-0 w-full flex-col overflow-hidden border-line bg-canvas max-lg:fixed max-lg:right-0 max-lg:top-0 max-lg:h-[var(--app-h,100dvh)] max-lg:z-[90] max-lg:w-[min(360px,100vw)] max-lg:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
       {/* Who: name, how they feel, quick actions */}
-      <div className="shrink-0 border-b border-[#D3D8E0] bg-white px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+      <div className="shrink-0 border-b border-line bg-white px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-navy to-navy-deep text-base font-semibold text-white">{unnamed ? "?" : initials(name)}</div>
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-navy/10 text-base font-semibold text-navy">{unnamed ? "?" : initials(name)}</div>
           <div className="min-w-0 flex-1 pt-0.5">
             {editing ? (
               <input
@@ -798,10 +793,10 @@ export function Details({
             )}
             {buyer?.company && buyer.company !== name && <div className="mt-0.5 truncate text-xs text-muted">{buyer.company}</div>}
           </div>
-          <a href={crmHref(r)} target="_blank" rel="noreferrer" title="Open in GHL" aria-label="Open in GHL" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-[#F0F2F5]">
+          <a href={crmHref(r)} target="_blank" rel="noreferrer" title="Open in GHL" aria-label="Open in GHL" className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-canvas">
             <GhlMark />
           </a>
-          <button onClick={onClose} aria-label="Close" title="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F0F2F5] text-ink/60 transition-colors hover:bg-[#E4E7EC] hover:text-ink">
+          <button onClick={onClose} aria-label="Close" title="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-canvas text-ink/60 transition-colors hover:bg-line hover:text-ink">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden>
               <path d="M7 7l10 10M17 7 7 17" />
             </svg>
@@ -831,7 +826,7 @@ export function Details({
         </div>
       </div>
 
-      <div role="tablist" className="flex shrink-0 gap-5 border-b border-[#D3D8E0] bg-white px-4 pt-2.5">
+      <div role="tablist" className="flex shrink-0 gap-5 border-b border-line bg-white px-4 pt-2.5">
         {(board.buyerExtras ? (["overview", "box", "contact"] as const) : (["overview", "contact"] as const)).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={tabBtn}>
             {t === "overview" ? "Overview" : t === "box" ? "Buy Box" : "Contact"}
@@ -852,7 +847,7 @@ export function Details({
         {stages.length > 0 && (
           <section className={card}>
             <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">GHL pipeline</span>
+              <span className="text-xs font-medium text-muted">GHL pipeline</span>
               {placing ? (
                 <span className="text-[11px] text-muted">Saving…</span>
               ) : stage ? (
@@ -870,7 +865,7 @@ export function Details({
                     disabled={!canPlace || placing}
                     onClick={() => place(x.id)}
                     className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors disabled:opacity-50 ${
-                      on ? "bg-navy text-white ring-navy" : "bg-white text-ink ring-line hover:bg-navy/[0.04] hover:ring-navy/30"
+                      on ? "bg-navy/[0.08] font-medium text-navy ring-navy/30" : "bg-white text-ink ring-line hover:bg-navy/[0.04] hover:ring-navy/30"
                     }`}
                   >
                     {x.name}
@@ -883,7 +878,7 @@ export function Details({
         )}
 
         <section className={card}>
-          <div className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted">Tags</div>
+          <div className="mb-2.5 text-xs font-medium text-muted">Tags</div>
           <TagEditor
             key={r.id}
             tags={r.tags}
@@ -902,7 +897,7 @@ export function Details({
                   onClick={() => onTag(a)}
                   title={`Search ${tagName(a)}`}
                   className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
-                    picked.includes(a) ? "bg-navy text-white ring-navy" : "text-ink ring-line hover:bg-canvas"
+                    picked.includes(a) ? "bg-navy/[0.08] font-medium text-navy ring-navy/30" : "text-ink ring-line hover:bg-canvas"
                   }`}
                 >
                   <Icon d={I.pin} className="h-3 w-3" />
@@ -969,7 +964,7 @@ export function Details({
                 <div className="flex flex-wrap gap-1">
                   {r.owners.map((o) => (
                     <span key={o} title={o} className="flex items-center gap-1 rounded-full bg-canvas py-0.5 pl-0.5 pr-2 text-[11px] ring-1 ring-line">
-                      <span className="grid h-4 w-4 place-items-center rounded-full bg-navy text-[8px] font-semibold text-white">{initials(o)}</span>
+                      <span className="grid h-4 w-4 place-items-center rounded-full bg-navy/10 text-[8px] font-semibold text-navy">{initials(o)}</span>
                       {o.split(" ")[0]}
                     </span>
                   ))}
@@ -1009,7 +1004,7 @@ function Chip({
       title={title}
       aria-pressed={on}
       className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${
-        on ? "bg-navy text-white ring-navy" : "bg-white text-muted ring-line hover:text-ink"
+        on ? "bg-navy/[0.08] font-medium text-navy ring-navy/30" : "bg-white text-muted ring-line hover:text-ink"
       }`}
     >
       {dot && <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-white" : dot}`} />}

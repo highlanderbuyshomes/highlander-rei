@@ -49,7 +49,7 @@ export function TagSearch({
           <path d="m20 20-3.5-3.5" />
         </svg>
         {tags.map((t) => (
-          <span key={t} className="flex items-center gap-1 rounded-full bg-navy py-0.5 pl-2.5 pr-1 text-xs font-medium text-white">
+          <span key={t} className="flex items-center gap-1 rounded-full border border-navy/30 bg-navy/[0.06] py-0.5 pl-2.5 pr-1 text-xs font-medium text-navy">
             {tagName(t)}
             <button
               onClick={(e) => {

@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
+import { btnPrimary, btnSecondary, card, chip, th } from "../../_ui/look";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
 import { addBuyerDeal, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./actions";
-import { AdminNav } from "../../hub-nav";
+import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { ViewToggle } from "./tabs";
 import { BoardTabs } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
@@ -33,7 +34,7 @@ const person = (b: DirectoryBuyer) => b.contact || b.name || null;
 function VipBadge({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-gold to-amber-400 px-1.5 py-px text-[10px] font-bold tracking-wide text-navy-deep shadow-sm ${className}`}
+      className={`inline-flex items-center gap-0.5 rounded-full bg-gold-soft px-1.5 py-px text-[10px] font-semibold tracking-wide text-[#8a6d1c] ring-1 ring-gold/30 ${className}`}
     >
       <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="currentColor" aria-hidden>
         <path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8Z" />
@@ -201,10 +202,10 @@ export const ICON = {
 
 /** Toolbar trigger: icon + label, navy when something is chosen. */
 export const trigger = (on: boolean, open: boolean) =>
-  `flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium shadow-sm transition-colors ${
-    on ? "border-navy/30 bg-navy/[0.06] text-navy" : "border-line bg-white text-ink hover:border-navy/30"
+  `flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors ${
+    on ? "border-navy/30 bg-navy/[0.06] text-navy" : "border-line bg-white text-ink hover:bg-canvas"
   } ${open ? "ring-2 ring-navy/15" : ""}`;
-const panel = "animate-menu-in absolute left-0 top-full z-40 mt-2 rounded-2xl border border-line bg-white shadow-2xl shadow-navy-deep/10 ring-1 ring-black/[0.02]";
+const panel = "animate-menu-in absolute left-0 top-full z-40 mt-2 rounded-xl border border-line bg-white shadow-[0_20px_50px_-12px_rgba(17,17,16,0.25)]";
 
 /** Pill colors per funding type. */
 function fundingTone(f: string | null) {
@@ -295,7 +296,7 @@ export function Select({
             )}
             {groups.map((g) => (
               <div key={g}>
-                {g && <div className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted">{g}</div>}
+                {g && <div className="px-2.5 pb-1 pt-2.5 text-xs font-medium text-muted">{g}</div>}
                 {shown
                   .filter((o) => (o.group ?? "") === g)
                   .map((o) => {
@@ -317,7 +318,7 @@ export function Select({
               <button onClick={() => onChange([])} className="rounded-md px-2 py-1.5 text-sm text-muted hover:text-ink">
                 Clear
               </button>
-              <button onClick={() => setOpen(false)} className="rounded-lg bg-navy px-3 py-1.5 text-sm font-semibold text-white hover:bg-navy-deep">
+              <button onClick={() => setOpen(false)} className={`${btnPrimary} h-8 px-3`}>
                 Done · {values.length}
               </button>
             </div>
@@ -423,13 +424,10 @@ export function BuyerListView({
 
   return (
     <div className="min-h-screen">
-      <header className="bg-navy text-white">
-        <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
-          <AdminNav active={board.nav} />
-          <div className="ml-auto flex items-center gap-2 text-sm">
+      <PageHeader active={board.nav} tools={
             <BuyerHeaderTools
               status={
-                <span className="hidden text-white/60 sm:inline">{syncedAt ? `Synced ${ago(syncedAt, now)}` : "Syncing…"}</span>
+                <span className="hidden text-muted sm:inline">{syncedAt ? `Synced ${ago(syncedAt, now)}` : "Syncing…"}</span>
               }
               actions={
                 <>
@@ -438,9 +436,9 @@ export function BuyerListView({
               disabled={refreshing}
               title="Refresh from GHL"
               aria-label="Refresh"
-              className="rounded-md p-1.5 hover:bg-white/10 disabled:opacity-60"
+              className={headerIconBtn}
             >
-              <Svg className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`}>
+              <Svg className={`h-[18px] w-[18px] ${refreshing ? "animate-spin" : ""}`}>
                 <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                 <path d="M21 3v6h-6" />
               </Svg>
@@ -448,9 +446,7 @@ export function BuyerListView({
                 </>
               }
             />
-          </div>
-        </div>
-      </header>
+      } />
       <BoardTabs view="list" />
 
       {(!status.connected || status.error) && !buyers.length ? (
@@ -478,7 +474,7 @@ export function BuyerListView({
             <>
               <ViewToggle active="list" />
               {picked.length > 0 && (
-                <button onClick={() => setSelected(new Set())} className="flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 text-xs font-medium text-white">
+                <button onClick={() => setSelected(new Set())} className={chip(true)}>
                   {picked.length} selected
                   <X />
                 </button>
@@ -513,7 +509,7 @@ export function BuyerListView({
               <button
                 key={c.label}
                 onClick={c.clear}
-                className="group flex items-center gap-1.5 rounded-full border border-navy/15 bg-white py-1 pl-3 pr-2 text-xs font-medium text-navy shadow-sm hover:border-navy/40"
+                className="group flex h-8 items-center gap-1.5 rounded-full border border-navy/30 bg-navy/[0.06] pl-3 pr-2 text-sm font-medium text-navy hover:border-navy/50"
               >
                 {c.label}
                 <span className="rounded-full p-0.5 text-muted group-hover:bg-navy/10 group-hover:text-navy">
@@ -534,10 +530,10 @@ export function BuyerListView({
           </div>
         )}
 
-        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+        <section className={`overflow-hidden ${card}`}>
           <div className="overflow-x-auto">
             <table className="stack w-full text-sm sm:min-w-[960px]">
-              <thead className="bg-canvas/60 text-left text-[11px] uppercase tracking-wider text-muted">
+              <thead className={`bg-canvas/60 text-left ${th}`}>
                 <tr className="border-b border-line">
                   <th className="w-12 py-2.5 pl-4 pr-2">
                     <input
@@ -568,7 +564,7 @@ export function BuyerListView({
                       </td>
                       <td className="min-w-0 px-2 py-3 max-sm:basis-[calc(100%-40px)]">
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-navy to-navy-deep text-xs font-semibold text-white">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy/10 text-xs font-semibold text-navy">
                             {initials(displayName(b).replace(/[()\d-]/g, "").trim() || "?")}
                           </span>
                           <div className="min-w-0">
@@ -588,7 +584,7 @@ export function BuyerListView({
                         {b.states.length ? (
                           <div className="flex gap-1">
                             {b.states.map((s) => (
-                              <span key={s} className="rounded-md bg-canvas px-1.5 py-0.5 text-xs font-semibold text-ink/80">
+                              <span key={s} className="rounded-md bg-ink/[0.05] px-1.5 py-0.5 text-xs font-medium text-ink/80">
                                 {s}
                               </span>
                             ))}
@@ -616,8 +612,8 @@ export function BuyerListView({
                       </td>
                       <td data-label="Deals" className="px-2 py-3 text-center">
                         <span
-                          className={`inline-grid h-7 min-w-7 place-items-center rounded-full px-2 text-xs font-bold tabular-nums ${
-                            deals ? "bg-gold/20 text-navy-deep" : "text-muted"
+                          className={`inline-grid h-7 min-w-7 place-items-center rounded-full px-2 text-xs font-semibold tabular-nums ${
+                            deals ? "bg-navy/10 text-navy" : "text-muted"
                           }`}
                         >
                           {deals}
@@ -684,7 +680,7 @@ export function BuyerListView({
 function Section({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
         <Svg className="h-3.5 w-3.5">{icon}</Svg>
         {label}
       </div>
@@ -722,8 +718,8 @@ export function FiltersMenu({
     : [];
   const set = (patch: Partial<Filters>) => onChange({ ...value, ...patch });
   const chip = (on: boolean) =>
-    `rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-      on ? "border-navy bg-navy text-white shadow-sm" : "border-line bg-white text-ink hover:border-navy/40"
+    `h-8 rounded-full border px-3 text-sm transition-colors ${
+      on ? "border-navy/30 bg-navy/[0.06] font-medium text-navy" : "border-line bg-white text-ink/75 hover:bg-canvas hover:text-ink"
     }`;
   const numberField = (k: "sqft" | "year", placeholder: string, suffix?: string) => (
     <div className="relative">
@@ -756,7 +752,7 @@ export function FiltersMenu({
       {open && (
         <div className={`${panel} w-[min(380px,calc(100vw-32px))] overflow-hidden max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+4.5rem)] max-sm:w-auto`}>
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <span className="font-semibold">Filters</span>
+            <span className="text-sm font-semibold">Filters</span>
             <button
               onClick={() => {
                 onChange(NO_FILTERS);
@@ -870,7 +866,7 @@ export function FiltersMenu({
           <div className="border-t border-line bg-canvas/50 px-4 py-3">
             <button
               onClick={() => setOpen(false)}
-              className="h-10 w-full rounded-lg bg-navy text-sm font-semibold text-white shadow-sm transition hover:bg-navy-deep"
+              className="h-10 w-full rounded-lg bg-navy text-sm font-medium text-white transition hover:bg-navy-deep"
             >
               Show {matches} {matches === 1 ? noun : nounPlural}
             </button>
@@ -932,7 +928,7 @@ export function BuyerFilterBar({
           value={q}
           onChange={(e) => onQ(e.target.value)}
           placeholder="Search name, phone, email, tag"
-          className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-base shadow-sm outline-none transition focus:border-navy/40 focus:ring-2 focus:ring-navy/15 sm:text-sm"
+          className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-base outline-none transition focus:border-navy/40 focus:ring-2 focus:ring-navy/15 sm:text-sm"
         />
       </div>
       <div className="ml-auto flex items-center gap-2 max-sm:order-2 sm:ml-0">{right}</div>
@@ -973,7 +969,7 @@ export function ActionsMenu({
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 rounded-md bg-gold px-3 py-1.5 text-sm font-semibold text-navy-deep hover:brightness-95"
+        className={`${btnSecondary} px-3`}
       >
         Actions
         <Svg className="h-3.5 w-3.5">
@@ -981,7 +977,7 @@ export function ActionsMenu({
         </Svg>
       </button>
       {open && (
-        <div className="animate-menu-in absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-line bg-white p-1.5 shadow-xl">
+        <div className="animate-menu-in absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-line bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(17,17,16,0.25)]">
           {extra && (
             <>
               {extra(() => setOpen(false))}
@@ -1050,7 +1046,7 @@ export function BuyerCard({ buyer, onClose, onCall }: { buyer: DirectoryBuyer | 
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="m-auto h-[min(780px,calc(100dvh-48px))] max-h-none w-[min(860px,calc(100vw-24px))] max-w-none overflow-hidden rounded-2xl border border-[#D3D8E0] bg-[#F5F6F8] p-0 shadow-[0_24px_64px_-12px_rgba(16,24,40,0.35)] backdrop:bg-navy-deep/40"
+      className="m-auto h-[min(780px,calc(100dvh-48px))] max-h-none w-[min(860px,calc(100vw-24px))] max-w-none overflow-hidden rounded-xl border border-line bg-canvas p-0 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] backdrop:bg-ink/30"
     >
       {buyer && <CardBody key={buyer.id} b={buyer} onClose={() => ref.current?.close()} onCall={onCall && (() => onCall(buyer))} />}
     </dialog>
@@ -1068,9 +1064,9 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
 
   return (
     <div className={`flex h-full flex-col transition-opacity ${pending ? "opacity-60" : ""}`}>
-      <div className="border-b border-[#D3D8E0] bg-white px-5 pb-3.5 pt-4">
+      <div className="border-b border-line bg-white px-5 pb-3.5 pt-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-navy to-navy-deep text-sm font-semibold text-white">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">
             {initials(displayName(b).replace(/[()\d-]/g, "").trim() || "?")}
           </span>
           <div className="min-w-0 flex-1">
@@ -1090,7 +1086,7 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
               }
               title={b.vip ? "Remove VIP" : "Mark VIP"}
               aria-pressed={b.vip}
-              className={`rounded-md p-1.5 hover:bg-[#F0F2F5] ${b.vip ? "text-gold" : "text-muted hover:text-gold"}`}
+              className={`rounded-md p-1.5 hover:bg-canvas ${b.vip ? "text-gold" : "text-muted hover:text-gold"}`}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill={b.vip ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden>
                 <path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8Z" />
@@ -1103,12 +1099,12 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
                 rel="noreferrer"
                 title="Open in GHL"
                 aria-label="Open in GHL"
-                className="grid h-8 w-8 place-items-center rounded-full hover:bg-[#F0F2F5]"
+                className="grid h-8 w-8 place-items-center rounded-full hover:bg-canvas"
               >
                 <GhlMark />
               </a>
             )}
-            <button onClick={onClose} aria-label="Close" title="Close" className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F0F2F5] text-ink/60 transition-colors hover:bg-[#E4E7EC] hover:text-ink">
+            <button onClick={onClose} aria-label="Close" title="Close" className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-canvas text-ink/60 transition-colors hover:bg-line hover:text-ink">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
             </button>
           </div>
@@ -1144,8 +1140,8 @@ function CardBody({ b, onClose, onCall }: { b: DirectoryBuyer; onClose: () => vo
       </div>
 
       {showDeals && (
-        <div className="border-b border-[#D3D8E0] bg-white px-5 pb-3">
-          <div className="rounded-xl bg-[#F5F6F8] p-3">
+        <div className="border-b border-line bg-white px-5 pb-3">
+          <div className="rounded-xl bg-canvas p-3">
           {b.deals.length > 0 ? (
             <ul className="divide-y divide-line">
               {b.deals.map((d) => (
@@ -1201,15 +1197,15 @@ function AddDeal({ onAdd }: { onAdd: (address: string, date: string) => void }) 
         value={address}
         onChange={(e) => setAddress(e.target.value)}
         placeholder="Address"
-        className="min-w-0 flex-1 rounded-md border border-line bg-white px-2 py-1.5 text-base outline-none focus:border-navy sm:text-sm"
+        className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-white px-3 text-base outline-none focus:border-navy/40 sm:text-sm"
       />
       <input
         type="date"
         value={date}
         onChange={(e) => setDate(e.target.value)}
-        className="rounded-md border border-line bg-white px-2 py-1.5 text-sm outline-none focus:border-navy"
+        className="h-9 rounded-lg border border-line bg-white px-2 text-sm outline-none focus:border-navy/40"
       />
-      <button className="rounded-md bg-navy px-3 py-1.5 text-sm font-medium text-white hover:bg-navy-deep">Add</button>
+      <button className={btnPrimary}>Add</button>
     </form>
   );
 }

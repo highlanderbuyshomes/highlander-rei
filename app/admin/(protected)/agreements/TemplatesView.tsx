@@ -3,8 +3,9 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { upsertTemplate } from "./template-actions";
 import TemplateRow from "./TemplateRow";
+import { btnSecondary, card, chip, field, pageWide, th } from "../_ui/look";
 
-const TEMPLATE_TYPES = [
+export const TEMPLATE_TYPES = [
   {
     type: "cash_offer",
     name: "Cash Offer",
@@ -77,126 +78,84 @@ export default async function TemplatesView({
     return true;
   });
 
+  return <TemplatesBody filtered={filtered} byType={byType} typeFilter={typeFilter} q={q} />;
+}
+
+type TemplateInfo = { pdfUrl: string | null; description: string | null; updatedAt: Date; _count: { fields: number } };
+
+/** The Templates tab: type chips, search and the template list. Split out so it renders without the database. */
+export function TemplatesBody({
+  filtered,
+  byType,
+  typeFilter,
+  q,
+}: {
+  filtered: typeof TEMPLATE_TYPES;
+  byType: Record<string, TemplateInfo | undefined>;
+  typeFilter?: string;
+  q?: string;
+}) {
   const hasFilter = !!(typeFilter || q);
-
   return (
-    <div className="admin-workspace-shell" style={{ display: "flex", flex: 1, minHeight: 0 }}>
-
-      {/* ── Sidebar ── */}
-      <aside className="admin-workspace-sidebar" style={{ width: "236px", background: "#ffffff", borderRight: "1px solid #e8e6e1", display: "flex", flexDirection: "column", flexShrink: 0, paddingBottom: "24px" }}>
-
-        {/* New Agreement CTA */}
-        <div className="admin-workspace-sidebar-section" style={{ padding: "16px 14px 12px" }}>
-          <Link href="/admin/agreements/new" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "#1a1a1a", color: "#ffffff", padding: "11px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, textDecoration: "none", letterSpacing: "0.3px" }}>
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
-            New Agreement
+    <main className={`${pageWide} space-y-4`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto">
+          <Link href="/admin/agreements?tab=templates" className={chip(!typeFilter)}>
+            All templates
+            <span className="text-xs tabular-nums opacity-70">{TEMPLATE_TYPES.length}</span>
           </Link>
-        </div>
-
-        {/* Template types */}
-        <div className="admin-workspace-sidebar-section" style={{ padding: "8px 10px 0" }}>
-          <div className="admin-workspace-sidebar-label" style={{ fontSize: "9px", fontWeight: 700, color: "#6b6b66", letterSpacing: "1.8px", textTransform: "uppercase", padding: "0 8px", marginBottom: "4px" }}>TEMPLATES</div>
-
-          {/* All */}
-          {(() => {
-            const active = !typeFilter;
-            return (
-              <Link href="/admin/agreements?tab=templates" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px", borderRadius: "6px", marginBottom: "1px", background: active ? "#fafaf8" : "transparent", textDecoration: "none", borderLeft: active ? "2px solid #1a1a1a" : "2px solid transparent", color: active ? "#1a1a1a" : "#6b6b66" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                  <span style={{ fontSize: "13px", fontWeight: active ? 600 : 400 }}>All Templates</span>
-                </div>
-                <span style={{ fontSize: "10px", background: active ? "#1a1a1a" : "#f0efeb", color: active ? "#fff" : "#6b6b66", borderRadius: "20px", padding: "1px 7px", fontWeight: 600 }}>
-                  {TEMPLATE_TYPES.length}
-                </span>
-              </Link>
-            );
-          })()}
-
-          {TEMPLATE_TYPES.map(({ type, name, icon }) => {
+          {TEMPLATE_TYPES.map(({ type, name }) => {
             const active = typeFilter === type;
-            const href = active ? "/admin/agreements?tab=templates" : `/admin/agreements?tab=templates&type=${type}`;
             return (
-              <Link key={type} href={href} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "6px", marginBottom: "1px", background: active ? "#fafaf8" : "transparent", textDecoration: "none", borderLeft: active ? "2px solid #1a1a1a" : "2px solid transparent", color: active ? "#1a1a1a" : "#6b6b66" }}>
-                <span style={{ opacity: active ? 1 : 0.5 }}>{icon}</span>
-                <span style={{ fontSize: "12.5px", fontWeight: active ? 500 : 400 }}>{name}</span>
+              <Link key={type} href={active ? "/admin/agreements?tab=templates" : `/admin/agreements?tab=templates&type=${type}`} className={chip(active)}>
+                {name}
               </Link>
             );
           })}
         </div>
+        <form method="GET" action="/admin/agreements" className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          <input type="hidden" name="tab" value="templates" />
+          {typeFilter && <input type="hidden" name="type" value={typeFilter} />}
+          <input name="q" defaultValue={q ?? ""} placeholder="Search templates…" className={`${field} sm:w-60`} />
+          <button type="submit" className={btnSecondary}>Search</button>
+          {hasFilter && (
+            <Link href="/admin/agreements?tab=templates" className={btnSecondary}>
+              Clear
+            </Link>
+          )}
+        </form>
+      </div>
 
-        {/* Divider + Agreements link */}
-        <div className="admin-workspace-sidebar-divider" style={{ margin: "20px 14px 0", borderTop: "1px solid #e8e6e1" }} />
-        <div className="admin-workspace-sidebar-section" style={{ padding: "12px 10px 0" }}>
-          <Link href="/admin/agreements" style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "6px", textDecoration: "none", color: "#6b6b66" }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg>
-            <span style={{ fontSize: "12.5px" }}>Agreements</span>
-          </Link>
-        </div>
-      </aside>
-
-      {/* ── Main ── */}
-      <main className="admin-workspace-main" style={{ flex: 1, background: "#f4f2ee", display: "flex", flexDirection: "column" }}>
-
-        {/* Header + search */}
-        <div className="admin-workspace-header" style={{ padding: "28px 32px 0", borderBottom: "1px solid #e8e6e1", background: "#ffffff" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
-            <div style={{ fontFamily: "var(--font-display), serif", fontSize: "28px", color: "#1a1a1a", letterSpacing: "2px" }}>
-              TEMPLATES
-            </div>
-            <span style={{ fontSize: "12px", color: "#6b6b66" }}>{filtered.length} template{filtered.length !== 1 ? "s" : ""}</span>
-          </div>
-
-          <form method="GET" action="/admin/agreements" style={{ display: "flex", gap: "8px", paddingBottom: "20px" }}>
-            <input type="hidden" name="tab" value="templates" />
-            {typeFilter && <input type="hidden" name="type" value={typeFilter} />}
-            <div style={{ display: "flex", flex: 1, alignItems: "center", background: "#f4f2ee", border: "1px solid #d9d6cf", borderRadius: "8px", padding: "0 14px", gap: "8px" }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b6b66" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-              <input name="q" defaultValue={q ?? ""} placeholder="Search templates…" style={{ flex: 1, border: "none", background: "transparent", fontSize: "13px", color: "#1a1a1a", outline: "none", padding: "10px 0", fontFamily: "inherit" }} />
-            </div>
-            <button type="submit" style={{ padding: "0 20px", background: "#1a1a1a", color: "#ffffff", border: "none", borderRadius: "8px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Search</button>
-            {hasFilter && (
-              <Link href="/admin/agreements?tab=templates" style={{ padding: "0 14px", background: "#ffffff", color: "#6b6b66", border: "1px solid #d9d6cf", borderRadius: "8px", fontSize: "12.5px", display: "flex", alignItems: "center", textDecoration: "none" }}>
-                ✕ Clear
-              </Link>
-            )}
-          </form>
+      <div className={`overflow-hidden ${card}`}>
+        <div className={`hidden grid-cols-[1.4fr_1.8fr_110px_auto] gap-3 border-b border-line bg-canvas/60 px-5 py-2.5 md:grid ${th}`}>
+          <div>Name</div>
+          <div>Description</div>
+          <div>Status</div>
+          <div className="w-[150px]" />
         </div>
 
-        {/* Template list */}
-        <div className="admin-workspace-content" style={{ flex: 1, padding: "24px 32px" }}>
-          <div className="admin-workspace-table" style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "12px", overflow: "hidden" }}>
-
-            {/* Column headers */}
-            <div className="admin-workspace-table-row" style={{ display: "grid", gridTemplateColumns: "1.4fr 1.8fr 110px 1fr", padding: "10px 24px", background: "#f4f2ee", borderBottom: "1px solid #e8e6e1" }}>
-              {["Name", "Description", "Status", ""].map((h) => (
-                <div key={h} style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1px", fontWeight: 700 }}>{h}</div>
-              ))}
-            </div>
-
-            {filtered.map(({ type, name, description, icon }, i) => {
-              const existing = byType[type];
-              const upsertWithType = upsertTemplate.bind(null, type);
-              return (
-                <TemplateRow
-                  key={type}
-                  type={type}
-                  name={name}
-                  description={description}
-                  icon={icon}
-                  hasPdf={!!existing?.pdfUrl}
-                  fieldCount={existing?._count.fields ?? 0}
-                  pdfUrl={existing?.pdfUrl ?? null}
-                  currentDescription={existing?.description ?? ""}
-                  updatedAt={existing?.updatedAt ?? null}
-                  upsertAction={upsertWithType}
-                  isLast={i === filtered.length - 1}
-                />
-              );
-            })}
-          </div>
-        </div>
-      </main>
-    </div>
+        {filtered.map(({ type, name, description, icon }, i) => {
+          const existing = byType[type];
+          const upsertWithType = upsertTemplate.bind(null, type);
+          return (
+            <TemplateRow
+              key={type}
+              type={type}
+              name={name}
+              description={description}
+              icon={icon}
+              hasPdf={!!existing?.pdfUrl}
+              fieldCount={existing?._count.fields ?? 0}
+              pdfUrl={existing?.pdfUrl ?? null}
+              currentDescription={existing?.description ?? ""}
+              updatedAt={existing?.updatedAt ?? null}
+              upsertAction={upsertWithType}
+              isLast={i === filtered.length - 1}
+            />
+          );
+        })}
+        {!filtered.length && <p className="px-5 py-10 text-center text-sm text-muted">No templates match.</p>}
+      </div>
+    </main>
   );
 }

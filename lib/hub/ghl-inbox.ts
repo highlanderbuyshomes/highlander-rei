@@ -1,6 +1,7 @@
 // Copied from the THC admin's src/lib/ghl-inbox.ts: mirrors the fastlead GHL text conversations into hub_buyers / hub_buyer_replies.
 import { kvGet, kvSet, sql } from "./db";
 import { cleanTags, contactName, getContact, ghl, ghlConfig } from "./ghl";
+import { mergeActivity, summarize, type Activity } from "./speed-to-lead";
 
 /** Which sources the inbox monitors (GHL only in Highlander). */
 export type InboxSources = { ghl: boolean };
@@ -70,14 +71,16 @@ export async function syncGhlInbox(): Promise<{ synced: number; error?: string }
     // What this run saw, without any message text: how many threads, how many had their texts stored,
     // and the message types/directions GHL returned (to tell "no buyer replies yet" from a format change).
     const seenTypes: Record<string, number> = {};
+    const activity: Record<string, Activity> = {};
     let stored = 0;
     for (let i = 0; i < batch.length; i += 4) {
-      const counts = await Promise.all(batch.slice(i, i + 4).map((c) => syncThread(c, seenTypes)));
+      const counts = await Promise.all(batch.slice(i, i + 4).map((c) => syncThread(c, seenTypes, activity)));
       stored += counts.filter((n) => n > 0).length;
       synced += Math.min(4, batch.length - i);
       await kvSet("ghl_inbox_watermark", Math.max(since, ...batch.slice(0, i + 4).map((c) => c.lastMessageDate ?? 0)));
     }
     await mirrorContacts(seen);
+    await saveActivity(activity).catch((e) => console.error("saveActivity", e));
     await kvSet("ghl_inbox_status", { at: Date.now(), ok: true, changed: changed.length, fetched: batch.length, stored, types: seenTypes });
     return { synced };
   } catch (e) {
@@ -122,13 +125,34 @@ async function mirrorContacts(convs: Conv[]) {
       ON CONFLICT (buyer_id) DO UPDATE SET read_at = GREATEST(COALESCE(hub_buyer_marks.read_at, 0), EXCLUDED.read_at)`;
 }
 
+/**
+ * The Dashboard's per-contact call/text facts (lib/hub/speed-to-lead.ts), kept in kv `ghl_activity`
+ * (contactId → Activity). Read once, merged, written once per sync run; no extra GHL calls: they come from
+ * the messages each run already fetches.
+ */
+export const ACTIVITY_KEY = "ghl_activity";
+async function saveActivity(fresh: Record<string, Activity>) {
+  const ids = Object.keys(fresh);
+  if (!ids.length) return;
+  const cur = (await kvGet<Record<string, Activity>>(ACTIVITY_KEY)) ?? {};
+  const patch: Record<string, Activity> = {};
+  for (const id of ids) patch[id] = mergeActivity(cur[id], fresh[id]);
+  // Merge in SQL so a run that finished meanwhile keeps its other contacts.
+  await sql`
+    INSERT INTO hub_kv (key, value, updated_at) VALUES (${ACTIVITY_KEY}, ${JSON.stringify(patch)}::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET value = hub_kv.value || EXCLUDED.value, updated_at = now()`;
+}
+
 /** Store one conversation's texts. Returns how many texts it holds, 0 when they never wrote in. */
-async function syncThread(c: Conv, seenTypes?: Record<string, number>) {
+async function syncThread(c: Conv, seenTypes?: Record<string, number>, activity?: Record<string, Activity>) {
   const data = await ghl<{ messages?: { messages?: Msg[] } }>(`/conversations/${c.id}/messages?limit=100`);
   for (const m of data.messages?.messages ?? []) {
     const k = `${m.messageType ?? "?"}/${m.direction ?? "?"}`;
     if (seenTypes) seenTypes[k] = (seenTypes[k] ?? 0) + 1;
   }
+  // Calls and texts both ways, for the Dashboard (before the text-only filter below).
+  const summary = summarize(data.messages?.messages ?? []);
+  if (activity && summary) activity[c.contactId] = summary;
   const texts = (data.messages?.messages ?? []).filter(
     (m) => TEXT_TYPES.has(m.messageType ?? "") && m.dateAdded && (m.body?.trim() || m.attachments?.length),
   );
@@ -171,8 +195,11 @@ export async function syncGhlContact(contactId: string) {
     conv = (await ghl<{ conversations?: Conv[] }>(`/conversations/search?${qs}`)).conversations?.[0]?.id ?? null;
   }
   const tags = cleanTags(contact.tags ?? []);
-  if (conv)
-    await syncThread({ id: conv, contactId, contactName: contactName(contact) || null, phone: contact.phone, email: contact.email, tags });
+  if (conv) {
+    const activity: Record<string, Activity> = {};
+    await syncThread({ id: conv, contactId, contactName: contactName(contact) || null, phone: contact.phone, email: contact.email, tags }, undefined, activity);
+    await saveActivity(activity).catch((e) => console.error("saveActivity", e));
+  }
   await sql`UPDATE hub_buyers SET tags = ${tags}, dnd = ${!!contact.dnd} WHERE id = ${id}`;
   return { tags, dnd: !!contact.dnd, conversationId: conv };
 }

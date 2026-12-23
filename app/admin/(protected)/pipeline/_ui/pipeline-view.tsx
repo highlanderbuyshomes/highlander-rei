@@ -27,7 +27,7 @@ import { BulkMenu, Check, SelectedActionButton, type BulkItem } from "./bulk-men
 import { Bubbles, Composer, useOutbox } from "./chat";
 import { GhlNotes, TagEditor } from "./contact-bits";
 import { tagName } from "./tag-search";
-import { AdminNav } from "../../hub-nav";
+import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { ActionsMenu, BuyerCard, BuyerFilterBar, fits, NO_FILTERS, type Filters, type Option } from "./buyer-list-view";
 import { ViewToggle } from "./tabs";
 import { BoardTabs } from "./board-tabs";
@@ -49,14 +49,14 @@ const short = (t: number, now: number) => {
   const m = Math.max(0, Math.floor((now - t) / 60_000));
   return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : m < 20160 ? `${Math.floor(m / 1440)}d` : `${Math.floor(m / 10080)}w`;
 };
-/** Card color: blue = they wrote and need a reply, white = never contacted, green = contacted in the last 7 days, yellow = longer. */
+/** Card edge color: blue = they wrote and need a reply, none = never contacted, green = contacted in the last 7 days, amber = longer. */
 type Tone = "reply" | "never" | "fresh" | "stale";
 const toneOf = (o: Opp, now: number): Tone => (o.needsReply ? "reply" : !o.lastOut ? "never" : now - o.lastOut > STALE_DAYS * DAY ? "stale" : "fresh");
 const TONE: Record<Tone, { card: string; tip: string }> = {
-  reply: { card: "bg-[#EAF3FF] ring-[#0A7CFF]/40", tip: "Needs a reply" },
-  never: { card: "bg-white ring-line", tip: "Never contacted" },
-  fresh: { card: "bg-emerald-50 ring-emerald-300/70", tip: "Contacted in the last 7 days" },
-  stale: { card: "bg-amber-50 ring-amber-300/80", tip: "Not contacted in over 7 days" },
+  reply: { card: "shadow-[inset_3px_0_0_var(--color-navy),0_1px_2px_rgba(17,17,16,0.04)]", tip: "Needs a reply" },
+  never: { card: "shadow-[0_1px_2px_rgba(17,17,16,0.04)]", tip: "Never contacted" },
+  fresh: { card: "shadow-[inset_3px_0_0_#10b981,0_1px_2px_rgba(17,17,16,0.04)]", tip: "Contacted in the last 7 days" },
+  stale: { card: "shadow-[inset_3px_0_0_#f59e0b,0_1px_2px_rgba(17,17,16,0.04)]", tip: "Not contacted in over 7 days" },
 };
 
 /** A pipeline card as a buyer for the call session, when it has no record in the buyer list yet. */
@@ -316,10 +316,7 @@ export function PipelineView({
 
   return (
     <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
-      <header className="shrink-0 bg-navy text-white">
-        <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
-          <AdminNav active={board.nav} />
-          <div className="ml-auto flex items-center gap-2 text-sm">
+      <PageHeader active={board.nav} tools={
             <BuyerHeaderTools
               actions={
                 <>
@@ -329,9 +326,9 @@ export function PipelineView({
               disabled={refreshing}
               title="Refresh from GHL"
               aria-label="Refresh"
-              className="rounded-md p-1.5 hover:bg-white/10 disabled:opacity-60"
+              className={headerIconBtn}
             >
-              <Svg className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`}>
+              <Svg className={`h-[18px] w-[18px] ${refreshing ? "animate-spin" : ""}`}>
                 <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                 <path d="M21 3v6h-6" />
               </Svg>
@@ -339,9 +336,7 @@ export function PipelineView({
                 </>
               }
             />
-          </div>
-        </div>
-      </header>
+      } />
 
       <BoardTabs view="pipeline" />
 
@@ -432,7 +427,7 @@ export function PipelineView({
                     setDragId(null);
                     setOverStage(null);
                   }}
-                  className={`flex w-[86vw] max-w-[320px] shrink-0 snap-center flex-col rounded-xl border bg-canvas/60 md:w-[300px] ${
+                  className={`flex w-[86vw] max-w-[320px] shrink-0 snap-center flex-col rounded-xl border bg-ink/[0.025] md:w-[300px] ${
                     overStage === s.id ? "border-navy/40 bg-navy/[0.04]" : "border-line"
                   }`}
                 >
@@ -441,7 +436,7 @@ export function PipelineView({
                       {cards.length > 0 && <Check on={nPicked === cards.length} some={nPicked > 0} onChange={() => toggleAll(ids)} label={`Select all in ${s.name}`} />}
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.name}</span>
                       {waiting > 0 && (
-                        <span className="rounded-full bg-[#0A7CFF] px-1.5 text-[11px] font-semibold leading-5 text-white" title="Waiting on a reply from us">
+                        <span className="rounded-full bg-navy px-1.5 text-[11px] font-semibold leading-5 text-white" title="Waiting on a reply from us">
                           {waiting}
                         </span>
                       )}
@@ -463,8 +458,8 @@ export function PipelineView({
                           onDragEnd={() => setDragId(null)}
                           onClick={() => openAt(o.id, null)}
                           title={TONE[tone].tip}
-                          className={`group cursor-pointer rounded-xl p-3.5 shadow-sm transition-shadow hover:shadow-md ${TONE[tone].card} ${
-                            on ? "ring-2 !ring-navy/70" : "ring-1"
+                          className={`group cursor-pointer rounded-xl bg-white p-3.5 transition-colors ${TONE[tone].card} ${
+                            on ? "ring-2 ring-navy/60" : "ring-1 ring-line hover:ring-ink/15"
                           } ${dragId === o.id ? "opacity-40" : ""}`}
                         >
                           <div className="flex items-start gap-2.5">
@@ -514,11 +509,11 @@ export function PipelineView({
                             </div>
                           )}
                           <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px]">
-                            {o.needsReply && <span className="rounded-full bg-[#0A7CFF]/10 px-1.5 py-px font-medium text-[#0A7CFF]">{o.waiting.call && !o.waiting.text ? "Missed call" : "Needs reply"}</span>}
+                            {o.needsReply && <span className="rounded-full bg-navy/10 px-1.5 py-px font-medium text-navy">{o.waiting.call && !o.waiting.text ? "Missed call" : "Needs reply"}</span>}
                             <span className="ml-auto flex shrink-0 items-center gap-1.5 text-muted" title="Time in this stage">
                               {inStage}d
                               {owner && (
-                                <span title={owner} className="grid h-5 w-5 place-items-center rounded-full bg-navy text-[9px] font-semibold text-white">
+                                <span title={owner} className="grid h-5 w-5 place-items-center rounded-full bg-navy/10 text-[9px] font-semibold text-navy">
                                   {initials(owner)}
                                 </span>
                               )}
@@ -579,7 +574,7 @@ export function PipelineView({
       })()}
       {adding && pipeline && <AddBuyer stages={pipeline.stages} onClose={() => setAdding(false)} onError={setToast} />}
       {toast && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-2 text-sm text-white shadow-lg" role="status">
+        <div className="fixed bottom-4 left-1/2 z-[100] -translate-x-1/2 rounded-lg bg-ink px-4 py-2 text-sm text-white shadow-lg" role="status">
           {toast}
         </div>
       )}
@@ -668,23 +663,23 @@ export function DealCard({
 
   return (
     <>
-      <div className="fixed inset-0 z-[80] bg-navy-deep/40 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="fixed inset-x-0 top-0 z-[90] flex h-[var(--app-h,100dvh)] flex-col bg-white shadow-2xl md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(880px,calc(100dvh-3rem))] md:w-[min(1120px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1120px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:overflow-hidden md:rounded-2xl">
+      <div className="fixed inset-0 z-[80] bg-ink/30" onClick={onClose} />
+      <aside className="fixed inset-x-0 top-0 z-[90] flex h-[var(--app-h,100dvh)] flex-col bg-white shadow-2xl md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(880px,calc(100dvh-3rem))] md:w-[min(1120px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1120px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:overflow-hidden md:rounded-xl">
         <div className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-3 pb-3 pt-3 max-md:[border-top:env(safe-area-inset-top)_solid_var(--color-navy)] md:px-5">
           <button onClick={onClose} aria-label="Back" className="-ml-1 text-navy md:hidden">
             <Svg className="h-7 w-7">{P.back}</Svg>
           </button>
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white">{initials(o.contactName) || "?"}</div>
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">{initials(o.contactName) || "?"}</div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-lg font-semibold leading-tight">{o.contactName}</div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted">
               {o.company && <span className="truncate">{o.company}</span>}
               {o.company && stage && <span aria-hidden>·</span>}
-              {stage && <span className="shrink-0 rounded-full bg-gold-soft px-2 py-px font-medium text-navy">{stage}</span>}
+              {stage && <span className="shrink-0 rounded-full bg-navy/10 px-2 py-px font-medium text-navy">{stage}</span>}
               {stage && <span className="shrink-0">{days(o.stageAt, now)}d in stage</span>}
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" title="Close" className="hidden grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F0F2F5] text-ink/60 transition-colors hover:bg-[#E4E7EC] hover:text-ink md:grid">
+          <button onClick={onClose} aria-label="Close" title="Close" className="hidden grid h-8 w-8 shrink-0 place-items-center rounded-full bg-canvas text-ink/60 transition-colors hover:bg-line hover:text-ink md:grid">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
           </button>
         </div>
@@ -857,29 +852,29 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
   const upcoming = (tasks ?? []).filter((t) => !t.done && t.due).sort((a, b) => a.due! - b.due!);
   const day = (ms: number) => new Date(ms).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
   const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const box = "rounded-xl border border-[#D3D8E0] bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]";
-  const head = "mb-3 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-navy";
+  const box = "rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]";
+  const head = "mb-3 flex items-center justify-between text-sm font-semibold text-ink";
   return (
     <>
-      <div className="fixed inset-0 z-[80] bg-navy-deep/25 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="fixed inset-x-0 top-0 z-[90] flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-[#F5F6F8] md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(640px,calc(100dvh-4rem))] md:w-[min(920px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(920px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-2xl md:border md:border-[#D3D8E0] md:shadow-2xl">
-        <div className="flex shrink-0 items-center gap-3 border-b border-[#D3D8E0] bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-navy to-navy-deep text-sm font-semibold text-white">{initials(o.contactName) || "?"}</span>
+      <div className="fixed inset-0 z-[80] bg-ink/30" onClick={onClose} />
+      <div className="fixed inset-x-0 top-0 z-[90] flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(640px,calc(100dvh-4rem))] md:w-[min(920px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(920px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:border md:border-line md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
+        <div className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">{initials(o.contactName) || "?"}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-semibold leading-tight">{o.contactName}</span>
             <span className="block truncate text-xs text-muted">{[o.company, stage].filter(Boolean).join(" · ")}</span>
           </span>
-          <a href={o.url} target="_blank" rel="noreferrer" title="Open in GHL" aria-label="Open in GHL" className="grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-[#F0F2F5]">
+          <a href={o.url} target="_blank" rel="noreferrer" title="Open in GHL" aria-label="Open in GHL" className="grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-canvas">
             <GhlMark className="h-[18px] w-[18px]" />
           </a>
-          <button onClick={onClose} aria-label="Close" title="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F0F2F5] text-ink/60 transition-colors hover:bg-[#E4E7EC] hover:text-ink">
+          <button onClick={onClose} aria-label="Close" title="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-canvas text-ink/60 transition-colors hover:bg-line hover:text-ink">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden>
               <path d="M7 7l10 10M17 7 7 17" />
             </svg>
           </button>
         </div>
         {/* Split down the middle by a line: tasks, tags, calendar | notes. */}
-        <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-2 md:divide-x md:divide-[#D3D8E0] md:overflow-hidden">
+        <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-2 md:divide-x md:divide-line md:overflow-hidden">
           <div className="min-h-0 space-y-3 p-3 md:overflow-y-auto md:overscroll-contain">
             <section className={box}>
               <div className={head}>Tasks</div>
@@ -888,14 +883,14 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
             <section className={box}>
               <div className={head}>
                 Tags
-                {o.tags.length > 0 && <span className="font-semibold normal-case tracking-normal text-muted">{o.tags.length}</span>}
+                {o.tags.length > 0 && <span className="font-medium text-muted">{o.tags.length}</span>}
               </div>
               <TagEditor tags={o.tags} onSet={(t, on) => setGhlContactTag(o.contactId, t, on, board.key)} />
             </section>
             <section className={box}>
               <div className={head}>
                 Calendar
-                <a href={o.url} target="_blank" rel="noreferrer" className="rounded-full bg-navy px-3 py-1 text-[11px] font-semibold normal-case tracking-normal text-white hover:bg-navy-deep">
+                <a href={o.url} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink hover:bg-canvas">
                   Book in GHL
                 </a>
               </div>
@@ -916,7 +911,7 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
               )}
             </section>
           </div>
-          <div className="min-h-0 p-3 max-md:border-t max-md:border-[#D3D8E0] md:overflow-y-auto md:overscroll-contain">
+          <div className="min-h-0 p-3 max-md:border-t max-md:border-line md:overflow-y-auto md:overscroll-contain">
             <NotesLog b={b} contactId={o.contactId} calls={[]} onContact={() => {}} />
           </div>
         </div>
@@ -980,18 +975,18 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
     setBuyerStar(row.id, on, board.key).catch(() => setStarred(!on));
   };
   const stage = stages.find((s) => s.id === o.stageId)?.name;
-  const action = "grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-[#F0F2F5] hover:text-navy";
+  const action = "grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-navy";
   return (
     <>
-      <div className="fixed inset-0 z-[80] bg-navy-deep/25 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="fixed inset-0 z-[90] flex gap-3 bg-[#EEF0F3] md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(680px,calc(100dvh-4rem))] md:w-[min(1040px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1040px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-2xl md:p-3 md:shadow-2xl">
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-xl md:border md:border-[#D3D8E0] md:shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
-          <div className="flex shrink-0 items-center gap-3 border-b border-[#D3D8E0] bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-5">
+      <div className="fixed inset-0 z-[80] bg-ink/30" onClick={onClose} />
+      <div className="fixed inset-0 z-[90] flex gap-3 bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(680px,calc(100dvh-4rem))] md:w-[min(1040px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1040px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:p-3 md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-xl md:border md:border-line md:shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
+          <div className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-5">
             <button onClick={onClose} aria-label="Back" className="-ml-1 text-navy md:hidden">
               <Svg className="h-7 w-7">{P.back}</Svg>
             </button>
             <button onClick={() => setDetails((d) => !d)} title="Contact details" className="flex min-w-0 flex-1 items-center gap-3 text-left">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-navy to-navy-deep text-sm font-semibold text-white">{initials(o.contactName) || "?"}</span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">{initials(o.contactName) || "?"}</span>
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-semibold leading-tight">{o.contactName}</span>
                 <span className="block truncate text-xs tabular-nums text-muted">{[o.phone && fmtPhone(o.phone), stage].filter(Boolean).join(" · ")}</span>
@@ -1012,7 +1007,7 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
                   <path d="M12 11v5M12 8h.01" />
                 </svg>
               </button>
-              <button onClick={onClose} aria-label="Close" title="Close" className="ml-1 hidden h-8 w-8 place-items-center rounded-full bg-[#F0F2F5] text-ink/60 transition-colors hover:bg-[#E4E7EC] hover:text-ink md:grid">
+              <button onClick={onClose} aria-label="Close" title="Close" className="ml-1 hidden h-8 w-8 place-items-center rounded-full bg-canvas text-ink/60 transition-colors hover:bg-line hover:text-ink md:grid">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden>
                   <path d="M7 7l10 10M17 7 7 17" />
                 </svg>
@@ -1024,7 +1019,7 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
           ) : (
             <Bubbles messages={messages} now={now} onRetry={retry} name={o.contactName} empty={<div className="py-16 text-center text-sm text-muted">{card ? "No texts yet" : "Loading…"}</div>} />
           )}
-          <div className="shrink-0 border-t border-[#D3D8E0] px-3 pb-[max(0.75rem,var(--sab))] pt-3">
+          <div className="shrink-0 border-t border-line px-3 pb-[max(0.75rem,var(--sab))] pt-3">
             {card?.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
             {o.phone ? <Composer onSend={send} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
           </div>
@@ -1075,7 +1070,7 @@ function ActionBar({ o, onOpen, onCall }: { o: Opp; onOpen: (f: Focus) => void; 
           </>,
         )}
         {o.tags.length > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#2563EB] px-1 text-[10px] font-semibold leading-none text-white">{o.tags.length}</span>
+          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-navy px-1 text-[10px] font-semibold leading-none text-white">{o.tags.length}</span>
         )}
       </button>
       <button onClick={stop("notes")} title="Notes" aria-label="Notes" className={btn}>
@@ -1108,8 +1103,8 @@ function ActionBar({ o, onOpen, onCall }: { o: Opp; onOpen: (f: Focus) => void; 
 
 function Panel({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
-    <div id={id} className="scroll-mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line">
-      <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted">{title}</div>
+    <div id={id} className="scroll-mt-4 rounded-xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(17,17,16,0.04)]">
+      <div className="mb-2.5 text-sm font-semibold text-ink">{title}</div>
       {children}
     </div>
   );
@@ -1210,7 +1205,7 @@ function AddBuyer({ stages, onClose, onError }: { stages: { id: string; name: st
   const [err, setErr] = useState<string | null>(null);
   return (
     <>
-      <div className="fixed inset-0 z-[80] bg-black/30" onClick={onClose} />
+      <div className="fixed inset-0 z-[80] bg-ink/30" onClick={onClose} />
       <form
         action={(f) =>
           start(async () => {
@@ -1221,7 +1216,7 @@ function AddBuyer({ stages, onClose, onError }: { stages: { id: string; name: st
             } else onClose();
           })
         }
-        className="fixed left-1/2 top-[15vh] z-[90] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 space-y-3 rounded-xl bg-white p-4 text-sm shadow-2xl"
+        className="fixed left-1/2 top-[15vh] z-[90] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 space-y-3 rounded-xl border border-line bg-white p-4 text-sm shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]"
       >
         <h2 className="font-semibold">Add {board.noun}</h2>
         <input type="hidden" name="board" value={board.key} />
@@ -1240,7 +1235,7 @@ function AddBuyer({ stages, onClose, onError }: { stages: { id: string; name: st
           <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-muted hover:text-ink">
             Cancel
           </button>
-          <button disabled={pending} className="rounded-md bg-navy px-3 py-1.5 font-medium text-white hover:bg-navy-deep disabled:opacity-50">
+          <button disabled={pending} className="inline-flex h-9 items-center rounded-lg bg-navy px-3.5 font-medium text-white hover:bg-navy-deep disabled:opacity-50">
             {pending ? "Adding…" : "Add"}
           </button>
         </div>
@@ -1328,7 +1323,7 @@ function ChoiceRow({ name, value, options, onSave }: { name: string; value: stri
             <button
               key={x}
               onClick={() => toggle(x)}
-              className={`rounded-full px-2 py-0.5 text-xs ring-1 ring-inset ${picked.includes(x) ? "bg-navy text-white ring-navy" : "bg-white text-muted ring-line hover:text-ink"}`}
+              className={`rounded-full px-2 py-0.5 text-xs ring-1 ring-inset ${picked.includes(x) ? "bg-navy/[0.06] font-medium text-navy ring-navy/30" : "bg-white text-muted ring-line hover:text-ink"}`}
             >
               {x}
             </button>
@@ -1369,7 +1364,7 @@ function BuyBox({ contactId, fields }: { contactId: string; fields: NonNullable<
         );
       })}
       {!all && fields.length > 16 && empty > 0 && (
-        <button onClick={() => setAll(true)} className="w-full py-2 text-left text-xs font-medium text-[#0A7CFF]">
+        <button onClick={() => setAll(true)} className="w-full py-2 text-left text-xs font-medium text-navy">
           + {empty} empty
         </button>
       )}

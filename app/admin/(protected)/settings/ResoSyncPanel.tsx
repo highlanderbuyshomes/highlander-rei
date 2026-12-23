@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { btnPrimary, card, cardTitle } from "../_ui/look";
 
 type SyncResult = {
   fetched: number;
@@ -122,49 +123,36 @@ export default function ResoSyncPanel({ configured, lastLiveSync }: { configured
     }
   }
 
+  const off = status === "running" || !configured;
   return (
-    <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "14px", padding: "28px" }}>
-      <div style={{ fontSize: "14px", fontWeight: 600, color: "#1a1a1a", marginBottom: "4px" }}>ARMLS RESO Web API</div>
-      <div style={{ fontSize: "12px", color: "#6b6b66", marginBottom: "16px" }}>
+    <div className={`${card} p-5 sm:p-6`}>
+      <h2 className={`${cardTitle} mb-1`}>ARMLS RESO Web API</h2>
+      <p className="mb-4 text-sm text-muted">
         Pulls Active, Under Contract, Pending, and Closed listings for all of ARMLS into Property &amp; Search — powers the Deal Search 70% rule ranking with real MLS data instead of an empty table. The manual Closed month-by-month backfill now covers the whole MLS and is very large.
-      </div>
+      </p>
 
-      <div style={{ fontSize: "12px", color: lastLiveSync ? "#3a7a50" : "#946200", marginBottom: "16px" }}>
+      <p className={`mb-4 text-sm ${lastLiveSync ? "text-emerald-700" : "text-amber-700"}`}>
         Live sync (every 10 min): {lastLiveSync ? `last ran ${ago(lastLiveSync)}` : "hasn't run yet"}. The button below is only for a manual full re-pull.
-      </div>
+      </p>
 
       {!configured ? (
-        <div style={{ fontSize: "11px", color: "#946200", marginBottom: "16px", lineHeight: 1.6, background: "#fff7e6", border: "1px solid #ead18a", borderRadius: "8px", padding: "12px 14px" }}>
+        <div className="mb-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-3 text-xs leading-relaxed text-amber-800">
           Not configured yet. Add <code>RESO_ACCESS_TOKEN</code> (the non-expiring access token from ARMLS/Spark) to <code>.env.local</code> — never entered here. The Spark feed&apos;s OAuth key isn&apos;t needed for requests. Only set <code>RESO_API_URL</code> too if ARMLS gives you a different base URL than Spark&apos;s standard one.
         </div>
       ) : (
-        <div style={{ fontSize: "11px", color: "#6b6b66", marginBottom: "16px", lineHeight: 1.6 }}>
+        <p className="mb-4 text-xs leading-relaxed text-muted">
           Uses <code>RESO_ACCESS_TOKEN</code> set as an environment variable — not entered here.
-        </div>
+        </p>
       )}
 
-      <button
-        onClick={handleSync}
-        disabled={status === "running" || !configured}
-        style={{
-          padding: "10px 24px",
-          background: status === "running" || !configured ? "#c8c7c1" : "#1a1a1a",
-          color: "#ffffff",
-          border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: 600,
-          cursor: status === "running" || !configured ? "not-allowed" : "pointer", fontFamily: "inherit",
-        }}
-      >
-        {status === "running" ? "Syncing..." : "Sync MLS Data"}
+      <button onClick={handleSync} disabled={status === "running" || !configured} className={`${btnPrimary} ${off ? "cursor-not-allowed" : ""}`}>
+        {status === "running" ? "Syncing..." : "Sync MLS data"}
       </button>
 
-      {message && (
-        <div style={{ marginTop: "14px", fontSize: "12.5px", color: status === "error" ? "#c0392b" : status === "done" ? "#3a7a50" : "#6b6b66" }}>
-          {message}
-        </div>
-      )}
+      {message && <div className={`mt-3 text-sm ${status === "error" ? "text-red-700" : status === "done" ? "text-emerald-700" : "text-muted"}`}>{message}</div>}
 
       {result && result.errors.length > 0 && (
-        <div style={{ marginTop: "12px", padding: "12px", background: "#fff7e6", border: "1px solid #ead18a", borderRadius: "8px", fontSize: "11.5px", color: "#946200" }}>
+        <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-3 text-xs leading-relaxed text-amber-800">
           {result.errors.length} listing{result.errors.length === 1 ? "" : "s"} failed to sync (first: {result.errors[0].listingNumber} — {result.errors[0].message})
         </div>
       )}

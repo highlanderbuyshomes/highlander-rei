@@ -8,6 +8,8 @@ import type { Task } from "@/lib/hub/tasks";
 import { ago } from "@/lib/hub/format";
 import { loadBuyerHeaderData, setHeaderTaskDone, type BuyerAlert, type BuyerHeaderData } from "./buyer-header-actions";
 import { useBoard } from "./board-context";
+import { headerIconBtn } from "../../hub-nav";
+import { card } from "../../_ui/look";
 
 type Panel = "alerts" | "tasks" | "calendar";
 const PANELS: { key: Panel; label: string }[] = [
@@ -78,52 +80,52 @@ export function BuyerHeaderTools({ status, actions, allBoards = false }: {
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [panel]);
-  if (!data) return <div className="h-8 w-24" />;
-
-  const { viewerId, today } = data;
-  const openTasks = data.tasks.filter((t) => t.status === "open");
+  // The icons draw right away (no jump in the header); their counts and panels arrive with the data.
+  const viewerId = data?.viewerId ?? "";
+  const today = data?.today ?? "";
+  const openTasks = data?.tasks.filter((t) => t.status === "open") ?? [];
   const myOpen = openTasks.filter((t) => t.assigneeIds.includes(viewerId));
   const myOverdue = myOpen.filter((t) => t.due < today).length;
-  const todayAppts = data.appointments.filter((a) => dayKey(a.at) === today).length;
-  const badges: Record<Panel, number> = { alerts: data.alerts.length, tasks: myOverdue || myOpen.length, calendar: todayAppts + myOpen.filter((t) => t.due === today).length };
-  const tone = (k: Panel) => ((k === "alerts" && badges.alerts) || (k === "tasks" && myOverdue) ? "bg-red-500 text-white" : "bg-gold text-navy-deep");
+  const todayAppts = data?.appointments.filter((a) => dayKey(a.at) === today).length ?? 0;
+  const badges: Record<Panel, number> = { alerts: data?.alerts.length ?? 0, tasks: myOverdue || myOpen.length, calendar: todayAppts + myOpen.filter((t) => t.due === today).length };
+  const tone = (k: Panel) => ((k === "alerts" && badges.alerts) || (k === "tasks" && myOverdue) ? "bg-red-500 text-white" : "bg-navy text-white");
 
   return (
     <>
-      <div className="flex items-center justify-end gap-2 text-sm">
+      <div className="flex items-center justify-end gap-1 text-sm">
       {status}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5">
         {PANELS.map((p) => (
-          <button key={p.key} onClick={() => setPanel(p.key)} title={p.label} aria-label={p.label} className="relative rounded-md p-1.5 text-white/85 hover:bg-white/10 hover:text-white">
-            <Icon name={p.key} className="h-5 w-5" />
+          <button key={p.key} onClick={() => data && setPanel(p.key)} title={p.label} aria-label={p.label} className={headerIconBtn}>
+            <Icon name={p.key} className="h-[18px] w-[18px]" />
             {badges[p.key] > 0 && (
-              <span className={`absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold leading-none ring-2 ring-navy ${tone(p.key)}`}>
+              <span className={`absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-semibold leading-none ring-2 ring-white ${tone(p.key)}`}>
                 {badges[p.key]}
               </span>
             )}
           </button>
         ))}
       </div>
-      <span className="mx-0.5 h-5 w-px bg-white/15 max-sm:hidden" />
+      <span className="mx-1 h-5 w-px bg-line max-sm:hidden" />
       {actions}
       </div>
-      {panel && (
+      {panel && data && (
         <div className="fixed inset-0 z-[90] flex justify-end text-ink">
-          <button aria-label="Close" onClick={() => setPanel(null)} className="absolute inset-0 bg-navy-deep/30 backdrop-blur-[1px]" />
-          <aside className="animate-menu-in relative flex h-full w-full max-w-[460px] flex-col bg-canvas shadow-2xl">
-            <div className="flex items-center gap-1 bg-navy px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] text-white">
+          <button aria-label="Close" onClick={() => setPanel(null)} className="absolute inset-0 bg-ink/20" />
+          <aside className="animate-menu-in relative flex h-full w-full max-w-[460px] flex-col border-l border-line bg-canvas shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
+            <div className="flex items-center gap-1 border-b border-line bg-white px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))]">
               {PANELS.map((p) => (
                 <button
                   key={p.key}
                   onClick={() => setPanel(p.key)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${panel === p.key ? "bg-white/15 text-white" : "text-white/65 hover:text-white"}`}
+                  className={`flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${panel === p.key ? "bg-navy/[0.08] text-navy" : "text-muted hover:bg-canvas hover:text-ink"}`}
                 >
                   <Icon name={p.key} className="h-4 w-4" />
                   <span className="max-sm:hidden">{p.label}</span>
                   {badges[p.key] > 0 && <span className={`rounded-full px-1.5 text-[11px] font-semibold ${tone(p.key)}`}>{badges[p.key]}</span>}
                 </button>
               ))}
-              <button onClick={() => setPanel(null)} aria-label="Close" className="ml-auto rounded-md p-1.5 text-white/70 hover:bg-white/10 hover:text-white">
+              <button onClick={() => setPanel(null)} aria-label="Close" className={`ml-auto ${headerIconBtn}`}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
@@ -142,20 +144,20 @@ export function BuyerHeaderTools({ status, actions, allBoards = false }: {
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">{children}</section>;
+  return <section className={`overflow-hidden ${card}`}>{children}</section>;
 }
 
 function Alerts({ alerts, now }: { alerts: BuyerAlert[]; now: number }) {
   return (
     <Card>
       <div className="flex items-center border-b border-line px-4 py-2.5">
-        <h2 className="font-semibold">Waiting on a reply</h2>
+        <h2 className="text-sm font-semibold">Waiting on a reply</h2>
       </div>
       <ul className="divide-y divide-line">
         {alerts.map((a) => (
           <li key={a.id}>
             <Link href={a.href} className="flex items-start gap-3 px-4 py-2.5 text-sm hover:bg-canvas/70">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#0A7CFF]" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-navy" />
               <span className="min-w-0 flex-1">
                 <span className="flex justify-between gap-2">
                   <span className="truncate font-medium">{a.name}</span>
@@ -215,15 +217,15 @@ function Tasks({ data, onChanged }: { data: BuyerHeaderData; onChanged: () => vo
   return (
     <Card>
       <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-        <h2 className="font-semibold">Tasks</h2>
-        <div className="ml-2 flex rounded-md bg-canvas p-0.5 text-xs">
+        <h2 className="text-sm font-semibold">Tasks</h2>
+        <div className="ml-2 flex rounded-lg bg-ink/[0.05] p-0.5 text-xs">
           {(["mine", "team", "done"] as const).map((v) => (
-            <button key={v} onClick={() => setView(v)}  className={`rounded px-2 py-1 capitalize disabled:opacity-40 ${view === v ? "bg-white shadow-sm" : "text-muted"}`}>
+            <button key={v} onClick={() => setView(v)}  className={`rounded-md px-2 py-1 font-medium capitalize disabled:opacity-40 ${view === v ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"}`}>
               {v}
             </button>
           ))}
         </div>
-        <Link href="/admin/tasks" className="ml-auto rounded-md bg-gold px-2.5 py-1 text-xs font-semibold text-navy-deep hover:brightness-95">
+        <Link href="/admin/tasks" className="ml-auto inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink hover:bg-canvas">
           + Task
         </Link>
       </div>
@@ -267,7 +269,7 @@ function Calendar({ data, onChanged }: { data: BuyerHeaderData; onChanged: () =>
       <Card>
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <button onClick={() => shift(-1)} aria-label="Previous month" className="rounded p-1 text-muted hover:bg-canvas hover:text-ink">‹</button>
-          <h2 className="font-semibold">{first.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h2>
+          <h2 className="text-sm font-semibold">{first.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h2>
           <button onClick={() => shift(1)} aria-label="Next month" className="rounded p-1 text-muted hover:bg-canvas hover:text-ink">›</button>
         </div>
         <div className="grid grid-cols-7 gap-1 p-3 text-center text-xs">
@@ -287,7 +289,7 @@ function Calendar({ data, onChanged }: { data: BuyerHeaderData; onChanged: () =>
               >
                 {Number(k.slice(8))}
                 <span className="mt-0.5 flex h-1.5 gap-0.5">
-                  {e?.appts.length ? <span className={`h-1.5 w-1.5 rounded-full ${sel ? "bg-white" : "bg-[#0A7CFF]"}`} /> : null}
+                  {e?.appts.length ? <span className={`h-1.5 w-1.5 rounded-full ${sel ? "bg-white" : "bg-navy"}`} /> : null}
                   {e?.tasks.length ? <span className="h-1.5 w-1.5 rounded-full bg-gold" /> : null}
                 </span>
                 <span className="sr-only">{n} items</span>
@@ -296,21 +298,21 @@ function Calendar({ data, onChanged }: { data: BuyerHeaderData; onChanged: () =>
           })}
         </div>
         <div className="flex gap-3 border-t border-line px-4 py-2 text-[11px] text-muted">
-          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[#0A7CFF]" />Appointment</span>
+          <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-navy" />Appointment</span>
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-gold" />Task due</span>
         </div>
       </Card>
       <Card>
         <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-          <h2 className="font-semibold">{label}</h2>
-          <Link href="/admin/tasks" className="ml-auto rounded-md bg-gold px-2.5 py-1 text-xs font-semibold text-navy-deep hover:brightness-95">
+          <h2 className="text-sm font-semibold">{label}</h2>
+          <Link href="/admin/tasks" className="ml-auto inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink hover:bg-canvas">
             + Task
           </Link>
         </div>
         <ul className="divide-y divide-line">
           {agenda?.appts.map((a) => (
             <li key={a.id} className="flex items-start gap-3 px-4 py-2.5 text-sm">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#0A7CFF]" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-navy" />
               <span className="min-w-0 flex-1">
                 {a.href ? (
                   <a href={a.href} target="_blank" rel="noreferrer" className="block truncate font-medium hover:text-navy hover:underline">{a.title}</a>

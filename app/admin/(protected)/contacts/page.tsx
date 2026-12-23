@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Contacts | Highlander REI" };
 
 const TYPE_CONFIG: Record<string, { label: string; bg: string; color: string; border: string }> = {
   seller: { label: "Seller", bg: "#fdf3e3", color: "#b45309", border: "#fcd9a0" },
-  buyer:  { label: "Buyer",  bg: "rgba(26,86,219,0.08)", color: "#237f96", border: "rgba(26,86,219,0.25)" },
+  buyer:  { label: "Buyer",  bg: "rgba(26,86,219,0.08)", color: "#2478c5", border: "rgba(26,86,219,0.25)" },
 };
 
 function TypeBadge({ type }: { type: string | null }) {
@@ -72,14 +72,14 @@ export default async function ContactsPage({
       <aside className="admin-workspace-sidebar" style={{ width: "236px", background: "#ffffff", borderRight: "1px solid #e8e6e1", display: "flex", flexDirection: "column", flexShrink: 0, paddingBottom: "24px" }}>
 
         <div className="admin-workspace-sidebar-section" style={{ padding: "16px 14px 12px" }}>
-          <Link href="/admin/contacts/new" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "#1a1a1a", color: "#ffffff", padding: "11px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, textDecoration: "none", letterSpacing: "0.3px" }}>
+          <Link href="/admin/contacts/new" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "#2478c5", color: "#ffffff", padding: "11px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, textDecoration: "none", letterSpacing: "0.3px" }}>
             <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
             Add Contact
           </Link>
         </div>
 
         <div className="admin-workspace-sidebar-section" style={{ padding: "8px 10px 0" }}>
-          <div className="admin-workspace-sidebar-label" style={{ fontSize: "9px", fontWeight: 700, color: "#6b6b66", letterSpacing: "1.8px", textTransform: "uppercase", padding: "0 8px", marginBottom: "4px" }}>CONTACTS</div>
+          <div className="admin-workspace-sidebar-label" style={{ fontSize: "9px", fontWeight: 700, color: "#6b6b66", letterSpacing: "0.04em", textTransform: "uppercase", padding: "0 8px", marginBottom: "4px" }}>Contacts</div>
           {FILTERS.map(({ key, label, count, icon }) => {
             const active = filter === key;
             return (
@@ -112,7 +112,7 @@ export default async function ContactsPage({
 
         <div className="admin-workspace-header" style={{ padding: "28px 32px 0", borderBottom: "1px solid #e8e6e1", background: "#ffffff" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
-            <div style={{ fontFamily: "var(--font-display), serif", fontSize: "28px", color: "#1a1a1a", letterSpacing: "2px" }}>
+            <div style={{ fontSize: "20px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em" }}>
               {filter === "all" ? "ALL CONTACTS" : filter === "seller" ? "SELLERS" : "BUYERS"}
             </div>
             <span style={{ fontSize: "12px", color: "#6b6b66" }}>{contacts.length} contact{contacts.length !== 1 ? "s" : ""}</span>
@@ -124,7 +124,7 @@ export default async function ContactsPage({
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b6b66" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
               <input name="q" defaultValue={q ?? ""} placeholder="Search name, email, company…" style={{ flex: 1, border: "none", background: "transparent", fontSize: "13px", color: "#1a1a1a", outline: "none", padding: "10px 0", fontFamily: "inherit" }} />
             </div>
-            <button type="submit" style={{ padding: "0 20px", background: "#1a1a1a", color: "#ffffff", border: "none", borderRadius: "8px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Search</button>
+            <button type="submit" style={{ padding: "0 20px", background: "#2478c5", color: "#ffffff", border: "none", borderRadius: "8px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Search</button>
             {hasSearch && (
               <Link href="/admin/contacts?type=all" style={{ padding: "0 14px", background: "#ffffff", color: "#6b6b66", border: "1px solid #d9d6cf", borderRadius: "8px", fontSize: "12.5px", display: "flex", alignItems: "center", textDecoration: "none" }}>✕ Clear</Link>
             )}
@@ -138,11 +138,11 @@ export default async function ContactsPage({
                 <circle cx="32" cy="24" r="12" stroke="#1a1a1a" strokeWidth="2"/>
                 <path d="M8 56c0-13.255 10.745-24 24-24s24 10.745 24 24" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round"/>
               </svg>
-              <div style={{ fontFamily: "var(--font-display), serif", fontSize: "20px", color: "#1a1a1a", letterSpacing: "2px", marginBottom: "8px" }}>NO CONTACTS FOUND</div>
+              <div style={{ fontSize: "16px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em", marginBottom: "8px" }}>No contacts found</div>
               <div style={{ fontSize: "13px", color: "#6b6b66", marginBottom: "24px" }}>
                 {q ? "Try adjusting your search." : "Add contacts to quickly attach signers to agreements."}
               </div>
-              <Link href="/admin/contacts/new" style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "#1a1a1a", color: "#ffffff", padding: "11px 24px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, textDecoration: "none" }}>
+              <Link href="/admin/contacts/new" style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "#2478c5", color: "#ffffff", padding: "11px 24px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, textDecoration: "none" }}>
                 <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
                 Add Contact
               </Link>
@@ -168,7 +168,7 @@ export default async function ContactsPage({
                         <div style={{ fontSize: "11px", color: "#6b6b66" }}>{c.name}</div>
                       )}
                     </div>
-                    <div><a href={`mailto:${c.email}`} style={{ fontSize: "12.5px", color: "#237f96", textDecoration: "none" }}>{c.email}</a></div>
+                    <div><a href={`mailto:${c.email}`} style={{ fontSize: "12.5px", color: "#2478c5", textDecoration: "none" }}>{c.email}</a></div>
                     <div style={{ fontSize: "12px", color: "#4a4a4a" }}>{c.phone ?? "—"}</div>
                     <div style={{ fontSize: "12px", color: "#4a4a4a" }}>{c.company ?? "—"}</div>
                     <div><TypeBadge type={c.contactType ?? null} /></div>

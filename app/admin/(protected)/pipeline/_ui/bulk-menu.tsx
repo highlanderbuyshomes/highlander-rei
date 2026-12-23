@@ -79,7 +79,7 @@ function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; class
 /** "Selected Action (12)" — opens the menu. */
 export function SelectedActionButton({ count, onOpen, onClear }: { count: number; onOpen: () => void; onClear: () => void }) {
   return (
-    <div className="flex shrink-0 items-center overflow-hidden rounded-lg bg-navy text-sm font-semibold text-white shadow-sm">
+    <div className="flex shrink-0 items-center overflow-hidden rounded-lg bg-navy text-sm font-medium text-white">
       <button onClick={onOpen} className="flex h-9 items-center gap-2 pl-3 pr-2.5 hover:bg-navy-deep">
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <path d="m12 3 9 16H3Z" />
@@ -161,7 +161,7 @@ export function BulkMenu({
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className={`m-auto overflow-hidden rounded-2xl p-0 shadow-2xl backdrop:bg-navy-deep/40 w-[min(1080px,calc(100vw-24px))]`}
+      className={`m-auto overflow-hidden rounded-xl border border-line p-0 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] backdrop:bg-ink/30 w-[min(1080px,calc(100vw-24px))]`}
     >
       {result ? (
         <Done result={result} item={item!} onClose={() => ref.current?.close()} />
@@ -325,7 +325,7 @@ function Step({ item, people, onBack, onRun }: { item: BulkItem; people: string;
             {item.form === "tags" && tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {tags.map((t) => (
-                  <button key={t} type="button" onClick={() => setTags((x) => x.filter((y) => y !== t))} className="flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 text-xs font-medium text-white">
+                  <button key={t} type="button" onClick={() => setTags((x) => x.filter((y) => y !== t))} className="flex items-center gap-1 rounded-full border border-navy/30 bg-navy/[0.06] px-2.5 py-1 text-xs font-medium text-navy">
                     {t}
                     <span aria-hidden>×</span>
                   </button>
@@ -371,7 +371,7 @@ function Step({ item, people, onBack, onRun }: { item: BulkItem; people: string;
                 const head = o.group && o.group !== list[i - 1]?.group;
                 return (
                   <li key={o.value}>
-                    {head && <div className="bg-canvas/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{o.group}</div>}
+                    {head && <div className="bg-canvas/70 px-3 py-1 text-xs font-medium text-muted">{o.group}</div>}
                     <button
                       type="button"
                       onClick={() => (item.form === "tags" ? setTags((x) => (on ? x.filter((y) => y !== o.value) : [...x, o.value])) : setValue(o.value))}
@@ -403,7 +403,7 @@ function Step({ item, people, onBack, onRun }: { item: BulkItem; people: string;
         </button>
         <button
           disabled={!ready || busy}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-40 ${item.danger ? "bg-red-600 hover:bg-red-700" : "bg-navy hover:bg-navy-deep"}`}
+          className={`inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-medium text-white disabled:opacity-40 ${item.danger ? "bg-red-600 hover:bg-red-700" : "bg-navy hover:bg-navy-deep"}`}
         >
           {busy ? "Working…" : `${item.verb} · ${people}`}
         </button>
@@ -439,7 +439,7 @@ function Done({ result, item, onClose }: { result: BulkResult; item: BulkItem; o
         </ul>
       )}
       <div className="flex justify-end">
-        <button onClick={onClose} className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-deep">
+        <button onClick={onClose} className="inline-flex h-9 items-center rounded-lg bg-navy px-3.5 text-sm font-medium text-white hover:bg-navy-deep">
           Done
         </button>
       </div>

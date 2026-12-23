@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { deleteSession, getSessionUser } from "@/lib/session";
 import { redirect } from "next/navigation";
-import { AdminMenu, ProfileMenu, RefreshButton } from "./AdminNav";
+import { LayoutHeader } from "./AdminNav";
 import { AdminShell, ShellHeader } from "./hub-nav";
 
 export const metadata: Metadata = { title: "Highlander REI — Admin" };
@@ -21,13 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AdminShell role={role}>
       <ShellHeader>
-        <header className="hl-header">
-          <AdminMenu role={role} />
-          <div className="hl-header-actions">
-            <RefreshButton />
-            <ProfileMenu logoutAction={logout} role={role} />
-          </div>
-        </header>
+        <LayoutHeader role={role} logoutAction={logout} />
       </ShellHeader>
       <div className="admin-content-wrap">{children}</div>
     </AdminShell>

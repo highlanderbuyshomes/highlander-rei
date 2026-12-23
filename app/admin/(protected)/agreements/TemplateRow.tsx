@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { btnPrimary, btnSecondary, field, fieldLabel, pill } from "../_ui/look";
 
 type Props = {
   type: string;
@@ -24,53 +25,49 @@ export default function TemplateRow({
   const ready = hasPdf && fieldCount > 0;
 
   return (
-    <div style={{ borderBottom: isLast ? "none" : "1px solid #f0efeb" }}>
+    <div className="border-b border-line last:border-b-0" data-last={isLast || undefined}>
       {/* Main row */}
-      <div className="admin-workspace-table-row template-main-row" style={{ display: "grid", gridTemplateColumns: "1.4fr 1.8fr 110px 1fr", padding: "16px 24px", alignItems: "center", background: "#ffffff" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <span style={{ color: "#6b6b66" }}>{icon}</span>
-          <div>
-            <div style={{ fontSize: "13px", fontWeight: 600, color: "#1a1a1a" }}>{name}</div>
+      <div className="grid gap-3 px-4 py-4 transition-colors hover:bg-canvas/60 sm:px-5 md:grid-cols-[1.4fr_1.8fr_110px_auto] md:items-center">
+        <div className="flex items-center gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-navy/[0.08] text-navy">{icon}</span>
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-ink">{name}</div>
             {updatedAt && (
-              <div style={{ fontSize: "10.5px", color: "#aaa", marginTop: "2px" }}>
+              <div className="mt-0.5 text-xs text-muted">
                 Updated {new Date(updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
               </div>
             )}
           </div>
         </div>
 
-        <div style={{ fontSize: "12px", color: "#4a4a4a", paddingRight: "16px", lineHeight: 1.5 }}>{description}</div>
+        <div className="text-sm leading-relaxed text-muted md:pr-4">{description}</div>
 
         <div>
           {ready ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "3px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 600, background: "#eaf6f0", color: "#3a7a50", border: "1px solid #b8dfc8" }}>
-              <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#3a7a50" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <span className={pill("green")}>
+              <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
               Ready
             </span>
           ) : hasPdf ? (
-            <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 600, background: "#fff7e6", color: "#946200", border: "1px solid #ead18a" }}>
-              Needs Fields
-            </span>
+            <span className={pill("amber")}>Needs fields</span>
           ) : (
-            <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 600, background: "#f0efeb", color: "#6b6b66", border: "1px solid #d9d6cf" }}>
-              No PDF
-            </span>
+            <span className={pill("gray")}>No PDF</span>
           )}
         </div>
 
-        <div style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
+        <div className="flex items-center gap-2 md:justify-end">
           {ready ? (
-            <Link href={`/admin/agreements/new?template=${type}`} style={{ fontSize: "12px", fontWeight: 600, color: "#ffffff", textDecoration: "none", padding: "6px 14px", borderRadius: "6px", background: "#1a1a1a", whiteSpace: "nowrap" }}>
+            <Link href={`/admin/agreements/new?template=${type}`} className={`${btnPrimary} h-8 px-3`}>
               Use
             </Link>
           ) : null}
-          <Link href={`/admin/agreements/templates/${type}`} style={{ fontSize: "12px", color: "#4a4a4a", textDecoration: "none", padding: "6px 12px", border: "1px solid #d9d6cf", borderRadius: "6px", background: "#ffffff", whiteSpace: "nowrap" }}>
-            {hasPdf && fieldCount === 0 ? "Map Fields" : "Edit"}
+          <Link href={`/admin/agreements/templates/${type}`} className={`${btnSecondary} h-8 px-3`}>
+            {hasPdf && fieldCount === 0 ? "Map fields" : "Edit"}
           </Link>
           <button
             onClick={() => setOpen(o => !o)}
             title={hasPdf ? "View / Replace PDF" : "Upload PDF"}
-            style={{ fontSize: "12px", color: open ? "#B8962E" : "#4a4a4a", background: open ? "rgba(184,150,46,0.08)" : "transparent", border: `1px solid ${open ? "rgba(184,150,46,0.35)" : "#d9d6cf"}`, borderRadius: "6px", padding: "6px 10px", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: "5px" }}
+            className={`${btnSecondary} h-8 px-3 ${open ? "border-navy/30 bg-navy/[0.06] text-navy" : ""}`}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
@@ -84,30 +81,26 @@ export default function TemplateRow({
 
       {/* Collapsible upload form */}
       {open && (
-        <form action={upsertAction} className="admin-workspace-table-row template-upload-row" style={{ padding: "12px 24px 16px", display: "flex", gap: "12px", alignItems: "flex-end", background: "#fafaf8", borderTop: "1px solid #f0efeb", flexWrap: "wrap" }}>
+        <form action={upsertAction} className="flex flex-wrap items-end gap-3 border-t border-line bg-canvas/60 px-4 pb-4 pt-3 sm:px-5">
           {hasPdf && (
-            <a href={pdfUrl!} target="_blank" rel="noopener noreferrer" style={{ width: "100%", marginBottom: "8px", fontSize: "11.5px", color: "#3a7a50", textDecoration: "underline" }}>
+            <a href={pdfUrl!} target="_blank" rel="noopener noreferrer" className="w-full text-xs font-medium text-navy hover:underline">
               View current PDF ↗
             </a>
           )}
-          <div style={{ flex: 1 }}>
-            <label style={{ fontSize: "10px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "5px", display: "block", fontWeight: 600 }}>
-              {hasPdf ? "Replace PDF" : "Upload PDF"}
-            </label>
-            <input name="pdfFile" type="file" accept="application/pdf" required style={{ width: "100%", padding: "7px 10px", fontSize: "12px", color: "#1a1a1a", background: "#ffffff", border: "1px solid #d9d6cf", borderRadius: "6px", outline: "none", fontFamily: "inherit" }} />
+          <div className="min-w-[200px] flex-1">
+            <label className={fieldLabel}>{hasPdf ? "Replace PDF" : "Upload PDF"}</label>
+            <input name="pdfFile" type="file" accept="application/pdf" required className={`${field} py-1.5 text-xs`} />
           </div>
-          <div style={{ flex: 1 }}>
-            <label style={{ fontSize: "10px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "5px", display: "block", fontWeight: 600 }}>
-              Notes (optional)
-            </label>
-            <input name="description" defaultValue={currentDescription} placeholder="Internal notes…" style={{ width: "100%", padding: "7px 10px", fontSize: "12px", color: "#1a1a1a", background: "#ffffff", border: "1px solid #d9d6cf", borderRadius: "6px", outline: "none", fontFamily: "inherit" }} />
+          <div className="min-w-[200px] flex-1">
+            <label className={fieldLabel}>Notes (optional)</label>
+            <input name="description" defaultValue={currentDescription} placeholder="Internal notes…" className={field} />
           </div>
-          <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-            <button type="submit" style={{ padding: "8px 18px", background: "#B8962E", color: "#ffffff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-              Save
-            </button>
-            <button type="button" onClick={() => setOpen(false)} style={{ padding: "8px 14px", background: "transparent", color: "#6b6b66", border: "1px solid #d9d6cf", borderRadius: "6px", fontSize: "12px", cursor: "pointer", fontFamily: "inherit" }}>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={() => setOpen(false)} className={btnSecondary}>
               Cancel
+            </button>
+            <button type="submit" className={btnPrimary}>
+              Save
             </button>
           </div>
         </form>

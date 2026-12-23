@@ -94,7 +94,7 @@ export function AgreementDetailView({
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-canvas">
-      <div className="mx-auto w-full min-w-0 max-w-[860px] space-y-4 px-4 py-6 sm:px-6">
+      <div className="w-full min-w-0 max-w-4xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
         <Link href="/admin/agreements" className="inline-flex items-center gap-1 text-sm text-muted transition hover:text-navy">
           <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
           E-Sign
@@ -157,7 +157,7 @@ export function AgreementDetailView({
             </div>
           </section>
         ) : (
-          <section className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-line bg-white px-6 py-9 text-center">
+          <section className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line bg-white px-6 py-9 text-center">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-canvas text-muted">
               <CloudUpload className="h-5 w-5" strokeWidth={1.75} />
             </span>
@@ -324,7 +324,7 @@ export function AgreementDetailView({
         </form>
 
         {/* Danger zone */}
-        <section className="rounded-2xl border border-red-200/70 bg-white p-4 sm:p-5">
+        <section className="rounded-xl border border-red-200/70 bg-white p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-2 text-xs font-medium text-red-600">
             <TriangleAlert className="h-3.5 w-3.5" strokeWidth={2} />
             Danger zone

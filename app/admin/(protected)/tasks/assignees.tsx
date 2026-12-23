@@ -14,7 +14,7 @@ export function AvatarStack({ users, ids, size = "h-6 w-6 text-[10px]" }: { user
       {ids.slice(0, 3).map((id) => {
         const u = users.find((x) => x.id === id);
         return (
-          <span key={id} title={u?.name} className={`flex items-center justify-center rounded-full bg-navy font-semibold text-white ring-2 ring-white ${size}`}>
+          <span key={id} title={u?.name} className={`flex items-center justify-center rounded-full bg-navy/10 font-semibold text-navy ring-2 ring-white ${size}`}>
             {u ? initials(u.name) : "?"}
           </span>
         );
@@ -52,7 +52,7 @@ export function AssigneeChips({ users, value, onChange }: { users: User[]; value
               }`}
             >
               <span
-                className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-semibold ${on ? "bg-gold text-navy-deep" : "bg-canvas text-navy"}`}
+                className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-semibold ${on ? "bg-navy text-white" : "bg-navy/10 text-navy"}`}
               >
                 {on ? "✓" : initials(u.name)}
               </span>

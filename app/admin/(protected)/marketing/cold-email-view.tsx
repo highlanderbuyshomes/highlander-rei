@@ -4,10 +4,10 @@
 import { useMemo, useState, useTransition } from "react";
 import type { ColdBoard, ColdContact, ColdEmailLog } from "@/lib/hub/cold-email";
 import { sendColdEmailAction, type SendResult } from "./actions";
+import { btnPrimary, btnSecondary, card, cardTitle, pill, seg, segItem } from "../_ui/look";
 
 const MAX = 200;
-const card = "rounded-xl border border-line bg-white shadow-sm";
-const label = "text-xs font-semibold uppercase tracking-wider text-muted";
+const label = "text-xs font-medium text-muted";
 const field = "mt-1 w-full rounded-lg border border-line px-3 py-2 text-base outline-none focus:border-navy/40 focus:ring-2 focus:ring-navy/15 sm:text-sm";
 const BOARDS: [ColdBoard, string, string][] = [
   ["sellers", "Sellers", "sellers"],
@@ -79,10 +79,10 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className={`${card} p-4 sm:p-5`}>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-semibold">Write</h2>
-            <div className="ml-auto flex rounded-md bg-canvas p-0.5 text-sm" role="group" aria-label="Send to">
+            <h2 className={cardTitle}>Write</h2>
+            <div className={`${seg} ml-auto`} role="group" aria-label="Send to">
               {BOARDS.map(([key, text]) => (
-                <button key={key} onClick={() => switchBoard(key)} aria-pressed={board === key} className={`rounded px-3 py-1 ${board === key ? "bg-white font-medium shadow-sm" : "text-muted"}`}>
+                <button key={key} onClick={() => switchBoard(key)} aria-pressed={board === key} className={segItem(board === key)}>
                   {text}
                 </button>
               ))}
@@ -110,14 +110,14 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
 
         <section className={`${card} flex min-h-[420px] flex-col overflow-hidden`}>
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-            <h2 className="font-semibold">Recipients</h2>
+            <h2 className={cardTitle}>Recipients</h2>
             <span className={`text-sm ${over ? "font-medium text-red-600" : "text-muted"}`}>
               {picked.size} picked{over ? ` (max ${MAX})` : ""}
             </span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${noun}`} aria-label="Search recipients" className="ml-auto w-full rounded-lg border border-line px-3 py-1.5 text-base outline-none focus:border-navy/40 sm:w-56 sm:text-sm" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${noun}`} aria-label="Search recipients" className="ml-auto h-9 w-full rounded-lg border border-line px-3 text-base outline-none focus:border-navy/40 sm:w-56 sm:text-sm" />
           </div>
           <label className="flex items-center gap-2.5 border-b border-line bg-canvas/50 px-4 py-2 text-sm">
-            <input type="checkbox" checked={allShownPicked} onChange={toggleAll} disabled={!shownWithEmail.length} className="h-4 w-4 accent-[#111110]" />
+            <input type="checkbox" checked={allShownPicked} onChange={toggleAll} disabled={!shownWithEmail.length} className="h-4 w-4" />
             <span>
               Select all{needle ? " shown" : ""} with an email ({shownWithEmail.length})
             </span>
@@ -129,7 +129,7 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
               {shown.map((c) => (
                 <li key={c.id}>
                   <label className={`flex items-center gap-2.5 px-4 py-2 text-sm ${c.email ? "cursor-pointer hover:bg-canvas/60" : "opacity-60"}`}>
-                    <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)} disabled={!c.email && !picked.has(c.id)} className="h-4 w-4 accent-[#111110]" />
+                    <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)} disabled={!c.email && !picked.has(c.id)} className="h-4 w-4" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{c.name || "No name"}</span>
                       <span className="block truncate text-xs text-muted">{c.email ?? "No email"}</span>
@@ -145,15 +145,15 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
                 <span className="mr-auto">
                   Send to <b>{picked.size}</b> {picked.size === 1 ? noun.replace(/s$/, "") : noun}?
                 </span>
-                <button onClick={() => setConfirming(false)} className="rounded-lg px-3 py-2 text-muted hover:bg-canvas">
+                <button onClick={() => setConfirming(false)} className={btnSecondary}>
                   Cancel
                 </button>
-                <button onClick={send} className="rounded-lg bg-ink px-4 py-2 font-medium text-white hover:bg-ink/85">
+                <button onClick={send} className={btnPrimary}>
                   Yes, send
                 </button>
               </div>
             ) : (
-              <button onClick={() => setConfirming(true)} disabled={!ready || sending} className="w-full rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white hover:bg-ink/85 disabled:opacity-40">
+              <button onClick={() => setConfirming(true)} disabled={!ready || sending} className={`${btnPrimary} h-10 w-full`}>
                 {sending ? `Sending to ${picked.size}…` : `Send to ${picked.size} ${noun}`}
               </button>
             )}
@@ -182,8 +182,8 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
       </div>
 
       <section className={`${card} overflow-hidden`}>
-        <div className="border-b border-line px-4 py-2.5">
-          <h2 className="font-semibold">Recent sends</h2>
+        <div className="border-b border-line px-4 py-3">
+          <h2 className={cardTitle}>Recent sends</h2>
         </div>
         {recent.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted">Nothing sent yet.</p>
@@ -199,7 +199,7 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
                 <span className="text-xs capitalize text-muted">{r.board}</span>
                 <span
                   title={r.error ?? undefined}
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.status === "sent" ? "bg-emerald-50 text-emerald-700" : r.status === "skipped" ? "bg-canvas text-muted" : "bg-red-50 text-red-700"}`}
+                  className={`capitalize ${pill(r.status === "sent" ? "green" : r.status === "skipped" ? "gray" : "red")}`}
                 >
                   {r.status}
                 </span>
