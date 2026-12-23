@@ -119,7 +119,7 @@ export function Bubbles({
   const time = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   return (
-    <div ref={box} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-[#F5F6F8] px-3 py-4 md:px-6">
+    <div ref={box} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-canvas px-3 py-4 md:px-6">
       <div className="mx-auto flex max-w-3xl flex-col">
         {!messages.length && empty}
         {messages.map((m, i) => {
@@ -148,9 +148,9 @@ export function Bubbles({
             <div key={m.id} className={`flex flex-col ${groupStart ? "mt-3" : "mt-1"}`}>
               {newDay && (
                 <div className={`mb-2 flex items-center gap-3 text-[11px] font-medium text-muted ${i ? "mt-4" : ""}`}>
-                  <span className="h-px flex-1 bg-[#E4E7EC]" />
+                  <span className="h-px flex-1 bg-line" />
                   {day}
-                  <span className="h-px flex-1 bg-[#E4E7EC]" />
+                  <span className="h-px flex-1 bg-line" />
                 </div>
               )}
               {i === firstNew && (
@@ -163,20 +163,20 @@ export function Bubbles({
               {m.media.map((src) => (
                 <a key={src} href={src} target="_blank" rel="noreferrer" className={`mb-1 max-w-[60%] ${side} ${m.out ? "" : "ml-8"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="Picture" loading="lazy" className="max-h-72 rounded-2xl bg-[#E4E7EC] object-cover ring-1 ring-[#D3D8E0]" />
+                  <img src={src} alt="Picture" loading="lazy" className="max-h-72 rounded-2xl bg-line object-cover ring-1 ring-line" />
                 </a>
               ))}
               {m.body && (
                 <div className={`flex max-w-[78%] items-end gap-2 ${side}`}>
                   {!m.out && (
-                    <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#E4E7EC] text-[10px] font-semibold text-navy ${groupEnd ? "" : "invisible"}`}>{initial}</span>
+                    <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-line text-[10px] font-semibold text-navy ${groupEnd ? "" : "invisible"}`}>{initial}</span>
                   )}
                   <div
                     title={new Date(m.at).toLocaleString()}
                     className={`whitespace-pre-line rounded-2xl px-3.5 py-2 text-[15px] leading-snug [overflow-wrap:anywhere] ${
                       m.out
                         ? `${failed ? "bg-[#9B3B33]" : "bg-navy"} text-white [&_a]:text-white ${groupEnd ? "rounded-br-md" : ""} ${m.status === "sending" && m.local ? "opacity-70" : ""}`
-                        : `bg-white text-ink shadow-[0_1px_2px_rgba(16,24,40,0.05)] ring-1 ring-[#E4E7EC] ${groupEnd ? "rounded-bl-md" : ""}`
+                        : `bg-white text-ink shadow-[0_1px_2px_rgba(16,24,40,0.05)] ring-1 ring-line ${groupEnd ? "rounded-bl-md" : ""}`
                     }`}
                   >
                     <Linked text={m.body} />
@@ -228,7 +228,7 @@ export function Composer({
     box.current?.focus();
   }
   return (
-    <div className="flex items-end gap-2 rounded-xl border border-[#CBD1DA] bg-white py-1.5 pl-3.5 pr-1.5 shadow-[inset_0_1px_2px_rgba(16,24,40,0.05)] focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15">
+    <div className="flex items-end gap-2 rounded-xl border border-line bg-white py-1.5 pl-3.5 pr-1.5 shadow-[inset_0_1px_2px_rgba(16,24,40,0.05)] focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15">
       <textarea
         ref={box}
         value={draft}
@@ -253,7 +253,7 @@ export function Composer({
           disabled={!draft.trim()}
           title="Send"
           aria-label="Send"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-[#CBD1DA]"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-line"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12h14M13 6l6 6-6 6" />

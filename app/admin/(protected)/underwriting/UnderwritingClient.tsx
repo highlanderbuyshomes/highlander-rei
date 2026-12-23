@@ -133,7 +133,7 @@ export default function UnderwritingClient({ initialAddress = "" }: { initialAdd
     <div style={{ maxWidth: "1100px", padding: "32px" }}>
       {/* Header */}
       <div style={{ marginBottom: "28px" }}>
-        <div style={{ fontFamily: "var(--font-display), serif", fontSize: "36px", color: "#1a1a1a", letterSpacing: "2px", lineHeight: 1 }}>UNDERWRITING</div>
+        <div style={{ fontSize: "20px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em", lineHeight: 1 }}>Underwriting</div>
         <div style={{ fontSize: "12px", color: "#6b6b66", marginTop: "4px" }}>Enter a property address to pull comps and calculate your offer</div>
       </div>
 
@@ -162,7 +162,7 @@ export default function UnderwritingClient({ initialAddress = "" }: { initialAdd
       {isLoading && (
         <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "14px", padding: "60px 40px", textAlign: "center" }}>
           <div style={{ width: "36px", height: "36px", border: "3px solid #e8e6e1", borderTopColor: "#B8962E", borderRadius: "50%", margin: "0 auto 20px", animation: "spin 0.8s linear infinite" }} />
-          <div style={{ fontFamily: "var(--font-display), serif", fontSize: "18px", color: "#1a1a1a", letterSpacing: "1.5px", marginBottom: "8px" }}>PULLING COMPS</div>
+          <div style={{ fontSize: "16px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em", marginBottom: "8px" }}>Pulling comps</div>
           <div style={{ fontSize: "13px", color: "#6b6b66" }}>Analyzing comparable sales — this takes about 20 seconds</div>
         </div>
       )}
@@ -179,7 +179,7 @@ export default function UnderwritingClient({ initialAddress = "" }: { initialAdd
         <>
           {/* Subject */}
           <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "12px", padding: "18px 22px", marginBottom: "14px" }}>
-            <div style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "6px" }}>SUBJECT PROPERTY</div>
+            <div style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "6px" }}>Subject property</div>
             <div style={{ fontSize: "15px", color: "#1a1a1a", fontWeight: 600 }}>{result.subject.address.full}</div>
             <div style={{ fontSize: "12px", color: "#6b6b66", marginTop: "3px" }}>
               {result.subject.beds}bd · {result.subject.fullBaths}ba
@@ -191,25 +191,25 @@ export default function UnderwritingClient({ initialAddress = "" }: { initialAdd
           {/* Stats */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px", marginBottom: "14px" }}>
             <div style={{ background: "#1a1a1a", borderRadius: "12px", padding: "20px 22px" }}>
-              <div style={{ fontSize: "9.5px", color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "8px" }}>ARV ESTIMATE</div>
+              <div style={{ fontSize: "9.5px", color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "8px" }}>Arv estimate</div>
               <div style={{ fontFamily: "var(--font-display), serif", fontSize: "28px", color: "#E8D9A0", letterSpacing: "0.5px" }}>{fmt(arv)}</div>
               <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.35)", marginTop: "4px" }}>{result.totalResults} comps analyzed</div>
             </div>
             <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "12px", padding: "20px 22px" }}>
               <div style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "8px" }}>70% RULE</div>
-              <div style={{ fontFamily: "var(--font-display), serif", fontSize: "28px", color: "#1a1a1a", letterSpacing: "0.5px" }}>{fmt(rule70)}</div>
+              <div style={{ fontSize: "20px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em" }}>{fmt(rule70)}</div>
               <div style={{ fontSize: "11px", color: "#6b6b66", marginTop: "4px" }}>Before rehab deduction</div>
             </div>
             <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "12px", padding: "20px 22px" }}>
-              <div style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "8px" }}>CONFIDENCE</div>
-              <div style={{ fontFamily: "var(--font-display), serif", fontSize: "28px", color: "#1a1a1a", letterSpacing: "0.5px" }}>{result.confidence}%</div>
+              <div style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "8px" }}>Confidence</div>
+              <div style={{ fontSize: "20px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em" }}>{result.confidence}%</div>
               <div style={{ fontSize: "11px", color: "#6b6b66", marginTop: "4px" }}>AI suggested {result.suggested_mao}% MAO</div>
             </div>
           </div>
 
           {/* MAO Calculator */}
           <div style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "12px", padding: "18px 22px", marginBottom: "14px" }}>
-            <div style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "14px" }}>MAX ALLOWABLE OFFER</div>
+            <div style={{ fontSize: "9.5px", color: "#6b6b66", textTransform: "uppercase", letterSpacing: "1.5px", fontWeight: 700, marginBottom: "14px" }}>Max allowable offer</div>
             <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
               <span style={{ fontSize: "13px", color: "#4a4a4a" }}>ARV × 70% = <strong style={{ color: "#1a1a1a" }}>{fmt(rule70)}</strong></span>
               <span style={{ fontSize: "13px", color: "#6b6b66" }}>−</span>
@@ -241,7 +241,7 @@ export default function UnderwritingClient({ initialAddress = "" }: { initialAdd
 
           {/* Comps */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-            <div style={{ fontFamily: "var(--font-display), serif", fontSize: "18px", color: "#1a1a1a", letterSpacing: "1.5px" }}>COMPARABLE SALES</div>
+            <div style={{ fontSize: "16px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em" }}>Comparable sales</div>
             <span style={{ fontSize: "12px", color: "#6b6b66" }}>{result.comps.length} comps</span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: "12px" }}>
@@ -255,7 +255,7 @@ export default function UnderwritingClient({ initialAddress = "" }: { initialAdd
                   <div style={{ fontSize: "13px", color: "#1a1a1a", fontWeight: 600, marginBottom: "2px" }}>{comp.address.street}</div>
                   <div style={{ fontSize: "11.5px", color: "#6b6b66", marginBottom: "10px" }}>{comp.address.city}, {comp.address.state} {comp.address.zip}</div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "8px" }}>
-                    <span style={{ fontFamily: "var(--font-display), serif", fontSize: "20px", color: "#1a1a1a", letterSpacing: "0.5px" }}>{fmt(comp.price.amount)}</span>
+                    <span style={{ fontSize: "16px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em" }}>{fmt(comp.price.amount)}</span>
                     <span style={{ fontSize: "11px", color: "#6b6b66" }}>{comp.lastSaleDate ? daysAgo(comp.lastSaleDate) : ""}</span>
                   </div>
                   <div style={{ display: "flex", gap: "10px", fontSize: "11.5px", color: "#4a4a4a", flexWrap: "wrap" }}>

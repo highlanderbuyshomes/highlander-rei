@@ -153,7 +153,7 @@ export default function BuyBoxForm({ buyerSearches, action, defaults = {}, submi
 
       <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: "8px" }}>
         <button type="submit" style={{
-          padding: "10px 24px", background: "#1a1a1a", color: "#ffffff",
+          padding: "10px 24px", background: "#2478c5", color: "#ffffff",
           border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: 600,
           cursor: "pointer", fontFamily: "inherit", letterSpacing: "0.3px",
         }}>

@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * The admin shell copied from the THC admin's src/app/admin/nav.tsx, in Highlander's colors:
- * a slim navy rail on desktop (hover a page for its sections), and on phones a menu button in each
- * page's header. Pages copied from THC draw their own header with <AdminNav>; Highlander's own pages
- * keep the layout's header (wrapped in <ShellHeader>).
+ * The admin shell copied from the THC admin's src/app/admin/nav.tsx: a slim white rail on desktop (hover
+ * a page for its sections), and on phones a menu button in each page's header. Every page uses the same
+ * <PageHeader>: pages copied from THC draw it themselves (with their tools); Highlander's own pages get
+ * it from the layout (wrapped in <ShellHeader>).
  */
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { subTab } from "./_ui/look";
 import { BOARDS } from "@/lib/hub/boards";
 import { Icon, NAV_ITEMS, navItemsFor, type NavItem, type NavKey } from "./nav-items";
 
@@ -37,21 +38,21 @@ export function usePopover() {
 }
 
 const panel =
-  "animate-menu-in absolute top-full z-50 mt-2 rounded-2xl border border-line bg-white p-1.5 text-ink shadow-[0_20px_50px_-12px_rgba(16,24,40,0.25)]";
+  "animate-menu-in absolute top-full z-50 mt-2 rounded-xl border border-line bg-white p-1.5 text-ink shadow-[0_20px_50px_-12px_rgba(17,17,16,0.25)]";
 const item = (on: boolean) =>
   `group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors ${
-    on ? "bg-navy/[0.06] text-navy" : "text-ink/80 hover:bg-canvas hover:text-ink"
+    on ? "bg-navy/[0.08] text-navy" : "text-ink/80 hover:bg-canvas hover:text-ink"
   }`;
-/** Small badge in a menu row: gold when selected. */
+/** Small icon tile in a menu row. */
 const badge = (on: boolean) =>
-  `flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold transition-colors ${
-    on ? "bg-gold text-navy-deep" : "bg-navy/[0.07] text-navy group-hover:bg-navy/10"
+  `flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+    on ? "bg-navy/10 text-navy" : "bg-canvas text-muted group-hover:text-ink"
   }`;
 
-/** Highlander's round mark (THC showed its logo here). */
+/** Highlander's round mark. */
 export function HubMark({ className = "h-9 w-9 text-sm" }: { className?: string }) {
   return (
-    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full bg-white font-semibold tracking-tight text-navy-deep ${className}`}>
+    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full bg-navy font-semibold tracking-tight text-white ${className}`}>
       H<span className="text-gold">.</span>
     </span>
   );
@@ -62,21 +63,21 @@ export const pageFor = (path: string): NavItem | undefined =>
   [...PAGES].sort((a, b) => b.href.length - a.href.length).find((p) => path === p.href || path.startsWith(p.href + "/"));
 
 /**
- * Menu button, mark and current page name — the left side of a hub page's header.
- * `compact`: hide the page name on phones (the page shows its own section tabs instead).
+ * Menu button (phones) and page title — the left side of every admin header.
+ * `compact` is kept for callers; the title always shows.
  */
-export function AdminNav({ active, compact = false, role }: { active: AdminPage; compact?: boolean; role?: string }) {
+export function AdminNav({ active, title, role }: { active?: AdminPage; title?: string; compact?: boolean; role?: string }) {
   const { open, setOpen, ref } = usePopover();
   const page = PAGES.find((p) => p.key === active);
 
   return (
-    <div ref={ref} className="relative flex shrink-0 items-center gap-3">
+    <div ref={ref} className="relative flex min-w-0 items-center gap-1.5">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label="Menu"
         aria-expanded={open}
-        className={`rounded-lg p-1.5 transition-colors hover:bg-white/10 lg:hidden ${open ? "bg-white/10" : ""}`}
+        className={`-ml-1.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink/70 transition-colors hover:bg-canvas hover:text-ink lg:hidden ${open ? "bg-canvas text-ink" : ""}`}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
           <path className={`origin-center [transform-box:fill-box] transition-transform duration-200 ${open ? "translate-y-[5px] rotate-45" : ""}`} d="M4 7h16" />
@@ -84,10 +85,7 @@ export function AdminNav({ active, compact = false, role }: { active: AdminPage;
           <path className={`origin-center [transform-box:fill-box] transition-transform duration-200 ${open ? "-translate-y-[5px] -rotate-45" : ""}`} d="M4 17h16" />
         </svg>
       </button>
-      <Link href={role === "caller" ? "/admin/dialer" : "/admin/dashboard"} aria-label="Highlander REI home" className="lg:hidden">
-        <HubMark />
-      </Link>
-      <span className={`whitespace-nowrap text-sm font-semibold tracking-tight ${compact ? "max-sm:hidden" : ""}`}>{page?.label}</span>
+      <h1 className="truncate text-[15px] font-semibold tracking-tight text-ink">{title ?? page?.label}</h1>
 
       {open && (
         <nav className={`${panel} left-0 w-64`} aria-label="Admin navigation">
@@ -96,7 +94,7 @@ export function AdminNav({ active, compact = false, role }: { active: AdminPage;
             return (
               <Link key={p.key} href={p.href} onClick={() => setOpen(false)} aria-current={on ? "page" : undefined} className={item(on)}>
                 <span className={badge(on)}>
-                  <Icon size={16}>{p.icon}</Icon>
+                  <Icon size={17}>{p.icon}</Icon>
                 </span>
                 <span className="font-medium">{p.label}</span>
                 {on && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" />}
@@ -106,6 +104,70 @@ export function AdminNav({ active, compact = false, role }: { active: AdminPage;
         </nav>
       )}
     </div>
+  );
+}
+
+/** A header icon button (bell, tasks, calendar, refresh …). */
+export const headerIconBtn =
+  "relative grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-60";
+
+/**
+ * The one admin page header: white, 56px, hairline under it. Title on the left (with the menu button on
+ * phones), the page's tools on the right. `tabs` (a <SubTabs> row) sits right under it.
+ */
+export function PageHeader({
+  active,
+  title,
+  role,
+  tools,
+  tabs,
+  className = "",
+}: {
+  active?: AdminPage;
+  title?: string;
+  role?: string;
+  tools?: React.ReactNode;
+  tabs?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <header className={`sticky top-0 z-40 shrink-0 border-b border-line bg-white text-ink ${className}`}>
+      <div className="flex h-14 items-center gap-2 px-4 sm:px-6 lg:px-8">
+        <AdminNav active={active} title={title} role={role} />
+        <div className="ml-auto flex min-w-0 items-center gap-1">{tools}</div>
+      </div>
+      {tabs}
+    </header>
+  );
+}
+
+/** Sub-tabs inside a PageHeader: active is ink with a navy underline. */
+export function SubTabs({ label, items, right }: { label: string; items: { key: string; label: React.ReactNode; href: string; on: boolean }[]; right?: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <nav aria-label={label} className="-mb-px flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none]">
+        {items.map((t) => (
+          <Link key={t.key} href={t.href} aria-current={t.on ? "page" : undefined} className={subTab(t.on)}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      {right}
+    </div>
+  );
+}
+
+/** Re-renders the current page with fresh server data. */
+export function RefreshButton({ title = "Refresh" }: { title?: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" onClick={() => start(() => router.refresh())} disabled={pending} title={title} aria-label="Refresh" className={headerIconBtn}>
+      <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${pending ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <path d="M21 3v6h-6" />
+      </svg>
+    </button>
   );
 }
 
@@ -134,8 +196,8 @@ function Flyout({ page, on, onGo }: { page: NavItem; on: boolean; onGo: (e: Reac
   const current = on ? menu.current(path, q) : null;
   return (
     <div className="pointer-events-none invisible absolute left-full top-0 z-50 pl-2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:opacity-100">
-      <div className="w-56 rounded-2xl border border-line bg-white p-2.5 text-ink shadow-2xl shadow-navy-deep/15">
-        <div className="px-2.5 pb-1.5 pt-1 text-sm font-semibold">{page.label}</div>
+      <div className="w-56 rounded-xl border border-line bg-white p-1.5 text-ink shadow-[0_20px_50px_-12px_rgba(17,17,16,0.25)]">
+        <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted">{page.label}</div>
         {menu.items.map((t) => (
           <Link
             key={t.key}
@@ -143,10 +205,10 @@ function Flyout({ page, on, onGo }: { page: NavItem; on: boolean; onGo: (e: Reac
             onClick={(e) => onGo(e, t.href)}
             aria-current={current === t.key ? "page" : undefined}
             className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-              current === t.key ? "bg-gold-soft/70 font-medium text-navy" : "hover:bg-canvas"
+              current === t.key ? "bg-navy/[0.08] font-medium text-navy" : "text-ink/80 hover:bg-canvas hover:text-ink"
             }`}
           >
-            <span className={`h-2 w-2 shrink-0 rounded-full ${current === t.key ? "bg-gold" : "bg-navy/25"}`} />
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${current === t.key ? "bg-navy" : "bg-ink/20"}`} />
             {t.label}
           </Link>
         ))}
@@ -178,16 +240,16 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
   const items = navItemsFor(role);
   const railItem = (on: boolean) =>
     `flex w-full flex-col items-center gap-1 rounded-lg py-2 text-[10.5px] font-medium leading-none transition-colors ${
-      on ? "bg-white/10 text-white" : "text-white/60 hover:bg-white/5 hover:text-white"
+      on ? "bg-navy/[0.08] text-navy" : "text-muted hover:bg-canvas hover:text-ink"
     }`;
   const settings = items.find((p) => p.key === "settings");
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-[70] hidden w-[var(--rail-w)] flex-col items-center bg-navy-deep pb-3 pt-5 text-white lg:flex">
-        <Link href={role === "caller" ? "/admin/dialer" : "/admin/dashboard"} aria-label="Highlander REI home" className="mb-5">
-          <HubMark className="h-10 w-10 text-base" />
+      <aside className="fixed inset-y-0 left-0 z-[70] hidden w-[var(--rail-w)] flex-col items-center border-r border-line bg-white pb-4 text-ink lg:flex">
+        <Link href={role === "caller" ? "/admin/dialer" : "/admin/dashboard"} aria-label="Highlander REI home" className="flex h-14 shrink-0 items-center">
+          <HubMark className="h-8 w-8 text-[13px]" />
         </Link>
-        <span className="mb-3 h-px w-9 bg-white/10" />
+        <span className="mb-2 h-px w-full bg-line" />
         <nav className="flex w-full flex-1 flex-col items-center gap-0.5 px-1.5" aria-label="Admin navigation">
           {items
             .filter((p) => p.key !== "settings")
@@ -196,7 +258,7 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
               return (
                 <div key={p.key} className="group relative w-full">
                   <Link href={p.href} onClick={(e) => go(p.key)(e, p.href)} aria-current={on ? "page" : undefined} className={railItem(on)}>
-                    <Icon size={20} className={on ? "text-gold" : undefined}>
+                    <Icon size={20}>
                       {p.icon}
                     </Icon>
                     {p.label}
@@ -210,14 +272,14 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
         </nav>
         {/* Settings pinned to the bottom of the rail. */}
         {settings && (
-          <div className="w-full px-1.5">
+          <div className="w-full border-t border-line px-1.5 pt-2">
             <Link
               href={settings.href}
               onClick={(e) => go("settings")(e, settings.href)}
               aria-current={active === "settings" ? "page" : undefined}
-              className={`mt-2 ${railItem(active === "settings")}`}
+              className={railItem(active === "settings")}
             >
-              <Icon size={20} className={active === "settings" ? "text-gold" : undefined}>
+              <Icon size={20}>
                 {settings.icon}
               </Icon>
               Settings
@@ -230,7 +292,7 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
       </Suspense>
       {pending && (
         <div className="fixed inset-x-0 top-0 z-[80] h-0.5 overflow-hidden lg:left-[var(--rail-w)]" aria-hidden>
-          <div className="animate-nav-bar h-full w-1/3 bg-gold" />
+          <div className="animate-nav-bar h-full w-1/3 bg-navy" />
         </div>
       )}
       <div className="admin-shell lg:pl-[var(--rail-w)]">{children}</div>

@@ -29,7 +29,7 @@ export default async function NewContactPage({
       <div style={{ marginBottom: "20px" }}>
         <Link href="/admin/contacts" style={{ fontSize: "12px", color: "#6b6b66", textDecoration: "none" }}>← Contacts</Link>
       </div>
-      <div style={{ fontFamily: "var(--font-display), serif", fontSize: "32px", color: "#1a1a1a", letterSpacing: "2px", marginBottom: "28px" }}>
+      <div style={{ fontSize: "20px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em", marginBottom: "28px" }}>
         {isEdit ? "EDIT CONTACT" : "NEW CONTACT"}
       </div>
 

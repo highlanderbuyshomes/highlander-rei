@@ -3,6 +3,7 @@
 // Copied from the THC admin's src/app/admin/buyers/tabs.tsx.
 import Link from "next/link";
 import { useBoard } from "./board-context";
+import { seg, segItem } from "../../_ui/look";
 import { viewQuery, type BoardView } from "./board-tabs";
 
 /** List View / Pipeline / Inbox switch, far right of each board's filter bar. */
@@ -37,13 +38,13 @@ export function ViewToggle({ active }: { active: BoardView }) {
   ] as const;
   return (
     // Desktop too: the side menu's Pipeline flyout picks the board, not the view.
-    <div className="flex h-9 shrink-0 rounded-lg border border-line bg-white p-0.5 shadow-sm">
+    <div className={seg}>
       {views.map((v) => (
         <Link
           key={v.key}
           href={v.to}
           aria-current={active === v.key ? "page" : undefined}
-          className={`flex items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors ${active === v.key ? "bg-navy text-white shadow-sm" : "text-muted hover:text-ink"}`}
+          className={`${segItem(active === v.key)} px-2.5`}
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
             {v.icon}

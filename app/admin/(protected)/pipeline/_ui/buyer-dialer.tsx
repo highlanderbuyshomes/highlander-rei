@@ -114,10 +114,10 @@ export function BuyerDialer({ buyers, onClose, sampleTexts, single }: { buyers: 
     <dialog
       ref={ref}
       onClose={onClose}
-      className={`m-auto max-h-none max-w-none overflow-hidden rounded-2xl border border-[#D3D8E0] bg-[#F5F6F8] p-0 shadow-[0_24px_64px_-12px_rgba(16,24,40,0.35)] ${
+      className={`m-auto max-h-none max-w-none overflow-hidden rounded-xl border border-line bg-canvas p-0 shadow-[0_24px_64px_-12px_rgba(16,24,40,0.35)] ${
         single
-          ? "h-[min(640px,calc(100dvh-80px))] w-[min(1100px,calc(100vw-48px))] backdrop:bg-navy-deep/20"
-          : "h-[min(760px,calc(100dvh-48px))] w-[min(1120px,calc(100vw-32px))] backdrop:bg-navy-deep/40 backdrop:backdrop-blur-[2px]"
+          ? "h-[min(640px,calc(100dvh-80px))] w-[min(1100px,calc(100vw-48px))] backdrop:bg-ink/20"
+          : "h-[min(760px,calc(100dvh-48px))] w-[min(1120px,calc(100vw-32px))] backdrop:bg-ink/30 backdrop:backdrop-blur-[2px]"
       }`}
     >
       {!pick ? (
@@ -132,7 +132,7 @@ export function BuyerDialer({ buyers, onClose, sampleTexts, single }: { buyers: 
                 .join(" · ")}
             </p>
             <div className="mt-5 flex justify-center gap-2">
-              <button onClick={() => ref.current?.close()} className={`${btn} text-muted hover:bg-[#F0F2F5]`}>
+              <button onClick={() => ref.current?.close()} className={`${btn} text-muted hover:bg-canvas`}>
                 Close
               </button>
               {pick.recent > 0 && (
@@ -233,23 +233,23 @@ function Session({
 
   return (
     <div className="relative flex h-full flex-col">
-      <header className="relative flex items-center gap-2.5 bg-navy px-5 py-3 text-white">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-gold/20 text-gold">
+      <header className="relative flex items-center gap-2.5 border-b border-line bg-white px-5 py-3 text-ink">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-navy/10 text-navy">
           <Icon d={phase === "brief" ? SPARK_D : PHONE_D} className="h-3.5 w-3.5" />
         </span>
         <h2 className="text-[15px] font-semibold">{phase === "brief" ? "Pre-Call Brief" : "On Call"}</h2>
         {!single && (
-          <span className="text-xs tabular-nums text-white/60">
+          <span className="text-xs tabular-nums text-muted">
             {board.Noun} {at + 1} of {queue.length}
             {skipped ? ` · ${skipped} skipped` : ""}
           </span>
         )}
-        <button onClick={onExit} aria-label="Close" title="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white">
+        <button onClick={onExit} aria-label="Close" title="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
         </button>
         {!single && (
-          <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-white/10">
-            <span className="block h-full bg-gold transition-all" style={{ width: `${(at / queue.length) * 100}%` }} />
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-line">
+            <span className="block h-full bg-navy transition-all" style={{ width: `${(at / queue.length) * 100}%` }} />
           </span>
         )}
       </header>
@@ -266,14 +266,14 @@ function Session({
           }}
         />
 
-        <aside className="flex min-h-[520px] flex-col overflow-hidden border-t border-[#D3D8E0] bg-[#FBFBFC] lg:min-h-0 lg:border-l lg:border-t-0">
+        <aside className="flex min-h-[520px] flex-col overflow-hidden border-t border-line bg-canvas/60 lg:min-h-0 lg:border-l lg:border-t-0">
           {phase === "brief" ? (
             <>
               <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
                 <BuyerBadge b={b} />
                 <UpNext queue={queue.slice(at + 1)} />
               </div>
-              <div className="border-t border-[#D3D8E0] p-4">
+              <div className="border-t border-line p-4">
                 <a
                   href={b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : undefined}
                   onClick={startCall}
@@ -291,9 +291,9 @@ function Session({
             </>
           ) : (
             <>
-              <div className="border-b border-[#D3D8E0] bg-white p-4">
+              <div className="border-b border-line bg-white p-4">
                 <div className="flex items-center gap-3">
-                  <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white">
+                  <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">
                     {initialsOf(b.company || b.name)}
                     <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-emerald-500 ring-2 ring-white" />
                   </span>
@@ -379,7 +379,7 @@ function Session({
 function BuyerBadge({ b }: { b: DirectoryBuyer }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white">
+      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">
         {initialsOf(b.company || b.name)}
         {b.vip && <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-gold text-[9px] text-navy-deep ring-2 ring-white">★</span>}
       </span>
@@ -400,11 +400,11 @@ function UpNext({ queue }: { queue: DirectoryBuyer[] }) {
   if (!queue.length) return <p className="text-center text-xs text-muted">Last {noun} on this dialer</p>;
   return (
     <div>
-      <div className="pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Up next · {queue.length}</div>
+      <div className="pb-1 text-xs font-medium text-muted">Up next · {queue.length}</div>
       <ul className="divide-y divide-line">
         {queue.slice(0, 5).map((q) => (
           <li key={q.id} className="flex items-center gap-3 py-2">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#F0F2F5] text-[11px] font-semibold text-navy">{initialsOf(q.company || q.name)}</span>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-canvas text-[11px] font-semibold text-navy">{initialsOf(q.company || q.name)}</span>
             <span className="min-w-0 flex-1 truncate text-sm">{q.company || q.name}</span>
             <span className="text-xs tabular-nums text-muted">{q.phone && fmtPhone(q.phone)}</span>
           </li>
@@ -436,29 +436,29 @@ export function BuyerTypeBanner({ b, types, contactId, onSaved }: { b: Directory
     onSaved({ ...b, tags }, res.contactId ?? contactId ?? "");
   };
   return (
-    <div className="rounded-xl bg-navy px-4 py-2.5 text-white">
+    <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-ink">
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/60">You&apos;re talking to</span>
+          <span className="text-xs font-medium text-muted">You&apos;re talking to</span>
           {types.map((t) => (
-            <span key={t.id} title={`From ${t.from}`} className="rounded-full bg-gold px-2.5 py-0.5 text-sm font-semibold text-navy-deep">
+            <span key={t.id} title={`From ${t.from}`} className="rounded-full bg-navy/10 px-2.5 py-0.5 text-sm font-medium text-navy">
               {t.label}
             </span>
           ))}
-          {!types.length && <span className="text-sm text-white/60">Unknown type</span>}
+          {!types.length && <span className="text-sm text-muted">Unknown type</span>}
         </div>
         <button
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           title={open ? "Done" : "Edit buyer type"}
           aria-label={open ? "Done" : "Edit buyer type"}
-          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${open ? "bg-white text-navy" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
+          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${open ? "bg-navy/10 text-navy" : "text-muted hover:bg-canvas hover:text-ink"}`}
         >
           <Icon d={open ? CHECK_D : "M15.5 4.5 19.5 8.5 9 19H5v-4Z"} className="h-3.5 w-3.5" />
         </button>
       </div>
       {open && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/10 pt-2.5">
+        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-line pt-2.5">
           {BUYER_TYPES.map((t) => {
             const found = has(t.id);
             // A type read from notes or the buy box can't be untagged; change it there.
@@ -471,7 +471,7 @@ export function BuyerTypeBanner({ b, types, contactId, onSaved }: { b: Directory
                 aria-pressed={!!found}
                 title={locked ? `Found in ${found!.from}` : found ? `Remove ${t.label}` : `Add ${t.label}`}
                 className={`rounded-full px-3 py-1 text-sm font-semibold transition-colors disabled:cursor-default ${
-                  found ? "bg-gold text-navy-deep hover:bg-gold/85" : "border border-white/30 text-white/85 hover:border-white hover:text-white"
+                  found ? "border border-navy/30 bg-navy/[0.06] text-navy" : "border border-line text-ink/75 hover:bg-canvas hover:text-ink"
                 } ${busy === t.id ? "opacity-60" : ""} ${locked ? "opacity-80" : ""}`}
               >
                 {found ? "✓ " : "+ "}
@@ -488,8 +488,8 @@ export function BuyerTypeBanner({ b, types, contactId, onSaved }: { b: Directory
 
 function Card({ title, tint, children }: { title: string; tint?: boolean; children: React.ReactNode }) {
   return (
-    <section className={`rounded-xl border p-4 ${tint ? "border-gold/40 bg-gold-soft/60" : "border-[#D3D8E0] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.08)]"}`}>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h3>
+    <section className={`rounded-xl border p-4 ${tint ? "border-gold/40 bg-gold-soft/60" : "border-line bg-white shadow-[0_1px_3px_rgba(16,24,40,0.08)]"}`}>
+      <h3 className="text-xs font-medium text-muted">{title}</h3>
       <div className="mt-2 text-sm leading-relaxed">{children}</div>
     </section>
   );
@@ -527,7 +527,7 @@ function Brief({
   const tabBtn = "px-1 pb-2.5 -mb-px border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-gold aria-selected:text-navy";
 
   return (
-    <main className="flex flex-col gap-3 bg-[#F5F6F8] p-5 lg:min-h-0 lg:overflow-y-auto">
+    <main className="flex flex-col gap-3 bg-canvas p-5 lg:min-h-0 lg:overflow-y-auto">
       <BuyerTypeBanner b={b} types={types} contactId={contactId} onSaved={onSaved} />
       <div role="tablist" className="flex gap-6 border-b border-line px-1">
         <button role="tab" aria-selected={tab === "brief"} onClick={() => setTab("brief")} className={tabBtn}>
@@ -612,9 +612,9 @@ export function NotesLog({ b, contactId, calls, onContact }: { b: DirectoryBuyer
   };
 
   return (
-    <section className="rounded-xl border border-[#D3D8E0] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
+    <section className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
       <div className="flex items-baseline justify-between gap-3 px-4 pt-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Notes{log.length ? ` · ${log.length}` : ""}</h3>
+        <h3 className="text-xs font-medium text-muted">Notes{log.length ? ` · ${log.length}` : ""}</h3>
         {demo && <span className="text-[11px] text-muted">Sample notes · localhost only</span>}
       </div>
 
@@ -632,7 +632,7 @@ export function NotesLog({ b, contactId, calls, onContact }: { b: DirectoryBuyer
         })}
       </div>
 
-      <div className="border-t border-[#E4E7EC] p-3">
+      <div className="border-t border-line p-3">
         <div className="flex items-end gap-2">
           <textarea
             value={draft}
@@ -649,7 +649,7 @@ export function NotesLog({ b, contactId, calls, onContact }: { b: DirectoryBuyer
             }}
             rows={1}
             placeholder="Add a note…"
-            className="block max-h-[140px] min-h-10 flex-1 resize-none rounded-xl border border-[#CBD1DA] bg-white px-3 py-2 text-base outline-none placeholder:text-muted/70 focus:border-navy focus:ring-2 focus:ring-navy/15 sm:text-sm"
+            className="block max-h-[140px] min-h-10 flex-1 resize-none rounded-xl border border-line bg-white px-3 py-2 text-base outline-none placeholder:text-muted/70 focus:border-navy focus:ring-2 focus:ring-navy/15 sm:text-sm"
           />
           <button onClick={save} disabled={!draft.trim() || saving} className="h-10 shrink-0 rounded-xl bg-navy px-4 text-sm font-semibold text-white hover:bg-navy-deep disabled:opacity-40">
             {saving ? "Saving…" : "Save"}
@@ -663,7 +663,7 @@ export function NotesLog({ b, contactId, calls, onContact }: { b: DirectoryBuyer
 
 function NoteRow({ kind, call, by, at, text }: { kind: string; call?: boolean; by?: string; at?: number; text: string }) {
   return (
-    <div className="rounded-lg bg-[#F5F6F8] px-3 py-2.5">
+    <div className="rounded-lg bg-canvas px-3 py-2.5">
       <div className="flex items-center gap-2 text-xs">
         <span className={`inline-flex items-center gap-1 font-semibold ${call ? "text-navy" : "text-ink/70"}`}>
           {call && <Icon d={PHONE_D} className="h-3 w-3" />}
@@ -757,7 +757,7 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
       <TextField label="Email" value={p.email} onChange={(v) => set({ ...p, email: v })} placeholder="name@company.com" />
     </div>
   );
-  const ghost = "rounded-lg border border-[#D3D8E0] bg-white px-3 py-1.5 text-sm font-semibold text-ink/80 hover:border-navy/40 hover:text-navy";
+  const ghost = "rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink/80 hover:border-navy/40 hover:text-navy";
   const primary = "rounded-lg bg-navy px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-navy-deep disabled:opacity-40";
 
   return (
@@ -783,7 +783,7 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
         <ul className="space-y-2">
           {others?.map((p, i) =>
             editing?.at === i ? (
-              <li key={p.contactId ?? i} className="rounded-xl border border-[#D3D8E0] p-3">
+              <li key={p.contactId ?? i} className="rounded-xl border border-line p-3">
                 {fields(editing.p, (np) => setEditing({ at: i, p: np }))}
                 <div className="mt-3 flex justify-end gap-2">
                   <button onClick={() => setEditing(null)} className={ghost}>
@@ -795,8 +795,8 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
                 </div>
               </li>
             ) : (
-              <li key={p.contactId ?? i} className="flex items-center gap-3 rounded-xl bg-[#F5F6F8] px-3 py-2.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy text-[11px] font-bold text-white">{initialsOf(fullName(p) || "?")}</span>
+              <li key={p.contactId ?? i} className="flex items-center gap-3 rounded-xl bg-canvas px-3 py-2.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy/10 text-[11px] font-semibold text-navy">{initialsOf(fullName(p) || "?")}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{fullName(p)}</div>
                   <div className="truncate text-xs text-muted">{[p.phone && fmtPhone(p.phone), p.email].filter(Boolean).join(" · ")}</div>
@@ -817,7 +817,7 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
           )}
         </ul>
         {editing?.at === "new" ? (
-          <div className="mt-2 rounded-xl border border-[#D3D8E0] p-3">
+          <div className="mt-2 rounded-xl border border-line p-3">
             {fields(editing.p, (np) => setEditing({ at: "new", p: np }))}
             <div className="mt-3 flex justify-end gap-2">
               <button onClick={() => setEditing(null)} className={ghost}>
@@ -829,7 +829,7 @@ export function ContactEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; co
             </div>
           </div>
         ) : (
-          <button onClick={() => setEditing({ at: "new", p: blank })} className="mt-3 w-full rounded-xl border border-dashed border-[#B9C0CB] py-2.5 text-sm font-semibold text-navy hover:border-navy hover:bg-[#F5F6F8]">
+          <button onClick={() => setEditing({ at: "new", p: blank })} className="mt-3 w-full rounded-xl border border-dashed border-ink/25 py-2.5 text-sm font-semibold text-navy hover:border-navy hover:bg-canvas">
             + Add contact
           </button>
         )}
@@ -861,7 +861,7 @@ function ChipField({ label, value, onChange, placeholder, suggest = [] }: { labe
     <div>
       <div className="font-semibold text-ink/80 mb-1 text-[11px]">{label}</div>
       {/* The choices fold out inside the field itself; typing still adds anything custom. */}
-      <div className="overflow-hidden border border-[#CBD1DA] bg-white shadow-[inset_0_1px_2px_rgba(16,24,40,0.06)] transition-shadow focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15 rounded-lg">
+      <div className="overflow-hidden border border-line bg-white shadow-[inset_0_1px_2px_rgba(16,24,40,0.06)] transition-shadow focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15 rounded-lg">
         <div className="flex items-center gap-1 px-2 min-h-9 py-1">
           {/* Picks stay on one line, side by side; it scrolls sideways when there are more than fit. */}
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -895,7 +895,7 @@ function ChipField({ label, value, onChange, placeholder, suggest = [] }: { labe
               aria-expanded={open}
               aria-label={open ? `Hide ${label.toLowerCase()} choices` : `Show ${label.toLowerCase()} choices`}
               title={open ? "Hide choices" : `Pick ${label.toLowerCase()}`}
-              className="grid shrink-0 place-items-center rounded-md text-muted hover:bg-[#F0F2F5] hover:text-navy h-6 w-6"
+              className="grid shrink-0 place-items-center rounded-md text-muted hover:bg-canvas hover:text-navy h-6 w-6"
             >
               <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m6 9 6 6 6-6" />
@@ -904,13 +904,13 @@ function ChipField({ label, value, onChange, placeholder, suggest = [] }: { labe
           )}
         </div>
         {open && suggest.length > 0 && (
-          <ul className="max-h-52 overflow-y-auto border-t border-[#EEF0F3] py-1">
+          <ul className="max-h-52 overflow-y-auto border-t border-line py-1">
             {shown.map((x) => {
               const on = has(x);
               return (
                 <li key={x}>
-                  <button type="button" onClick={() => toggle(x)} className="flex w-full items-center gap-2.5 px-3 text-left hover:bg-[#F5F6F8] py-1 text-[13px]">
-                    <span className={`grid h-4 w-4 shrink-0 place-items-center rounded border ${on ? "border-navy bg-navy text-white" : "border-[#B9C0CB] bg-white"}`}>
+                  <button type="button" onClick={() => toggle(x)} className="flex w-full items-center gap-2.5 px-3 text-left hover:bg-canvas py-1 text-[13px]">
+                    <span className={`grid h-4 w-4 shrink-0 place-items-center rounded border ${on ? "border-navy bg-navy text-white" : "border-ink/25 bg-white"}`}>
                       {on && (
                         <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                           <path d="m5 12 5 5 9-10" />
@@ -940,7 +940,7 @@ function TextField({ label, value, onChange, placeholder, list: options }: { lab
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         list={options ? id : undefined}
-        className="w-full border border-[#CBD1DA] bg-white shadow-[inset_0_1px_2px_rgba(16,24,40,0.06)] transition-shadow font-medium outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-navy focus:ring-2 focus:ring-navy/15 h-9 rounded-lg px-2.5 text-[13px]"
+        className="w-full border border-line bg-white shadow-[inset_0_1px_2px_rgba(16,24,40,0.06)] transition-shadow font-medium outline-none placeholder:font-normal placeholder:text-muted/70 focus:border-navy focus:ring-2 focus:ring-navy/15 h-9 rounded-lg px-2.5 text-[13px]"
       />
       {options && (
         <datalist id={id}>
@@ -957,7 +957,7 @@ function NumField({ label, value, onChange, suffix, prefix }: { label: string; v
   return (
     <label className="block">
       <span className="block font-semibold text-ink/80 mb-1 text-[11px]">{label}</span>
-      <span className="flex items-center border border-[#CBD1DA] bg-white shadow-[inset_0_1px_2px_rgba(16,24,40,0.06)] transition-shadow focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15 h-9 rounded-lg px-2.5 text-[13px]">
+      <span className="flex items-center border border-line bg-white shadow-[inset_0_1px_2px_rgba(16,24,40,0.06)] transition-shadow focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15 h-9 rounded-lg px-2.5 text-[13px]">
         {prefix && <span className="mr-1 text-sm font-semibold text-navy/60">{prefix}</span>}
         <input
           inputMode="numeric"
@@ -977,7 +977,7 @@ function NumField({ label, value, onChange, suffix, prefix }: { label: string; v
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="min-w-0 rounded-xl border border-[#D3D8E0] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.08),0_1px_2px_rgba(16,24,40,0.04)] p-3">
+    <section className="min-w-0 rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(16,24,40,0.08),0_1px_2px_rgba(16,24,40,0.04)] p-3">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h3 className="shrink-0 font-bold uppercase tracking-wide text-navy text-xs">{title}</h3>
         {hint && <span className="text-xs text-muted">{hint}</span>}
@@ -1070,7 +1070,7 @@ export function BuyBoxEditor({ b, contactId, onSaved }: { b: DirectoryBuyer; con
           onClick={save}
           disabled={!dirty || pending}
           className={`min-w-[220px] rounded-full px-6 py-2.5 text-sm font-semibold shadow-[0_4px_12px_-2px_rgba(16,24,40,0.2)] transition-colors ${
-            dirty ? "bg-navy text-white hover:bg-navy-deep" : msg && !msg.error ? "bg-emerald-600 text-white" : "bg-[#E4E7EC] text-muted shadow-none"
+            dirty ? "bg-navy text-white hover:bg-navy-deep" : msg && !msg.error ? "bg-emerald-600 text-white" : "bg-line text-muted shadow-none"
           } disabled:cursor-default`}
         >
           {pending ? "Saving…" : dirty ? "Save buy box" : msg && !msg.error ? "✓ Saved" : "Save buy box"}
@@ -1134,18 +1134,18 @@ function CallResult({
   const chip = "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors";
 
   return (
-    <div className="absolute inset-0 z-10 grid place-items-center bg-navy-deep/30 p-4 backdrop-blur-[1px]">
-      <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#FBFBFC] shadow-2xl">
-        <div className="flex items-center gap-3 bg-navy px-5 py-3.5 text-white">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-gold/20 text-gold">
+    <div className="absolute inset-0 z-10 grid place-items-center bg-ink/30 p-4">
+      <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl border border-line bg-canvas shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
+        <div className="flex items-center gap-3 border-b border-line bg-white px-5 py-3.5 text-ink">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-navy/10 text-navy">
             <Icon d={PHONE_D} className="h-4 w-4" />
           </span>
           <h2 className="text-[15px] font-semibold">Call Result</h2>
           <div className="ml-auto flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-navy-deep text-[11px] font-semibold text-gold ring-1 ring-gold/40">{initialsOf(b.company || b.name)}</span>
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-navy/10 text-[11px] font-semibold text-navy">{initialsOf(b.company || b.name)}</span>
           <div>
             <div className="text-sm font-semibold leading-tight">{b.company || b.name}</div>
-            <div className="text-xs tabular-nums text-white/70">{b.phone && fmtPhone(b.phone)}</div>
+            <div className="text-xs tabular-nums text-muted">{b.phone && fmtPhone(b.phone)}</div>
           </div>
         </div>
         </div>
@@ -1163,7 +1163,7 @@ function CallResult({
                   onClick={() => setResult(result === o.id ? null : o.id)}
                   aria-pressed={result === o.id}
                   title={stages[o.id] ? `Moves the card to “${stages[o.id].name}”` : undefined}
-                  className={`${chip} border-line hover:border-navy/30 hover:bg-[#F0F2F5] aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white`}
+                  className={`${chip} border-line hover:border-navy/30 hover:bg-canvas aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white`}
                 >
                   <span className={`h-2 w-2 rounded-full ${o.dot}`} />
                   {o.label}
@@ -1240,7 +1240,7 @@ function CallResult({
           <button
             onClick={() => save("next")}
             disabled={pending || (!ready && !isLast)}
-            className="rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-navy-deep shadow-sm hover:brightness-105 disabled:opacity-40"
+            className="rounded-full bg-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-navy-deep disabled:opacity-40"
           >
             {pending ? "Saving…" : isLast ? "Finish" : `Call Next ${board.Noun}`}
           </button>
@@ -1334,7 +1334,7 @@ function Conversation({
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[#F0F2F5] px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas px-4 py-3">
         {texts === null && <p className="text-sm text-muted">Loading texts…</p>}
         {texts?.length === 0 && <p className="pt-6 text-center text-xs text-muted">No texts with {first(b.contact || b.name) ?? `this ${board.noun}`} yet</p>}
         {shown?.map((t, k) => {
@@ -1353,13 +1353,13 @@ function Conversation({
               )}
               <div className={`flex items-end gap-2 ${t.out ? "justify-end" : "justify-start"} ${grouped ? "mt-0.5" : "mt-2"}`}>
                 {!t.out && (
-                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#E4E7EC] text-[10px] font-semibold text-navy ${grouped ? "invisible" : ""}`}>
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-line text-[10px] font-semibold text-navy ${grouped ? "invisible" : ""}`}>
                     {initialsOf(b.contact || b.name).slice(0, 1)}
                   </span>
                 )}
                 <div
                   className={`max-w-[80%] whitespace-pre-wrap break-words px-3 py-2 text-sm leading-snug ${
-                    t.out ? (t.status === "failed" ? "rounded-2xl rounded-br-md bg-[#9B3B33] text-white" : "rounded-2xl rounded-br-md bg-navy text-white") : "rounded-2xl rounded-bl-md bg-white text-ink ring-1 ring-line"
+                    t.out ? (t.status === "failed" ? "rounded-xl rounded-br-md bg-[#9B3B33] text-white" : "rounded-xl rounded-br-md bg-navy text-white") : "rounded-xl rounded-bl-md bg-white text-ink ring-1 ring-line"
                   }`}
                 >
                   {t.body}
@@ -1377,7 +1377,7 @@ function Conversation({
         <div ref={end} />
       </div>
 
-      <div className="flex items-end gap-2 border-t border-[#D3D8E0] bg-white p-3">
+      <div className="flex items-end gap-2 border-t border-line bg-white p-3">
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

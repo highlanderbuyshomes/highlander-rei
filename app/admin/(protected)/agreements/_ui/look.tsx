@@ -4,21 +4,21 @@ import { Ban, CircleCheck, Clock, Pencil, Send, type LucideIcon } from "lucide-r
 import { initials } from "@/lib/hub/format";
 import { esignStatus, type ESignStatus } from "@/lib/esign-status";
 
-export const card = "rounded-2xl border border-line/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]";
+export const card = "rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(17,17,16,0.04)]";
 export const iconBtn =
   "inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-canvas hover:text-navy active:scale-95 disabled:opacity-40";
 export const input =
-  "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-navy/50 focus:ring-4 focus:ring-navy/10";
+  "h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-navy/40 focus:ring-2 focus:ring-navy/15";
 export const label = "text-xs font-medium text-muted";
 export const linkBtn = "inline-flex items-center gap-1.5 text-sm font-medium text-navy transition hover:text-navy-deep";
 export const primaryBtn =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-navy px-4 text-sm font-semibold text-white transition hover:bg-navy-deep active:scale-[0.98] disabled:cursor-default disabled:bg-line disabled:text-muted";
+  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-navy px-3.5 text-sm font-medium text-white transition hover:bg-navy-deep disabled:cursor-default disabled:bg-line disabled:text-muted";
 export const secondaryBtn =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink transition hover:border-navy/30 hover:text-navy active:scale-[0.98] disabled:cursor-default disabled:opacity-50";
+  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3.5 text-sm font-medium text-ink transition hover:bg-canvas disabled:cursor-default disabled:opacity-50";
 export const smallBtn =
   "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition active:scale-95 disabled:cursor-default disabled:opacity-40";
 export const dangerBtn =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg bg-red-50 px-3 text-sm font-medium text-red-600 transition hover:bg-red-100 active:scale-95";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-red-600 transition hover:bg-red-50";
 
 export const TYPE_LABELS: Record<string, string> = {
   cash_offer: "Cash Offer",
@@ -73,7 +73,7 @@ export function Chip({ look }: { look: Look }) {
 export function Step({ n, title, aside }: { n: number; title: string; aside?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-white">{n}</span>
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-navy/10 text-[11px] font-semibold text-navy">{n}</span>
       <h3 className="text-sm font-semibold text-ink">{title}</h3>
       {aside && <div className="ml-auto flex items-center gap-2">{aside}</div>}
     </div>

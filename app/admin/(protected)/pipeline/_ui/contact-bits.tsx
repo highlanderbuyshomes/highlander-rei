@@ -75,7 +75,7 @@ export function TagEditor({
           <span
             key={t}
             className={`flex items-center rounded-full text-[11px] font-medium ring-1 ring-inset ${
-              picked.includes(t) ? "bg-navy text-white ring-navy" : "bg-navy/5 text-navy ring-navy/15"
+              picked.includes(t) ? "bg-navy/[0.08] font-medium text-navy ring-navy/30" : "bg-navy/5 text-navy ring-navy/15"
             }`}
           >
             <button onClick={() => onPick?.(t)} title={onPick ? `Search ${tagName(t)}` : undefined} className={`py-0.5 pl-2 ${removable ? "pr-0.5" : "pr-2"}`}>
@@ -180,7 +180,7 @@ export function GhlNotes({ contactId, now }: { contactId: string; now: number })
           placeholder="Add a note · @name to notify"
           className="max-h-32 min-h-[34px] flex-1 resize-none rounded-md border border-line px-2 py-1.5 text-[16px] outline-none [field-sizing:content] focus:border-navy/50 md:text-sm"
         />
-        <button onClick={save} disabled={saving || !draft.trim()} className="rounded-md bg-navy px-2.5 py-1.5 text-xs font-medium text-white hover:bg-navy-deep disabled:opacity-40">
+        <button onClick={save} disabled={saving || !draft.trim()} className="inline-flex h-8 items-center rounded-lg bg-navy px-3 text-xs font-medium text-white hover:bg-navy-deep disabled:opacity-40">
           {saving ? "Saving…" : "Save"}
         </button>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { btnPrimary, card, cardTitle, pill, statLabel, statValue } from "../_ui/look";
 
 type DispatchResult = {
   sent: number;
@@ -43,50 +44,42 @@ export default function DialerIntegrationPanel({
     });
   }
 
+  const off = !configured || pending === 0;
   return (
-    <section style={{ background: "#ffffff", border: "1px solid #e8e6e1", borderRadius: "14px", padding: "32px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "24px", alignItems: "flex-start", flexWrap: "wrap" }}>
-        <div>
-          <div style={{ fontFamily: "var(--font-display), serif", fontSize: "20px", color: "#1a1a1a", letterSpacing: "1.5px", marginBottom: "8px" }}>
-            MY DIALER QUEUE
-          </div>
-          <p style={{ margin: 0, color: "#6f6f69", fontSize: "13px", lineHeight: 1.7, maxWidth: "560px" }}>
+    <section className={`${card} p-5 sm:p-6`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className={cardTitle}>My Dialer queue</h2>
+          <p className="mt-1 max-w-[560px] text-sm leading-relaxed text-muted">
             Qualified acquisition assignments are sent directly to the correct caller&apos;s seller queue. Call outcomes and DNC requests synchronize back to the property record.
           </p>
         </div>
-        <span style={{ borderRadius: "999px", padding: "7px 11px", fontSize: "12px", fontWeight: 700, background: configured ? "#eaf6ee" : "#fff3dc", color: configured ? "#267044" : "#8b5b00" }}>
-          {configured ? "Connected" : "Configuration required"}
-        </span>
+        <span className={pill(configured ? "green" : "amber")}>{configured ? "Connected" : "Configuration required"}</span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px", marginTop: "28px" }}>
-        <div style={{ background: "#f7f7f4", borderRadius: "10px", padding: "18px" }}>
-          <div style={{ color: "#6b6b66", fontSize: "11px", fontWeight: 700, letterSpacing: "1px" }}>PENDING</div>
-          <div style={{ color: "#1a1a1a", fontSize: "28px", fontWeight: 750, marginTop: "6px" }}>{pending}</div>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="rounded-lg border border-line bg-canvas/60 px-4 py-3">
+          <div className={statLabel}>Pending</div>
+          <div className={statValue}>{pending}</div>
         </div>
-        <div style={{ background: "#f7f7f4", borderRadius: "10px", padding: "18px" }}>
-          <div style={{ color: "#6b6b66", fontSize: "11px", fontWeight: 700, letterSpacing: "1px" }}>BATCH SIZE</div>
-          <div style={{ color: "#1a1a1a", fontSize: "28px", fontWeight: 750, marginTop: "6px" }}>100</div>
+        <div className="rounded-lg border border-line bg-canvas/60 px-4 py-3">
+          <div className={statLabel}>Batch size</div>
+          <div className={statValue}>100</div>
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap", marginTop: "24px" }}>
-        <button
-          type="button"
-          onClick={dispatchAssignments}
-          disabled={!configured || isPending || pending === 0}
-          style={{ border: 0, borderRadius: "9px", padding: "11px 18px", fontSize: "13px", fontWeight: 750, color: "#ffffff", background: !configured || pending === 0 ? "#aaa9a3" : "#1a1a1a", cursor: !configured || pending === 0 ? "not-allowed" : "pointer" }}
-        >
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={dispatchAssignments} disabled={!configured || isPending || pending === 0} className={`${btnPrimary} ${off ? "cursor-not-allowed" : ""}`}>
           {isPending ? "Dispatching…" : "Send pending assignments"}
         </button>
-        <a href="/admin/dialer/launch" style={{ color: "#1a1a1a", fontSize: "13px", fontWeight: 700, textDecoration: "none" }}>
+        <a href="/admin/dialer/launch" className="text-sm font-medium text-navy hover:text-navy-deep">
           Open My Dialer →
         </a>
       </div>
 
-      <div aria-live="polite" style={{ minHeight: "24px", marginTop: "16px", fontSize: "13px" }}>
-        {result ? <span style={{ color: "#267044" }}>Sent {result.sent}; skipped {result.skipped}.</span> : null}
-        {error ? <span style={{ color: "#a13a30" }}>{error}</span> : null}
+      <div aria-live="polite" className="mt-3 min-h-5 text-sm">
+        {result ? <span className="text-emerald-700">Sent {result.sent}; skipped {result.skipped}.</span> : null}
+        {error ? <span className="text-red-700">{error}</span> : null}
       </div>
     </section>
   );

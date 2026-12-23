@@ -26,7 +26,7 @@ function DeleteButton({ id, action, label }: { id: string; action: (id: string) 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, { bg: string; color: string; border: string }> = {
     completed: { bg: "#eaf6f0", color: "#3a7a50", border: "#b8dfc8" },
-    running: { bg: "rgba(26,86,219,0.08)", color: "#237f96", border: "rgba(26,86,219,0.25)" },
+    running: { bg: "rgba(26,86,219,0.08)", color: "#2478c5", border: "rgba(26,86,219,0.25)" },
     pending: { bg: "#f0efeb", color: "#8a8a84", border: "#d9d6cf" },
     failed: { bg: "rgba(192,57,43,0.06)", color: "#c0392b", border: "rgba(192,57,43,0.2)" },
   };
@@ -79,8 +79,8 @@ export default async function OffersPage({
     <div style={{ maxWidth: "1100px", padding: "32px" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "24px" }}>
         <div>
-          <div style={{ fontFamily: "var(--font-display), serif", fontSize: "36px", color: "#1a1a1a", letterSpacing: "2px", lineHeight: 1 }}>INVENTORY &amp; IMPORTS</div>
-          <div style={{ fontSize: "12px", color: "#8a8a84", marginTop: "4px" }}><Link href="/admin/offers" style={{ color: "#237f96", textDecoration: "none" }}>Offers pipeline</Link> · Property imports &amp; deal matching</div>
+          <div style={{ fontSize: "20px", fontWeight: 600, color: "#111110", letterSpacing: "-0.01em", lineHeight: 1 }}>Inventory &amp; imports</div>
+          <div style={{ fontSize: "12px", color: "#8a8a84", marginTop: "4px" }}><Link href="/admin/offers" style={{ color: "#2478c5", textDecoration: "none" }}>Offers pipeline</Link> · Property imports &amp; deal matching</div>
         </div>
         <div style={{ display: "flex", gap: "12px", fontSize: "11px", color: "#8a8a84" }}>
           <span><strong style={{ color: "#1a1a1a" }}>{propertyCount}</strong> properties</span>
@@ -124,7 +124,7 @@ export default async function OffersPage({
                   {distinctZips.map((z) => <option key={z.zip} value={z.zip}>{z.zip}</option>)}
                 </select>
                 <input name="city" defaultValue={filterCity ?? ""} placeholder="City..." style={{ padding: "7px 12px", fontSize: "12px", border: "1px solid #d9d6cf", borderRadius: "6px", background: "#ffffff", color: "#1a1a1a", fontFamily: "inherit", width: "140px" }} />
-                <button type="submit" style={{ padding: "7px 16px", background: "#1a1a1a", color: "#ffffff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Filter</button>
+                <button type="submit" style={{ padding: "7px 16px", background: "#2478c5", color: "#ffffff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>Filter</button>
                 {(filterZip || filterCity) && (
                   <Link href="/admin/offers/inventory" style={{ padding: "7px 12px", fontSize: "12px", color: "#8a8a84", textDecoration: "none", border: "1px solid #d9d6cf", borderRadius: "6px" }}>Clear</Link>
                 )}

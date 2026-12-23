@@ -2,12 +2,13 @@ import { BOARDS } from "@/lib/hub/boards";
 import type { HubSettings } from "@/lib/hub/settings";
 import { MAX_ORIGINS } from "@/lib/hub/settings-validate";
 import { saveBoardPipelines, saveSignupDealUrl, saveSignupOrigins } from "./hub-actions";
+import { btnPrimary, card as baseCard, cardTitle, field as baseField, fieldLabel, okBox, errBox, pill } from "../_ui/look";
 
-const card = "rounded-2xl border border-line bg-white p-5 sm:p-7";
-const label = "mb-1.5 block text-[11px] font-medium uppercase tracking-[0.8px] text-muted";
-const field = "w-full rounded-md border border-line bg-white px-3 py-2.5 text-[13px] text-ink outline-none focus:border-navy";
-const btn = "rounded-md bg-navy px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-navy-deep";
-const h = "font-[family-name:var(--font-display)] text-base tracking-[1px] text-ink";
+const card = `${baseCard} p-5 sm:p-6`;
+const label = fieldLabel;
+const field = baseField;
+const btn = btnPrimary;
+const h = cardTitle;
 
 export default function HubSettingsPanel({ s, ok, err }: { s: HubSettings; ok?: string; err?: string }) {
   const msg: Record<string, string> = {
@@ -21,16 +22,16 @@ export default function HubSettingsPanel({ s, ok, err }: { s: HubSettings; ok?: 
   };
   return (
     <div className="flex flex-col gap-4">
-      {ok && msg[ok] && <div className="rounded-lg border border-[#b8dfc8] bg-[#eaf6f0] px-4 py-3 text-[13px] text-[#3a7a50]">{msg[ok]}</div>}
+      {ok && msg[ok] && <div className={okBox}>{msg[ok]}</div>}
       {err && (
-        <div className="rounded-lg border border-[#c0392b]/25 bg-[#c0392b]/5 px-4 py-3 text-[13px] text-[#c0392b]">{errs[err] ?? "Something went wrong."}</div>
+        <div className={errBox}>{errs[err] ?? "Something went wrong."}</div>
       )}
 
       <div className={card}>
         <div className="mb-1 flex items-center justify-between gap-3">
-          <div className={h}>GHL CONNECTION</div>
+          <h2 className={h}>GHL connection</h2>
           <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.5px] ${s.ghl.connected ? "bg-[#eaf6f0] text-[#3a7a50]" : "bg-gold-soft text-gold"}`}
+            className={pill(s.ghl.connected ? "green" : "amber")}
           >
             {s.ghl.connected ? "Connected" : "Not connected"}
           </span>
@@ -56,7 +57,7 @@ export default function HubSettingsPanel({ s, ok, err }: { s: HubSettings; ok?: 
       </div>
 
       <form action={saveBoardPipelines} className={`${card} flex flex-col gap-4`}>
-        <div className={h}>BOARD PIPELINES</div>
+        <h2 className={h}>Board pipelines</h2>
         <p className="-mt-2 text-xs leading-relaxed text-muted">
           Which GHL pipeline each board reads. Leave a board blank to use its default name.
         </p>
@@ -100,7 +101,7 @@ export default function HubSettingsPanel({ s, ok, err }: { s: HubSettings; ok?: 
       </form>
 
       <form action={saveSignupDealUrl} className={`${card} flex flex-col gap-4`}>
-        <div className={h}>SIGNUP DEAL URL</div>
+        <h2 className={h}>Signup deal URL</h2>
         <p className="-mt-2 text-xs leading-relaxed text-muted">The link a website visitor gets after signing up. Leave empty to send none.</p>
         <div>
           <label className={label} htmlFor="dealUrl">
@@ -114,7 +115,7 @@ export default function HubSettingsPanel({ s, ok, err }: { s: HubSettings; ok?: 
       </form>
 
       <form action={saveSignupOrigins} className={`${card} flex flex-col gap-4`}>
-        <div className={h}>ALLOWED SIGNUP ORIGINS</div>
+        <h2 className={h}>Allowed signup origins</h2>
         <p className="-mt-2 text-xs leading-relaxed text-muted">
           Websites allowed to post signups to this portal, one per line (up to {MAX_ORIGINS}). Paths are dropped; only http and https count.
         </p>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import AgreementsView from "./AgreementsView";
 import TemplatesView from "./TemplatesView";
 import { ESignHeader } from "./_ui/esign-header";
+import { pageWide } from "../_ui/look";
 
 export const metadata: Metadata = { title: "E-Sign | Highlander REI" };
 
@@ -20,7 +21,7 @@ export default async function AgreementsPage({
       <ESignHeader activeTab={activeTab} />
 
       {activeTab === "agreements" ? (
-        <main className="mx-auto w-full min-w-0 max-w-[1100px] px-4 py-6 sm:px-6">
+        <main className={`${pageWide} min-w-0`}>
           <AgreementsView searchParams={params} />
         </main>
       ) : (

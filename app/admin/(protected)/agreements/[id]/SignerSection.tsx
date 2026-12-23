@@ -161,7 +161,7 @@ export default function SignerSection({
             onClick={handleSend}
             disabled={sendDisabled || signers.length === 0}
             title={sendTitle}
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-gold px-4 text-sm font-semibold text-white transition hover:brightness-95 active:scale-95 disabled:cursor-default disabled:bg-line disabled:text-muted"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-navy px-3.5 text-sm font-medium text-white transition hover:bg-navy-deep disabled:cursor-default disabled:bg-line disabled:text-muted"
           >
             {sending ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={2} /> : <Send className="h-4 w-4" strokeWidth={1.75} />}
             {sending ? "Sending…" : anyPreviouslySent ? "Resend for signature" : "Send for signature"}

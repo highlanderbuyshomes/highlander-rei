@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { Signup } from "@/lib/hub/signups";
 import { phone as fmtPhone } from "@/lib/hub/format";
+import { btnSecondary, card, cardTitle, pill, th } from "../_ui/look";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Phoenix" });
 /** One CSV cell; a leading = + - @ is neutralized so a spreadsheet never runs it as a formula. */
@@ -31,13 +32,13 @@ export function SignupsView({ signups }: { signups: Signup[] }) {
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+    <section className={`overflow-hidden ${card}`}>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-        <h2 className="font-semibold">Website signups</h2>
-        <span className="text-sm text-muted">{signups.length}</span>
+        <h2 className={cardTitle}>Website signups</h2>
+        <span className={pill("gray")}>{signups.length}</span>
         <div className="ml-auto flex w-full gap-2 sm:w-auto">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search signups" className="min-w-0 flex-1 rounded-lg border border-line px-3 py-1.5 text-base outline-none focus:border-navy/40 sm:w-56 sm:text-sm" />
-          <button onClick={exportCsv} disabled={!shown.length} className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-canvas disabled:opacity-40">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search signups" className="h-9 min-w-0 flex-1 rounded-lg border border-line px-3 text-base outline-none focus:border-navy/40 sm:w-56 sm:text-sm" />
+          <button onClick={exportCsv} disabled={!shown.length} className={btnSecondary}>
             Export CSV
           </button>
         </div>
@@ -47,19 +48,19 @@ export function SignupsView({ signups }: { signups: Signup[] }) {
       ) : (
         <>
           <table className="w-full text-sm max-md:hidden">
-            <thead className="bg-canvas/60 text-left text-xs uppercase tracking-wider text-muted">
+            <thead className={`bg-canvas/60 text-left ${th}`}>
               <tr>
-                <th className="px-4 py-2 font-semibold">Name</th>
-                <th className="px-4 py-2 font-semibold">Email</th>
-                <th className="px-4 py-2 font-semibold">Phone</th>
-                <th className="px-4 py-2 font-semibold">Source</th>
-                <th className="px-4 py-2 font-semibold">GHL</th>
-                <th className="px-4 py-2 text-right font-semibold">Signed up</th>
+                <th className="px-4 py-2.5 font-medium">Name</th>
+                <th className="px-4 py-2.5 font-medium">Email</th>
+                <th className="px-4 py-2.5 font-medium">Phone</th>
+                <th className="px-4 py-2.5 font-medium">Source</th>
+                <th className="px-4 py-2.5 font-medium">GHL</th>
+                <th className="px-4 py-2.5 text-right font-medium">Signed up</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {shown.map((s) => (
-                <tr key={s.id}>
+                <tr key={s.id} className="transition-colors hover:bg-canvas/60">
                   <td className="max-w-[220px] truncate px-4 py-2.5 font-medium">{s.name || "—"}</td>
                   <td className="max-w-[260px] truncate px-4 py-2.5">{s.email ?? "—"}</td>
                   <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{s.phone ? fmtPhone(s.phone) : "—"}</td>
@@ -94,5 +95,5 @@ export function SignupsView({ signups }: { signups: Signup[] }) {
 }
 
 function Synced({ on }: { on: boolean }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${on ? "bg-emerald-50 text-emerald-700" : "bg-canvas text-muted"}`}>{on ? "In GHL" : "Not synced"}</span>;
+  return <span className={pill(on ? "green" : "gray")}>{on ? "In GHL" : "Not synced"}</span>;
 }

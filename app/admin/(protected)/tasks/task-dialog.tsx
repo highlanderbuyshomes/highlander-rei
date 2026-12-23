@@ -63,7 +63,7 @@ function TaskForm(p: { draft: TaskDraft; onClose: () => void; users: AppUser[]; 
                 type="button"
                 onClick={() => setScope(b.key)}
                 aria-pressed={scope === b.key}
-                className={`rounded-full border px-3 py-1 text-sm transition-colors ${scope === b.key ? "border-navy bg-navy text-white" : "border-line text-ink hover:border-navy/40"}`}
+                className={`rounded-full border px-3 py-1 text-sm transition-colors ${scope === b.key ? "border-navy/30 bg-navy/[0.06] font-medium text-navy" : "border-line text-ink/75 hover:bg-canvas hover:text-ink"}`}
               >
                 {b.label}
               </button>
@@ -91,7 +91,7 @@ function TaskForm(p: { draft: TaskDraft; onClose: () => void; users: AppUser[]; 
         <button type="button" onClick={p.onClose} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-canvas">
           Cancel
         </button>
-        <button disabled={pending} className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-deep disabled:opacity-50">
+        <button disabled={pending} className="inline-flex h-9 items-center rounded-lg bg-navy px-3.5 text-sm font-medium text-white hover:bg-navy-deep disabled:opacity-50">
           {pending ? "Saving…" : t ? "Save" : "Assign"}
         </button>
       </div>
