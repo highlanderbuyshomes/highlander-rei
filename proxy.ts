@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { toPlayground } from "./app/playground/_screens";
 
 const COOKIE = "hlr_admin_session";
 
@@ -29,6 +30,16 @@ function getSecret() {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Local playground (`pnpm dev:playground` sets PLAYGROUND=1): no sign-in at all. Every admin page
+  // (and the login page) opens its sample-data playground screen instead.
+  if (process.env.PLAYGROUND === "1" && process.env.NODE_ENV === "development") {
+    if (pathname === "/") return NextResponse.redirect(new URL("/playground", req.url));
+    if (pathname.startsWith("/admin")) {
+      const to = pathname === "/admin/login" ? null : toPlayground(req.nextUrl);
+      return NextResponse.redirect(new URL(to ?? "/playground/dashboard", req.url));
+    }
+  }
+
   if (!pathname.startsWith("/admin")) return NextResponse.next();
   if (pathname === "/admin/login") return NextResponse.next();
   if (DIALER_APP_BYPASS_PATHS.includes(pathname)) return NextResponse.next();
@@ -45,5 +56,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/", "/admin/:path*"],
 };

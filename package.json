@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:local": "next dev --port 3000",
-    "dev:playground": "env DATABASE_URL=postgresql://playground:playground@127.0.0.1:1/none GHL_API_TOKEN= GHL_LOCATION_ID= GHL_API_BASE= GHL_WEBHOOK_URL= RESEND_API_KEY= RESEND_FROM_EMAIL= BLOB_READ_WRITE_TOKEN= COLD_CALL_DOGS_URL= INTEGRATION_SHARED_SECRET= APIFY_TOKEN= RESO_ACCESS_TOKEN= RESO_API_URL= INVESTORBASE_API_KEY= CHAT_ARV_API_KEY= GOOGLE_CLIENT_SECRET= SESSION_SECRET=playground-only-not-a-real-secret CRON_SECRET= LEADS_API_KEY= next dev -p 3000",
+    "dev:playground": "env PLAYGROUND=1 DATABASE_URL=postgresql://playground:playground@127.0.0.1:1/none GHL_API_TOKEN= GHL_LOCATION_ID= GHL_API_BASE= GHL_WEBHOOK_URL= RESEND_API_KEY= RESEND_FROM_EMAIL= BLOB_READ_WRITE_TOKEN= COLD_CALL_DOGS_URL= INTEGRATION_SHARED_SECRET= APIFY_TOKEN= RESO_ACCESS_TOKEN= RESO_API_URL= INVESTORBASE_API_KEY= CHAT_ARV_API_KEY= GOOGLE_CLIENT_SECRET= SESSION_SECRET=playground-only-not-a-real-secret CRON_SECRET= LEADS_API_KEY= next dev --webpack -p 3000",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
