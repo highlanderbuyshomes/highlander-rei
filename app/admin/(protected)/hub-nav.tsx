@@ -264,7 +264,7 @@ export function AdminShell({ children, role, current }: { children: React.ReactN
               return (
                 <div key={p.key} className="group relative w-full">
                   <Link href={p.href} onClick={(e) => go(p.key)(e, p.href)} aria-current={on ? "page" : undefined} className={railItem(on)}>
-                    <Icon size={17}>
+                    <Icon size={15}>
                       {p.icon}
                     </Icon>
                     {p.label}
@@ -285,7 +285,7 @@ export function AdminShell({ children, role, current }: { children: React.ReactN
               aria-current={active === "settings" ? "page" : undefined}
               className={railItem(active === "settings")}
             >
-              <Icon size={17}>
+              <Icon size={15}>
                 {settings.icon}
               </Icon>
               Settings
