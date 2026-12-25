@@ -1,6 +1,6 @@
 name: GHL conversations sync
 
-# Pulls new GHL replies for Our Buyers > Conversations. The repo is public:
+# Pulls new GHL replies for Our Buyers > Conversations and the Inbox. The repo is public:
 # the endpoint returns counts only.
 on:
   schedule:
