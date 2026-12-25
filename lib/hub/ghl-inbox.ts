@@ -30,8 +30,11 @@ type Msg = {
 
 const BACKFILL_MS = 30 * 86_400_000;
 const STALE_MS = 2 * 60_000;
-/** Threads fetched per run (one call each). */
-const PER_RUN = 40;
+/** Default time a run may spend fetching threads (one call each). A text blast can touch hundreds of
+ * conversations at once, so a fixed count per run fell weeks behind; the cron passes a longer budget. */
+const RUN_BUDGET_MS = 45_000;
+/** Threads fetched at once (GHL allows 100 requests / 10s per location). */
+const PARALLEL = 4;
 /** Texts only; Instagram/Facebook/email live elsewhere. */
 const TEXT_TYPES = new Set(["TYPE_SMS", "TYPE_WHATSAPP"]);
 
@@ -43,9 +46,10 @@ export async function ghlInboxStale() {
 
 /**
  * Mirror GHL text conversations into the hub_buyers / hub_buyer_replies tables, under ids "ghl:<contactId>". Walks conversations changed since the watermark, oldest first,
- * so a run that hits PER_RUN resumes where it stopped.
+ * so a run that runs out of time resumes where it stopped.
  */
-export async function syncGhlInbox(): Promise<{ synced: number; error?: string }> {
+export async function syncGhlInbox(budgetMs = RUN_BUDGET_MS): Promise<{ synced: number; error?: string }> {
+  const started = Date.now();
   const cfg = ghlConfig();
   // Buyers come from GHL only now, so the old on/off switch no longer stops the sync.
   if (!cfg) return { synced: 0 };
@@ -66,28 +70,36 @@ export async function syncGhlInbox(): Promise<{ synced: number; error?: string }
       cursor = rows[rows.length - 1].lastMessageDate ?? null;
       if (!cursor) break;
     }
-    const batch = changed.reverse().slice(0, PER_RUN);
+    const batch = changed.reverse();
     let synced = 0;
     // What this run saw, without any message text: how many threads, how many had their texts stored,
     // and the message types/directions GHL returned (to tell "no buyer replies yet" from a format change).
     const seenTypes: Record<string, number> = {};
     const activity: Record<string, Activity> = {};
     let stored = 0;
-    for (let i = 0; i < batch.length; i += 4) {
-      const counts = await Promise.all(batch.slice(i, i + 4).map((c) => syncThread(c, seenTypes, activity)));
+    for (let i = 0; i < batch.length && Date.now() - started < budgetMs; i += PARALLEL) {
+      const group = batch.slice(i, i + PARALLEL);
+      const counts = await Promise.all(group.map((c) => syncThread(c, seenTypes, activity)));
       stored += counts.filter((n) => n > 0).length;
-      synced += Math.min(4, batch.length - i);
-      await kvSet("ghl_inbox_watermark", Math.max(since, ...batch.slice(0, i + 4).map((c) => c.lastMessageDate ?? 0)));
+      synced += group.length;
+      await raiseWatermark(Math.max(since, ...group.map((c) => c.lastMessageDate ?? 0)));
     }
     await mirrorContacts(seen);
     await saveActivity(activity).catch((e) => console.error("saveActivity", e));
-    await kvSet("ghl_inbox_status", { at: Date.now(), ok: true, changed: changed.length, fetched: batch.length, stored, types: seenTypes });
+    await kvSet("ghl_inbox_status", { at: Date.now(), ok: true, changed: changed.length, fetched: synced, stored, types: seenTypes });
     return { synced };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     await kvSet("ghl_inbox_status", { at: Date.now(), ok: false, error });
     return { synced: 0, error };
   }
+}
+
+/** Only ever moves forward, so a page-triggered run and the cron running at once can't set it back. */
+async function raiseWatermark(at: number) {
+  await sql`
+    INSERT INTO hub_kv (key, value, updated_at) VALUES ('ghl_inbox_watermark', ${JSON.stringify(at)}::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET value = to_jsonb(GREATEST((hub_kv.value #>> '{}')::numeric, (EXCLUDED.value #>> '{}')::numeric)), updated_at = now()`;
 }
 
 /**
