@@ -12,7 +12,7 @@ import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pill, subTab, subTabRow } from "../_ui/look";
 
-export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "arv" | "billing";
+export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "arv";
 
 const TABS: { key: SettingsTab; label: string }[] = [
   { key: "password", label: "Password" },
@@ -21,7 +21,6 @@ const TABS: { key: SettingsTab; label: string }[] = [
   { key: "boards", label: "Boards & Signups" },
   { key: "dialer", label: "Dialer" },
   { key: "arv", label: "ARV Accuracy" },
-  { key: "billing", label: "Billing" },
 ];
 
 const errorMsg: Record<string, string> = {
@@ -184,12 +183,6 @@ export function SettingsView(p: {
           </>
         )}
 
-        {tab === "billing" && (
-          <div className={`${card} px-6 py-10 text-center`}>
-            <h2 className={cardTitle}>Billing</h2>
-            <p className="mt-1 text-sm text-muted">Coming soon.</p>
-          </div>
-        )}
       </div>
     </>
   );

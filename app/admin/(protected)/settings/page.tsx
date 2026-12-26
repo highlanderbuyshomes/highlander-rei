@@ -18,7 +18,7 @@ export default async function SettingsPage({
 }) {
   await requireAdmin();
   const params = await searchParams;
-  const activeTab = (["password", "team", "connections", "boards", "dialer", "arv", "billing"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
+  const activeTab = (["password", "team", "connections", "boards", "dialer", "arv"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
   const team = activeTab === "team" ? await prisma.adminUser.findMany({ orderBy: { createdAt: "asc" } }) : [];
   const pendingAssignments = activeTab === "connections" ? await prisma.callAssignment.count({ where: { status: "pending" } }) : 0;
   const lastLiveSync = activeTab === "connections"
