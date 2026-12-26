@@ -23,12 +23,12 @@ import {
   type ContactCard,
 } from "./actions";
 import { bulkGhl, ghlTeam } from "./bulk-actions";
-import { BulkMenu, Check, SelectedActionButton, type BulkItem } from "./bulk-menu";
+import { BulkIcon, BulkMenu, Check, type BulkItem } from "./bulk-menu";
 import { Bubbles, Composer, useOutbox } from "./chat";
 import { GhlNotes, TagEditor } from "./contact-bits";
 import { tagName } from "./tag-search";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
-import { ActionsMenu, BuyerCard, BuyerFilterBar, DIAL_ICON, fits, MenuItem, NO_FILTERS, type Filters, type Option } from "./buyer-list-view";
+import { ActionsMenu, BuyerCard, BuyerFilterBar, DIAL_ICON, fits, MenuItem, MenuLabel, NO_FILTERS, type Filters, type Option } from "./buyer-list-view";
 import { GhlNotice } from "./ghl-notice";
 import { BuyerDialer, BuyerTypeBanner, NotesLog } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
@@ -151,7 +151,8 @@ export function PipelineView({
   const [calling, setCalling] = useState<DirectoryBuyer | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [bulkOpen, setBulkOpen] = useState(false);
+  // The selected cards' action (from the Actions menu) whose form is open.
+  const [bulkStart, setBulkStart] = useState<string | null>(null);
   const [team, setTeam] = useState<GhlUser[]>([]);
   useEffect(() => {
     if (connected) ghlTeam().then(setTeam);
@@ -349,7 +350,6 @@ export function PipelineView({
               onQ={setQ}
               right={
                 <>
-                  {picked.length > 0 && <SelectedActionButton count={picked.length} onOpen={() => setBulkOpen(true)} onClear={() => setSelected(new Set())} />}
                   <ActionsMenu
                     picked={picked.map((o) => ({ id: o.id, phone: o.phone, email: o.email }))}
                     crmUrl={(id) => opps.find((o) => o.id === id)?.url ?? null}
@@ -357,6 +357,40 @@ export function PipelineView({
                     noun="card"
                     extra={(close) => (
                       <>
+                        {picked.length > 0 && (
+                          <>
+                            <MenuLabel>
+                              For selected ·{" "}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  close();
+                                  setSelected(new Set());
+                                }}
+                                className="font-medium normal-case tracking-normal text-navy hover:underline"
+                              >
+                                Clear
+                              </button>
+                            </MenuLabel>
+                            {bulkItems
+                              .filter((i) => i.key !== "dial")
+                              .map((i) => (
+                                <MenuItem
+                                  key={i.key}
+                                  onClick={() => {
+                                    close();
+                                    if (i.run) i.run();
+                                    else setBulkStart(i.key);
+                                  }}
+                                  disabled={!!i.disabled}
+                                  title={i.disabled}
+                                  icon={<BulkIcon name={i.icon} className={`h-4 w-4 ${i.danger ? "text-red-500" : ""}`} />}
+                                  label={i.label}
+                                />
+                              ))}
+                            <MenuLabel>Calls</MenuLabel>
+                          </>
+                        )}
                         <MenuItem
                           primary
                           onClick={() => {
@@ -529,12 +563,14 @@ export function PipelineView({
           team={team}
         />
       )}
-      {bulkOpen && (
+      {bulkStart && (
         <BulkMenu
+          key={bulkStart}
+          start={bulkStart}
           items={bulkItems}
           count={picked.length}
           noun={board.noun}
-          onClose={() => setBulkOpen(false)}
+          onClose={() => setBulkStart(null)}
           onDone={() => {
             setSelected(new Set());
             router.refresh();

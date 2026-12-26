@@ -1056,9 +1056,8 @@ export function ActionsMenu({
   const [copied, setCopied] = useState("");
   const phones = picked.map((b) => b.phone).filter((p): p is string => !!p);
   const emails = picked.map((b) => b.email).filter((e): e is string => !!e);
-  // One contact: text/call from GHL (when there's a link) so it goes out on our number and is logged. Several: group text.
+  // One contact: call from GHL (when there's a link) so it goes out on our number and is logged.
   const single = picked.length === 1 && phones.length === 1 ? crmUrl(picked[0].id) : null;
-  const smsHref = single ?? (phones.length === 1 ? `sms:${phones[0]}` : `sms://open?addresses=${phones.join(",")}`);
   const callHref = single ?? (phones.length === 1 && picked.length === 1 ? `tel:${phones[0].replace(/[^\d+]/g, "")}` : undefined);
   const copy = async (label: string, text: string) => {
     await navigator.clipboard.writeText(text);
@@ -1090,18 +1089,6 @@ export function ActionsMenu({
           <div className="p-1.5">
             {extra && <div className="space-y-1 pb-1">{extra(() => setOpen(false))}</div>}
             <MenuLabel>Reach out</MenuLabel>
-            <MenuItem
-              href={phones.length ? smsHref : undefined}
-              target={single ? "leadconnector" : undefined}
-              disabled={!phones.length}
-              icon={
-                <Svg className="h-4 w-4">
-                  <path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.4-5.1A8.5 8.5 0 1 1 21 12Z" />
-                </Svg>
-              }
-              label={phones.length > 1 ? "Group text" : "Text"}
-              count={phones.length}
-            />
             <MenuItem
               href={emails.length ? `mailto:?bcc=${emails.join(",")}` : undefined}
               disabled={!emails.length}
