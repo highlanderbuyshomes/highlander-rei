@@ -53,5 +53,5 @@ export async function GET(req: NextRequest) {
   }
 
   await createSession(user.id, user.role);
-  return NextResponse.redirect(new URL(user.role === "admin" ? "/admin/search" : "/admin/dialer", req.url));
+  return NextResponse.redirect(new URL(user.role === "admin" ? "/admin/dashboard" : "/admin/dialer", req.url));
 }

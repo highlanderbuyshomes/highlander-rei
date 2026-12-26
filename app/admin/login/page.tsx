@@ -24,7 +24,7 @@ async function login(formData: FormData) {
       await prisma.adminUser.update({ where: { id: user.id }, data: { passwordHash: hashPassword(password) } }).catch(() => {});
     }
     await createSession(user.id, user.role);
-    redirect(user.role === "admin" ? "/admin/search" : "/admin/dialer");
+    redirect(user.role === "admin" ? "/admin/dashboard" : "/admin/dialer");
   }
   redirect("/admin/login?error=1");
 }
