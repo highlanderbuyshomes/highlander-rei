@@ -47,7 +47,7 @@ export type DashLead = {
   contactId: string;
   board: BoardKey;
   name: string;
-  /** Address when GHL has one (never the phone number). */
+  /** Sellers: the property address (the GHL card name, else the contact address). Other boards: null. */
   sub: string | null;
   stage: string;
   /** Still in the pipeline's first stage. */

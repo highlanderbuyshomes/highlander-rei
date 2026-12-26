@@ -297,7 +297,7 @@ export function DashboardView({ data, now, initialBoard, tools, contactBase = nu
                             </span>
                           )}
                         </div>
-                        <div className="truncate text-xs text-muted">{l.sub ?? "—"}</div>
+                        {l.sub && <div className="truncate text-xs text-muted">{l.sub}</div>}
                       </td>
                       <td className="px-2 py-3 max-sm:order-3 max-sm:-mt-1 max-sm:basis-full">
                         <div className="max-sm:text-xs max-sm:font-medium">

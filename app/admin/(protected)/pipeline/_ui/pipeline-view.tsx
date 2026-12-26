@@ -9,6 +9,7 @@ import { initials, phone as fmtPhone } from "@/lib/hub/format";
 import type { GhlTask } from "@/lib/hub/ghl";
 import type { GhlUser } from "@/lib/hub/ghl";
 import type { Opp, Pipeline } from "@/lib/hub/ghl-pipeline";
+import type { BoardKey } from "@/lib/hub/boards";
 import {
   addFollowUp,
   addPipelineBuyer,
@@ -58,6 +59,9 @@ const TONE: Record<Tone, { card: string; tip: string }> = {
 };
 
 /** A pipeline card as a buyer for the call session, when it has no record in the buyer list yet. */
+/** Sellers' cards are named for the property in GHL: that address heads the card, the contact's name under it. */
+const addressTitle = (o: Opp, board: BoardKey) => (board === "sellers" && o.name && o.name !== o.contactName ? o.name : null);
+
 function cardBuyer(o: Opp): DirectoryBuyer {
   const box = o.box;
   return {
@@ -488,11 +492,14 @@ export function PipelineView({
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-baseline gap-1.5">
-                                <span className={`min-w-0 flex-1 truncate text-[15px] group-hover:text-navy ${o.needsReply ? "font-semibold" : "font-medium"}`}>{o.contactName}</span>
+                                <span className={`min-w-0 flex-1 truncate text-[15px] group-hover:text-navy ${o.needsReply ? "font-semibold" : "font-medium"}`}>
+                                  {addressTitle(o, board.key) ?? o.contactName}
+                                </span>
                                 <span className={`shrink-0 text-[11px] ${tone === "stale" ? "font-medium text-amber-700" : "text-muted"}`} title="Last contacted">
                                   {o.lastOut ? short(o.lastOut, now) : ""}
                                 </span>
                               </div>
+                              {addressTitle(o, board.key) && <div className="truncate text-[13px] text-muted">{o.contactName}</div>}
                             </div>
                           </div>
                           {(o.phone || o.email || o.company) && (
