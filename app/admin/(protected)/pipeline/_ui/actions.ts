@@ -12,7 +12,9 @@ import {
   createCustomField,
   customFields,
   fieldValue,
+  contactName,
   getContact,
+  type GhlContact,
   ghlConfig,
   getNotes,
   getTasks,
@@ -35,6 +37,7 @@ import { buyerRecord, cardOf, contactOfOpp, ensureGhlContact, homeStage, patchMi
 import { findContact, knownCities, moveOpp, placeContact, vipStageId } from "@/lib/hub/ghl-pipeline";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
+import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -233,14 +236,21 @@ export async function setFollowUpDone(contactId: string, taskId: string, done: b
   }
 }
 
-/** Put an inbox conversation on the board's GHL pipeline. */
+/**
+ * Put a conversation on the board's GHL pipeline at a stage (moving its open card there when it has one).
+ * Opened from a pipeline card's texts, the contact may have no mirrored thread (never texted in, or only on
+ * Instagram), so a GHL contact id goes straight to GHL.
+ */
 export async function placeInPipeline(rowId: string, stageId: string, board: BoardKey = "buyers"): Promise<Result> {
   await requireHubAdmin();
   try {
     const [b] = await sql`SELECT name, phone, email, tags FROM hub_buyers WHERE id = ${rowId}`;
-    if (!b) return { error: "Conversation not found" };
-    const contactId = ghlContactOf(rowId) ?? (await upsertContact({ name: b.name, phone: b.phone, email: b.email }));
-    await placeContact(contactId, b.name, stageId, board);
+    const ghlId = ghlContactOf(rowId);
+    if (!b && !ghlId) return { error: "Contact not found" };
+    const contactId = ghlId ?? (await upsertContact({ name: b.name, phone: b.phone, email: b.email }));
+    const name = (b?.name as string | undefined) || contactName(await getContact(contactId).catch(() => ({}) as GhlContact)) || boardOf(board).Noun;
+    await placeContact(contactId, name, stageId, board);
+    await refreshGhlBuyers([contactId], board).catch(() => {});
     revalidateBoards();
     return {};
   } catch (e) {
@@ -292,6 +302,53 @@ export async function addPipelineBuyer(form: FormData): Promise<Result> {
   }
 }
 
+
+/** A card's red ! (unreplied text or missed call): cleared until they message or call again. Also read in GHL. */
+export async function clearCardAlert(contactId: string): Promise<Result> {
+  await requireHubAdmin();
+  try {
+    await markRead(ghlRowId(contactId), Date.now(), false);
+    revalidateBoards();
+    return {};
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+/** Whether the appointments Google Calendar is connected (the card's Book form says so when it isn't). */
+export async function appointmentCalendarConnected(): Promise<boolean> {
+  await requireHubAdmin();
+  return calendarConnected().catch(() => false);
+}
+
+/**
+ * Book an appointment from a card, without going to GHL: on the appointments Google Calendar, as a GHL task
+ * at that time (so the card's Calendar list shows it) and in the contact's GHL notes.
+ */
+export async function bookCardAppointment(
+  contactId: string,
+  name: string,
+  at: number,
+  mode: "in-person" | "phone",
+  note: string,
+): Promise<Result & { task?: GhlTask }> {
+  const me = await requireHubAdmin();
+  if (!Number.isFinite(at)) return { error: "Pick the date and time" };
+  const how = mode === "phone" ? "Over the phone" : "In person";
+  const title = `Appointment (${how}): ${name || "Contact"}`;
+  const when = new Date(at).toLocaleString("en-US", { timeZone: "America/Phoenix", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " AZ";
+  try {
+    const task = await addGhlTask(contactId, title, at);
+    await addContactNote(contactId, [`Appointment booked: ${when} · ${how} (${me.name})`, note.trim()].filter(Boolean).join("\n")).catch(() => {});
+    const calendar = await bookAppointment({ start: at, title, description: [`Booked by ${me.name}.`, note.trim()].filter(Boolean).join("\n\n") }).then(
+      () => null,
+      (e) => (e instanceof Error ? e.message : String(e)),
+    );
+    return { task, error: calendar ? `Saved as a GHL task, but it isn't on Google Calendar: ${calendar}` : undefined };
+  } catch (e) {
+    return failed(e);
+  }
+}
 
 /** Dispo inbox: mark a conversation read (team-wide) up to `at`, or back to unread with null. */
 /** `unread` puts the unread badge back, here and in GHL. */

@@ -172,8 +172,13 @@ async function lastOutbound(contactIds: string[]) {
 async function unanswered(contactIds: string[]) {
   const out = new Map<string, "call" | "text">();
   const want = new Set(contactIds);
+  // Cleared on the card (or read / replied to here) since their last message: no red ! until they reach out again.
+  const ids = [...want].map((c) => `ghl:${c}`);
+  const marks = ids.length ? await sql`SELECT buyer_id, read_at FROM hub_buyer_marks WHERE buyer_id = ANY(${ids}) AND read_at IS NOT NULL`.catch(() => []) : [];
+  const readAt = new Map(marks.map((m) => [String(m.buyer_id).slice(4), Number(m.read_at)]));
   for (const c of await conversations().catch(() => [] as ConvRow[])) {
     if (!want.has(c.contactId) || c.lastMessageDirection !== "inbound") continue;
+    if ((readAt.get(c.contactId) ?? 0) >= (c.lastMessageDate ?? 0)) continue;
     out.set(c.contactId, /CALL|PHONE|VOICEMAIL/i.test(c.lastMessageType ?? "") ? "call" : "text");
   }
   return out;
