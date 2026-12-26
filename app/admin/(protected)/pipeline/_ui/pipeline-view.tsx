@@ -138,21 +138,12 @@ export function PipelineView({
     if (f === "chat") return setTexting(id);
     // Notes, tasks, tags and calendar share one window: tasks, tags and calendar on the left, notes on the right.
     if (f === "notes" || f === "followups" || f === "tags" || f === "calendar") return setNoting(id);
-    // Clicking the card itself opens the same buyer card as List View.
-    if (!f) {
-      const o = pipeline?.opps.find((x) => x.id === id);
-      if (o) void openProfile(o);
-      return;
-    }
+    // Clicking the card itself opens the lead window (tags + notes | texts | contact), as everywhere in the CRM.
+    if (!f) return setTexting(id);
     setFocus(f);
     setOpenId(id);
   };
   const [profile, setProfile] = useState<DirectoryBuyer | null>(null);
-  const openProfile = async (o: Opp) => {
-    setProfile(cardBuyer(o));
-    const [found] = await dialerBuyers([o.contactId], board.key).catch(() => [] as DirectoryBuyer[]);
-    if (found) setProfile((p) => (p && p.contactId === o.contactId ? found : p));
-  };
   const [adding, setAdding] = useState(false);
   // Call session over pipeline cards (the same session as List View).
   const [dialing, setDialing] = useState<DirectoryBuyer[] | null>(null);
@@ -990,7 +981,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
   const callLink = useCallLink();
   const [card, setCard] = useState<ContactCard | null>(null);
   const [details, setDetails] = useState(true);
-  // Tags sit in the left panel when it's showing (large screens); otherwise they stay in the right one.
+  // Tags and notes sit in the left panel when it's showing (large screens); otherwise they stay in the right one.
   const wide = useSyncExternalStore(
     (cb) => {
       const m = window.matchMedia("(min-width: 1024px)");
@@ -1119,8 +1110,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
             onStar={star}
             stages={stages}
             stageId={o.stageId}
-            opp={{ id: o.id, status: o.status }}
-            hideTags={wide}
+            inLeadWindow={wide}
           />
         )}
       </div>

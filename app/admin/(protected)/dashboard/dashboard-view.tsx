@@ -90,7 +90,7 @@ export function DashboardView({ data, now, initialBoard, tools, contactBase = nu
   const openLead = async (l: DashLead) => {
     setOpening(l.id);
     setLeadError(null);
-    const res = await loadLead(l.board, l.id).catch((e) => ({ error: String(e) }) as Awaited<ReturnType<typeof loadLead>>);
+    const res = await loadLead(l.board, { opp: l.id }).catch((e) => ({ error: String(e) }) as Awaited<ReturnType<typeof loadLead>>);
     setOpening(null);
     if (res.opp && res.stages) setLead({ board: l.board, opp: res.opp, stages: res.stages });
     else if (res.error) setLeadError(res.error);
