@@ -48,6 +48,11 @@ export type MirrorContact = {
   tags?: string[] | null;
   dateAdded?: string | null;
   customFields?: { id: string; value?: unknown }[] | null;
+  address1?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  source?: string | null;
 };
 export type MirrorRow = { contactId: string; opp: MirrorOpp | null; contact: MirrorContact | null };
 
@@ -135,7 +140,18 @@ export function mergeBuyer(row: MirrorRow, fieldIds: Map<string, string>, vipSta
     propertyTypes: items(FIELD.propertyTypes),
     priceRanges: items(FIELD.priceRange),
     createdAt: o?.createdAt || (c?.dateAdded ? new Date(c.dateAdded).getTime() || 0 : 0),
+    stageId: o?.stageId ?? null,
+    oppName: clean(o?.name),
+    address: addressOf(c),
+    source: clean(c?.source),
   };
+}
+
+/** "123 Main St, Mesa, AZ 85201" from the GHL contact, or null. */
+function addressOf(c: MirrorContact | null): string | null {
+  if (!c) return null;
+  const tail = [clean(c.city), [clean(c.state), clean(c.postalCode)].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  return [clean(c.address1), tail].filter(Boolean).join(", ") || null;
 }
 
 /** One record per mirrored contact, in mirror order. */

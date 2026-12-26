@@ -70,14 +70,16 @@ export async function ListPage({ params, searchParams }: BoardPageProps) {
   await redirectOldTab(key, searchParams, "list");
   const connected = !!ghlConfig();
   const contactBase = connected ? ghlContactUrl("") : null;
-  const [{ buyers, syncedAt }, status] = connected
-    ? await Promise.all([loadBuyerRecords(key), boardStatus(key)])
-    : [{ buyers: [], syncedAt: 0 }, { connected: false, error: null }];
+  const [{ buyers, syncedAt }, status, pipeline] = connected
+    ? await Promise.all([loadBuyerRecords(key), boardStatus(key), buyersPipeline(key).catch(() => null)])
+    : [{ buyers: [], syncedAt: 0 }, { connected: false, error: null }, null];
+  // Stage names for the Stage column (Sellers, Buyers, Agent Outreach).
+  const stages = [...(pipeline?.stages ?? [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).map((s) => ({ id: s.id, name: s.name }));
   // Copy the pipeline's cards in every few minutes and catch up on edits made inside GHL.
   if (status.connected && !status.error) after(() => syncGhlBuyers(150, false, key).catch((e) => console.error("syncGhlBuyers", key, e)));
   return (
     <BoardProvider board={key} contactBase={contactBase}>
-      <BuyerListView {...clock()} buyers={buyers} syncedAt={syncedAt} status={status} />
+      <BuyerListView {...clock()} buyers={buyers} syncedAt={syncedAt} status={status} stages={stages} />
     </BoardProvider>
   );
 }

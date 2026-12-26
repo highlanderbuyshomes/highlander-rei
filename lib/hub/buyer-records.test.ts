@@ -66,3 +66,9 @@ test("mergeBuyer: typed first/last name beats GHL's lowercase contactName; range
   expect(b.name).toBe("Gina Lee");
   expect(b.minBeds).toBe(3);
 });
+
+test("records carry the card's stage and name, the contact's address and source (List View columns)", () => {
+  const b = mergeBuyer(row({ contact: { ...row().contact!, address1: "12 Elm St", city: "Mesa", state: "AZ", postalCode: "85201", source: "Facebook" } }), ids, null);
+  expect(b).toMatchObject({ stageId: "vip", oppName: "Opp", address: "12 Elm St, Mesa, AZ 85201", source: "Facebook" });
+  expect(mergeBuyer(row({ contact: null }), ids, null)).toMatchObject({ address: null, source: null });
+});
