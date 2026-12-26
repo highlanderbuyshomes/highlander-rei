@@ -4,7 +4,7 @@ import { createCustomField, customFields, ghl, ghlConfig, upsertContact, type Gh
 import type { DirectoryBuyer } from "./buyer-directory";
 import { BUY_BOX_FIELDS, buildRecords, type MirrorContact, type MirrorOpp, type MirrorRow } from "./buyer-records";
 import { pool } from "./pool";
-import { boardOf, pickPipeline, type BoardKey, type PipelineNames } from "./boards";
+import { BOARDS, boardOf, pickPipeline, type BoardKey, type PipelineNames } from "./boards";
 
 /** The board's local-copy table name, for SQL (a fixed name from BOARDS, never user input). */
 const tbl = (board: BoardKey) => sql.unsafe(boardOf(board).table);
@@ -98,7 +98,9 @@ export async function boardOpps(board: BoardKey = "buyers"): Promise<{ pipeline:
     return res;
   };
   const { at, value } = await swr(`opps:${board}`, 30_000, 15 * 60_000, load);
-  const changed = (await sql`SELECT opp FROM ${tbl(board)} WHERE updated_at > ${at} AND opp IS NOT NULL`.catch(() => [])) as { opp: { id?: string; stageId?: string; status?: OppStatus } }[];
+  const changed = (await sql`SELECT opp FROM ${tbl(board)} WHERE updated_at > ${at} AND opp IS NOT NULL`.catch(() => [])) as {
+    opp: { id?: string; stageId?: string; status?: OppStatus; tags?: string[] };
+  }[];
   if (!changed.length) return value;
   const patch = new Map(changed.filter((r) => r.opp?.id).map((r) => [r.opp.id!, r.opp]));
   // A card made here since that fetch (new lead, placed contact): fetch the board fresh this once.
@@ -111,7 +113,10 @@ export async function boardOpps(board: BoardKey = "buyers"): Promise<{ pipeline:
     ...value,
     raw: value.raw.map((o) => {
       const p = patch.get(o.id);
-      return p ? { ...o, pipelineStageId: p.stageId ?? o.pipelineStageId, status: p.status ?? o.status } : o;
+      if (!p) return o;
+      // Tags edited here (e.g. "hot") show straight away, before GHL's search catches up.
+      const contact = p.tags && o.contact ? { ...o.contact, tags: p.tags } : o.contact;
+      return { ...o, pipelineStageId: p.stageId ?? o.pipelineStageId, status: p.status ?? o.status, contact };
     }),
   };
 }
@@ -206,6 +211,20 @@ export async function patchMirrorOpp(oppId: string, patch: { stageId?: string; s
   if (!oppId) return;
   await ensureSchema();
   await sql`UPDATE ${tbl(board)} SET opp = opp || ${JSON.stringify(patch)}::jsonb, updated_at = ${Date.now()} WHERE opp->>'id' = ${oppId}`;
+}
+
+/**
+ * A contact's tags changed here: put the new list on their cards on every board (tags belong to the contact),
+ * so the boards and the Dashboard's Hot tab show it before the next GHL fetch.
+ */
+export async function patchMirrorContactTags(contactId: string, tags: string[]) {
+  if (!contactId) return;
+  await ensureSchema();
+  const now = Date.now();
+  for (const b of BOARDS) {
+    await sql`UPDATE ${tbl(b.key)} SET opp = opp || ${JSON.stringify({ tags })}::jsonb, updated_at = ${now}
+      WHERE contact_id = ${contactId} AND opp IS NOT NULL`;
+  }
 }
 
 /**

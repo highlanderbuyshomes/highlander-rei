@@ -9,7 +9,7 @@ import { requireHubAdmin } from "@/lib/hub/auth";
 import { sql } from "@/lib/hub/db";
 import { addTags, cleanTags, locationUsers, removeTags, sendEmail, sendSms, setContactOwner, type GhlUser } from "@/lib/hub/ghl";
 import { ghlRowId } from "@/lib/hub/ghl-inbox";
-import { patchMirrorOpp, refreshGhlBuyers } from "@/lib/hub/ghl-buyers";
+import { patchMirrorContactTags, patchMirrorOpp, refreshGhlBuyers } from "@/lib/hub/ghl-buyers";
 import { moveOpp, setOppOwner } from "@/lib/hub/ghl-pipeline";
 import { pool } from "@/lib/hub/pool";
 import { personalize, type BulkPayload, type BulkResult, type BulkTarget } from "./bulk-shared";
@@ -64,6 +64,7 @@ export async function bulkGhl(action: string, targets: BulkTarget[], p: BulkPayl
       res = await each(targets, async (t) => {
         const now = action === "tag-add" ? await addTags(t.id, tags) : await removeTags(t.id, tags);
         await sql`UPDATE hub_buyers SET tags = ${now} WHERE id = ${ghlRowId(t.id)}`;
+        await patchMirrorContactTags(t.id, now).catch(() => {});
       });
       break;
     }

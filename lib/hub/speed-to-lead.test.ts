@@ -72,6 +72,8 @@ test("hot: hot / hot lead tag in any case, or starred", () => {
   expect(isHot(["HOT"])).toBe(true);
   expect(isHot([" Hot Lead "])).toBe(true);
   expect(isHot(["hotel", "not hot"])).toBe(false);
+  for (const t of ["hot leads", "Hot-Lead", "hot_lead", "🔥", "🔥 hot"]) expect(isHot([t])).toBe(true);
+  expect(isHot(["", "hotter", "hot seller"])).toBe(false);
   expect(isHot([], true)).toBe(true);
 });
 

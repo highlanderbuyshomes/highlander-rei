@@ -33,7 +33,7 @@ import {
   type GhlText,
 } from "@/lib/hub/ghl";
 import { ghlRowId, syncGhlContact, syncGhlInbox } from "@/lib/hub/ghl-inbox";
-import { buyerRecord, cardOf, contactOfOpp, ensureGhlContact, homeStage, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
+import { buyerRecord, cardOf, contactOfOpp, ensureGhlContact, homeStage, patchMirrorContactTags, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
 import { findContact, knownCities, loadPipeline, moveOpp, placeContact, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
@@ -123,6 +123,7 @@ export async function setGhlContactTag(contactId: string, tag: string, on: boole
   try {
     const tags = on ? await addTags(contactId, [t]) : await removeTags(contactId, [t]);
     await sql`UPDATE hub_buyers SET tags = ${tags} WHERE id = ${ghlRowId(contactId)}`;
+    await patchMirrorContactTags(contactId, tags).catch((e) => console.error("patchMirrorContactTags", e));
     await refreshGhlBuyers([contactId], board);
     revalidateBoards();
     return { tags };
