@@ -68,35 +68,11 @@ const ICONS = {
   ),
 };
 
-function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; className?: string }) {
+export function BulkIcon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       {ICONS[name]}
     </svg>
-  );
-}
-
-/** "Selected Action (12)" — opens the menu. */
-export function SelectedActionButton({ count, onOpen, onClear }: { count: number; onOpen: () => void; onClear: () => void }) {
-  return (
-    <div className="flex shrink-0 items-center overflow-hidden rounded-lg bg-navy text-sm font-medium text-white">
-      <button onClick={onOpen} className="flex h-9 items-center gap-2 pl-3 pr-2.5 hover:bg-navy-deep">
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d="m12 3 9 16H3Z" />
-        </svg>
-        <span className="whitespace-nowrap">
-          <span className="max-sm:hidden">Selected </span>Action <span className="tabular-nums text-white/70">({count})</span>
-        </span>
-        <svg viewBox="0 0 24 24" className="h-4 w-4 text-white/70" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      <button onClick={onClear} title="Clear selection" aria-label="Clear selection" className="grid h-9 w-9 place-items-center border-l border-white/15 text-white/70 hover:bg-navy-deep hover:text-white">
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-          <path d="M18 6 6 18M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
   );
 }
 
@@ -133,6 +109,7 @@ export function BulkMenu({
   onRun,
   onClose,
   onDone,
+  start,
 }: {
   items: BulkItem[];
   count: number;
@@ -142,10 +119,12 @@ export function BulkMenu({
   onClose: () => void;
   /** After a run that changed anything. */
   onDone: () => void;
+  /** Open straight on this action's form (picked from the Actions menu); Back then closes. */
+  start?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState("");
-  const [item, setItem] = useState<BulkItem | null>(null);
+  const [item, setItem] = useState<BulkItem | null>(() => items.find((i) => i.key === start) ?? null);
   const [result, setResult] = useState<BulkResult | null>(null);
 
   useEffect(() => {
@@ -169,7 +148,7 @@ export function BulkMenu({
         <Step
           item={item}
           people={people}
-          onBack={() => setItem(null)}
+          onBack={() => (start ? ref.current?.close() : setItem(null))}
           onClose={() => ref.current?.close()}
           onRun={async (p) => {
             const r = await onRun(item.key, p);
@@ -217,7 +196,7 @@ export function BulkMenu({
                               }`}
                             >
                               <span className={i.danger ? "text-red-500" : "text-navy"}>
-                                <Icon name={i.icon} />
+                                <BulkIcon name={i.icon} />
                               </span>
                               {i.label}
                             </button>
@@ -295,7 +274,7 @@ function Step({ item, people, onBack, onClose, onRun }: { item: BulkItem; people
           </svg>
         </button>
         <span className={item.danger ? "text-red-500" : "text-navy"}>
-          <Icon name={item.icon} />
+          <BulkIcon name={item.icon} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="font-semibold">{item.label}</div>
@@ -368,7 +347,7 @@ function Step({ item, people, onBack, onClose, onRun }: { item: BulkItem; people
                     }}
                     className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-navy hover:bg-canvas"
                   >
-                    <Icon name="plus" className="h-4 w-4" />
+                    <BulkIcon name="plus" className="h-4 w-4" />
                     Create “{typed}”
                   </button>
                 </li>
