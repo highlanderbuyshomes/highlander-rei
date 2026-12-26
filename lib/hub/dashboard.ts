@@ -5,6 +5,7 @@
 // team list (cached 10 min). Metric definitions: lib/hub/speed-to-lead.ts.
 import { kvGet, sql } from "./db";
 import { ghlConfig, locationUsers, type GhlUser } from "./ghl";
+import { crmTeam } from "./team";
 import { conversations, loadPipeline, type ConvRow, type Opp } from "./ghl-pipeline";
 import { ACTIVITY_KEY } from "./ghl-inbox";
 import { BOARDS, boardOf, type BoardKey } from "./boards";
@@ -26,7 +27,7 @@ const KEEP_MS = Math.max(...RANGES.map((r) => r.days)) * DAY;
 let usersCache: { at: number; users: GhlUser[] } | null = null;
 async function team(): Promise<GhlUser[]> {
   if (usersCache && Date.now() - usersCache.at < 10 * 60_000) return usersCache.users;
-  const users = await locationUsers();
+  const users = await crmTeam(await locationUsers());
   usersCache = { at: Date.now(), users };
   return users;
 }

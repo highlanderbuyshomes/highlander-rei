@@ -5,6 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { redirect } from "next/navigation";
 import { recordArvAccuracyRun } from "@/lib/search/backtest";
+import { kvSet } from "@/lib/hub/db";
+import { locationUsers } from "@/lib/hub/ghl";
+import { TEAM_HIDDEN_KEY } from "@/lib/hub/team";
 
 export async function changePassword(formData: FormData) {
   const session = await requireAdmin();
@@ -61,6 +64,24 @@ export async function addTeamMember(formData: FormData) {
   });
 
   redirect("/admin/settings?tab=team&success=1");
+}
+
+/** Deletes an admin login (not your own). Their call assignments stay, unassigned. */
+export async function removeTeamMember(formData: FormData) {
+  const session = await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id || id === session.userId) redirect("/admin/settings?tab=team&error=self");
+  await prisma.adminUser.delete({ where: { id } }).catch(() => null);
+  redirect("/admin/settings?tab=team&success=removed");
+}
+
+/** Which GHL users show as the CRM team (Assign Team Member, Dashboard reps): the boxes left ticked. */
+export async function saveCrmTeam(formData: FormData) {
+  await requireAdmin();
+  const shown = new Set(formData.getAll("shown").map(String));
+  const users = await locationUsers().catch(() => []);
+  if (users.length) await kvSet(TEAM_HIDDEN_KEY, users.filter((u) => !shown.has(u.id)).map((u) => u.id));
+  redirect("/admin/settings?tab=team&success=crm");
 }
 
 export async function runArvAccuracy() {

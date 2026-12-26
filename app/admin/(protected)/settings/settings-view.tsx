@@ -2,8 +2,7 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import type { HubSettings } from "@/lib/hub/settings";
-import { addTeamMember, changePassword } from "./actions";
-import GhlPanel from "./GhlPanel";
+import { addTeamMember, changePassword, removeTeamMember, saveCrmTeam } from "./actions";
 import ResoSyncPanel from "./ResoSyncPanel";
 import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
@@ -29,6 +28,7 @@ const errorMsg: Record<string, string> = {
   wrong: "Current password is incorrect.",
   invalid: "Name, email, and an 8+ character password are required.",
   sample: "Address, a 5-digit ZIP and a price are required.",
+  self: "You can't remove your own account.",
 };
 
 
@@ -40,6 +40,10 @@ export function SettingsView(p: {
   success?: string;
   error?: string;
   team: Member[];
+  /** The signed-in admin (no Remove button on their own row). */
+  meId: string | null;
+  /** GHL users and whether each shows as the CRM team (Assign Team Member, Dashboard reps). */
+  crmTeam: { id: string; name: string; shown: boolean }[];
   hubSettings: HubSettings | null;
   dialerOutcomes?: Outcome[] | null;
   arvRun: ArvProps["run"];
@@ -48,7 +52,6 @@ export function SettingsView(p: {
   pendingAssignments: number;
   resoConfigured: boolean;
   lastLiveSync: string | null;
-  ghlWebhookConfigured: boolean;
 }) {
   const { tab, success, error } = p;
   return (
@@ -92,7 +95,7 @@ export function SettingsView(p: {
 
         {tab === "team" && (
           <>
-            {success && <div className={okBox}>{success === "reset" ? "Password reset — that account can log in with the new password now." : "Account created."}</div>}
+            {success && <div className={okBox}>{success === "reset" ? "Password reset — that account can log in with the new password now." : success === "removed" ? "Account removed." : success === "crm" ? "CRM team saved." : "Account created."}</div>}
             {error && <div className={errBox}>{errorMsg[error] ?? "Something went wrong."}</div>}
 
             <form action={addTeamMember} className={`${card} space-y-4 p-5 sm:p-6`}>
@@ -151,11 +154,45 @@ export function SettingsView(p: {
                         <div className="truncate text-xs text-muted">{member.email}</div>
                       </div>
                     </div>
-                    <span className={`capitalize ${pill(member.role === "admin" ? "navy" : "gray")}`}>{member.role}</span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className={`capitalize ${pill(member.role === "admin" ? "navy" : "gray")}`}>{member.role}</span>
+                      {member.id !== p.meId && (
+                        <form action={removeTeamMember}>
+                          <input type="hidden" name="id" value={member.id} />
+                          <button type="submit" title={`Remove ${member.name}'s login`} className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-red-50 hover:text-red-600">
+                            Remove
+                          </button>
+                        </form>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
             </div>
+
+            {p.crmTeam.length > 0 && (
+              <form action={saveCrmTeam} className={`overflow-hidden ${card}`}>
+                <div className="border-b border-line px-5 py-3">
+                  <h2 className={cardTitle}>CRM team</h2>
+                  <p className="mt-0.5 text-sm text-muted">GHL users who show under Assign Team Member and on the Dashboard. Unticked users stay in GHL.</p>
+                </div>
+                <ul className="divide-y divide-line">
+                  {p.crmTeam.map((u) => (
+                    <li key={u.id}>
+                      <label className="flex cursor-pointer items-center gap-3 px-5 py-3 text-sm font-medium text-ink">
+                        <input type="checkbox" name="shown" value={u.id} defaultChecked={u.shown} />
+                        {u.name}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex justify-end border-t border-line px-5 py-3">
+                  <button type="submit" className={btnPrimary}>
+                    Save
+                  </button>
+                </div>
+              </form>
+            )}
           </>
         )}
 
@@ -175,11 +212,6 @@ export function SettingsView(p: {
           <>
             <DialerIntegrationPanel configured={p.dialerConfigured} initialPending={p.pendingAssignments} />
             <ResoSyncPanel configured={p.resoConfigured} lastLiveSync={p.lastLiveSync} />
-            <GhlPanel configured={p.ghlWebhookConfigured} />
-            <div className={`${card} px-6 py-10 text-center`}>
-              <h2 className={cardTitle}>More connections</h2>
-              <p className="mt-1 text-sm text-muted">Coming soon — manage Apify connections here.</p>
-            </div>
           </>
         )}
 
