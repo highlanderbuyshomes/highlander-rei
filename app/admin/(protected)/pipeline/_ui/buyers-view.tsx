@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
 import { useRouter } from "next/navigation";
 import { ago, initials, phone } from "@/lib/hub/format";
-import { placeInPipeline, refreshBuyers, renameBuyer, sendGhlReply, setBuyerRead, setBuyerStar, setBuyerTag, syncGhlThread } from "./actions";
+import { placeInPipeline, refreshBuyers, renameBuyer, sendGhlReply, setBuyerRead, setBuyerStar, setBuyerTag, setOpportunityStatus, syncGhlThread } from "./actions";
+import type { OppStatus } from "@/lib/hub/ghl-buyers";
 import { TagEditor } from "./contact-bits";
 import { BuyBoxEditor, BuyerDialer, BuyerTypeBanner, ContactEditor, NotesLog } from "./buyer-dialer";
 import { buyerTypes } from "./dialer-shared";
@@ -625,6 +626,14 @@ function threadBuyer(r: BuyerRow, name: string): DirectoryBuyer {
   } as DirectoryBuyer;
 }
 
+/** The card's GHL opportunity status buttons, in GHL's order. */
+const OPP_STATUSES: { id: OppStatus; label: string; on: string }[] = [
+  { id: "open", label: "Open", on: "bg-navy/[0.08] text-navy ring-navy/30" },
+  { id: "won", label: "Won", on: "bg-teal-50 text-teal-700 ring-teal-300" },
+  { id: "lost", label: "Lost", on: "bg-red-50 text-red-700 ring-red-200" },
+  { id: "abandoned", label: "Abandoned", on: "bg-canvas text-muted ring-line" },
+];
+
 export function Details({
   r,
   onTag,
@@ -634,6 +643,8 @@ export function Details({
   onStar,
   stages,
   stageId,
+  opp,
+  hideTags,
 }: {
   r: BuyerRow;
   onTag: (t: string) => void;
@@ -644,8 +655,28 @@ export function Details({
   onStar: () => void;
   stages: Stage[];
   stageId: string;
+  /** The card's GHL opportunity: shows Open / Won / Lost / Abandoned. */
+  opp?: { id: string; status: OppStatus };
+  /** Tags are shown elsewhere (the lead window's left panel). */
+  hideTags?: boolean;
 }) {
   const board = useBoard();
+  const [status, setStatus] = useState<OppStatus | null>(opp?.status ?? null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [savingStatus, startStatus] = useTransition();
+  const pickStatus = (next: OppStatus) => {
+    if (!opp || next === status) return;
+    const prev = status;
+    setStatus(next);
+    setStatusError(null);
+    startStatus(async () => {
+      const res = await setOpportunityStatus(opp.id, next, board.key);
+      if (res.error) {
+        setStatus(prev);
+        setStatusError(res.error);
+      }
+    });
+  };
   const ghl = r.source === "ghl";
   const [stage, setStage] = useState(stageId);
   const [stageError, setStageError] = useState<string | null>(null);
@@ -872,6 +903,30 @@ export function Details({
           </section>
         )}
 
+        {opp && (
+          <section className={card}>
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-muted">Opportunity status</span>
+              {savingStatus && <span className="text-[11px] text-muted">Saving…</span>}
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {OPP_STATUSES.map((x) => (
+                <button
+                  key={x.id}
+                  disabled={savingStatus}
+                  onClick={() => pickStatus(x.id)}
+                  aria-pressed={status === x.id}
+                  className={`rounded-lg px-2 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors disabled:opacity-50 ${status === x.id ? x.on : "bg-white text-ink ring-line hover:bg-navy/[0.04] hover:ring-navy/30"}`}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </div>
+            {statusError && <div className="mt-2 text-xs text-red-600">{statusError}</div>}
+          </section>
+        )}
+
+        {!hideTags && (
         <section className={card}>
           <div className="mb-2.5 text-xs font-medium text-muted">Tags</div>
           <TagEditor
@@ -902,6 +957,7 @@ export function Details({
             </div>
           )}
         </section>
+        )}
 
         <section className={`${card} !py-2`}>
           <div className="divide-y divide-line/70">

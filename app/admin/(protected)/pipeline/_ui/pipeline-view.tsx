@@ -2,7 +2,7 @@
 
 import { useLockedScreen } from "./use-locked-screen";
 import { useBoard, useCallLink } from "./board-context";
-import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useMemo, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
 import { usePathname, useRouter } from "next/navigation";
 import { initials, phone as fmtPhone } from "@/lib/hub/format";
@@ -980,12 +980,26 @@ function BookForm({ o, onCancel, onBooked }: { o: Opp; onCancel: () => void; onB
   );
 }
 
-/** Texting from a card: the inbox's thread and right panel in a smaller window. */
-function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; stages: { id: string; name: string }[]; onCall: () => void; onClose: () => void }) {
+/**
+ * A lead's window (a card's texts, or a lead opened from the Dashboard): tags and notes on the left, the
+ * text thread in the middle, contact info with stage and opportunity status on the right.
+ */
+export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; stages: { id: string; name: string }[]; onCall: () => void; onClose: () => void }) {
   const board = useBoard();
+  const lead = useMemo(() => cardBuyer(o), [o]);
   const callLink = useCallLink();
   const [card, setCard] = useState<ContactCard | null>(null);
   const [details, setDetails] = useState(true);
+  // Tags sit in the left panel when it's showing (large screens); otherwise they stay in the right one.
+  const wide = useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia("(min-width: 1024px)");
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(min-width: 1024px)").matches,
+    () => true,
+  );
   const [starred, setStarred] = useState(o.tags.some((t) => t.toLowerCase() === "vip"));
   useEffect(() => {
     let live = true;
@@ -1040,7 +1054,17 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
   return (
     <>
       <div className="fixed inset-0 z-[80] bg-ink/30" onClick={onClose} />
-      <div className="fixed inset-0 z-[90] flex gap-3 bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(680px,calc(100dvh-4rem))] md:w-[min(1040px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1040px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:p-3 md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
+      <div className="fixed inset-0 z-[90] flex gap-3 bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(720px,calc(100dvh-4rem))] md:w-[min(1320px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1320px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:p-3 md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
+        <aside className="hidden min-h-0 w-[300px] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain lg:flex">
+          <section className="rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
+            <div className="mb-3 flex items-center justify-between text-sm font-semibold text-ink">
+              Tags
+              {o.tags.length > 0 && <span className="font-medium text-muted">{o.tags.length}</span>}
+            </div>
+            <TagEditor tags={o.tags} onSet={(t, on) => setGhlContactTag(o.contactId, t, on, board.key)} />
+          </section>
+          <NotesLog b={lead} contactId={o.contactId} calls={[]} onContact={() => {}} />
+        </aside>
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-xl md:border md:border-line md:shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
           <div className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-5">
             <button onClick={onClose} aria-label="Back" className="-ml-1 text-navy md:hidden">
@@ -1085,7 +1109,20 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
             {o.phone ? <Composer onSend={send} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
           </div>
         </section>
-        {details && <Details r={row} onTag={() => {}} picked={[]} known={[]} onClose={() => setDetails(false)} onStar={star} stages={stages} stageId={o.stageId} />}
+        {details && (
+          <Details
+            r={row}
+            onTag={() => {}}
+            picked={[]}
+            known={[]}
+            onClose={() => setDetails(false)}
+            onStar={star}
+            stages={stages}
+            stageId={o.stageId}
+            opp={{ id: o.id, status: o.status }}
+            hideTags={wide}
+          />
+        )}
       </div>
     </>
   );
