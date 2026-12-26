@@ -19,6 +19,81 @@ export const OUTCOMES = [
   { id: "other", label: "Other", dot: "bg-muted/40", tag: null, skip: false },
 ] as const;
 
+/**
+ * Call results for the other boards, in pipeline order. Ids carry the board so a result reads right in any
+ * call history. `kind`: the dialer asks more for it (an appointment's time and how they meet; a walkthrough's
+ * time and address, with reminder texts). Like Buyers, a result moves the card to a stage named like it.
+ */
+type BoardOutcome = { id: string; label: string; dot: string; tag: null; skip: false; kind?: ResultKind };
+export type ResultKind = "appointment" | "walkthrough";
+const results = (board: string, list: [string, string, ResultKind?][]): BoardOutcome[] => {
+  const dots = ["bg-navy/30", "bg-navy/40", "bg-navy/50", "bg-navy/60", "bg-navy/80", "bg-navy", "bg-gold/60", "bg-gold/80", "bg-gold"];
+  return list.map(([id, label, kind], i) => ({
+    id: `${board}:${id}`,
+    label,
+    dot: id === "other" || id === "not-interested" ? "bg-muted/40" : dots[Math.min(i, dots.length - 1)],
+    tag: null,
+    skip: false,
+    ...(kind ? { kind } : {}),
+  }));
+};
+export const SELLER_OUTCOMES = results("seller", [
+  ["contacted", "Contacted"],
+  ["interested", "Interested"],
+  ["cash-offer", "Cash Offer"],
+  ["listing", "Listing"],
+  ["creative-finance", "Creative Finance"],
+  ["offer-made", "Offer Made"],
+  ["appointment", "Appointment Scheduled", "appointment"],
+  ["agreement-signed", "Agreement Signed"],
+  ["follow-up", "Follow Up"],
+  ["other", "Other"],
+]);
+export const INVESTOR_OUTCOMES = results("investor", [
+  ["contacted", "Contacted"],
+  ["interested", "Interested"],
+  ["deal-sent", "Deal Sent"],
+  ["assigned", "Assigned"],
+  ["emd-in", "EMD In"],
+  ["walkthrough", "Walkthrough Scheduled", "walkthrough"],
+  ["follow-up", "Follow Up"],
+  ["not-interested", "Not Interested"],
+  ["other", "Other"],
+]);
+export const AGENT_OUTCOMES = results("agent", [
+  ["contacted", "Contacted"],
+  ["investor-friendly", "Investor Friendly"],
+  ["deal-sent", "Deal Sent"],
+  ["other", "Other"],
+]);
+const BOARD_OUTCOMES = [...SELLER_OUTCOMES, ...INVESTOR_OUTCOMES, ...AGENT_OUTCOMES];
+
+/** A board's result buttons: Buyers' OUTCOMES, or that board's own list. */
+export function boardOutcomes(board: string): OutcomeOption[] {
+  if (board === "sellers") return SELLER_OUTCOMES;
+  if (board === "investors") return INVESTOR_OUTCOMES;
+  if (board === "agents") return AGENT_OUTCOMES;
+  return [...OUTCOMES];
+}
+
+/** What a result asks for beyond itself: its kind, or "appointment" for an older "Booked appointment" stage result. */
+export function resultKind(id: string | null | undefined): ResultKind | null {
+  if (!id) return null;
+  const hit = BOARD_OUTCOMES.find((o) => o.id === id);
+  if (hit) return hit.kind ?? null;
+  return isBookedAppointment(outcome(id)?.label) ? "appointment" : null;
+}
+
+/** How a seller appointment happens. */
+export const MEETING_MODES = [
+  { id: "in-person", label: "In person" },
+  { id: "phone", label: "Over the phone" },
+] as const;
+export type MeetingMode = (typeof MEETING_MODES)[number]["id"];
+
+/** Walkthrough reminder texts go out this long before it (ms). */
+export const WALKTHROUGH_REMINDERS = [60 * 60_000, 30 * 60_000];
+
 /** How the line went, when there was no real conversation (or alongside one). `skip` = never dial again. */
 export const PHONE_STATUSES = [
   { id: "no-answer", label: "No answer", tag: null, skip: false },
@@ -51,7 +126,7 @@ export function outcome(id: string | null | undefined): Result | null {
   if (!id) return null;
   const stage = stageOutcome(id);
   if (stage) return stage;
-  const hit = OUTCOMES.find((o) => o.id === id) ?? PHONE_STATUSES.find((o) => o.id === id);
+  const hit = OUTCOMES.find((o) => o.id === id) ?? BOARD_OUTCOMES.find((o) => o.id === id) ?? PHONE_STATUSES.find((o) => o.id === id);
   if (hit) return hit;
   return LEGACY[id] ? { id, tag: null, ...LEGACY[id] } : null;
 }
@@ -70,7 +145,7 @@ export function stageOutcome(id: string): Result | null {
 export const isBookedAppointment = (label: string | null | undefined) => !!label && /\bbook/i.test(label) && /appoint|appt/i.test(label);
 
 /** A result button in the dialer: Buyers' OUTCOMES, or one per pipeline stage. */
-export type OutcomeOption = { id: string; label: string; dot: string };
+export type OutcomeOption = { id: string; label: string; dot: string; kind?: ResultKind };
 const STAGE_DOTS = ["bg-muted", "bg-navy/40", "bg-navy/60", "bg-navy/80", "bg-navy", "bg-gold/60", "bg-gold/80", "bg-gold"];
 /** The dialer's result buttons for a board whose results are its stages (in pipeline order). */
 export function stageOutcomes(stages: { name: string }[]): OutcomeOption[] {
@@ -94,13 +169,26 @@ export const DEFAULT_OPTIONS: SessionOptions = { recentDays: 3 };
 
 export type Eligibility = { queue: DirectoryBuyer[]; noPhone: number; recent: number; blocked: number };
 
+/**
+ * Tags a "never call" phone status puts on the GHL contact. Tags live on the contact, which every board shares,
+ * so a DNC logged on one pipeline blocks calls on all of them.
+ */
+/** Why this person can't be called (from their GHL tags), or null when they can. */
+export function callBlocked(p: { tags?: string[] | null }): string | null {
+  const tags = (p.tags ?? []).map((t) => t.toLowerCase());
+  if (tags.some((t) => t === "dnc" || t === "do not call" || t === "do-not-call")) return "Do not call";
+  if (tags.includes("wrong-number")) return "Wrong number";
+  if (tags.includes("disconnected")) return "Disconnected";
+  return null;
+}
+
 /** Who a call session dials, in the order picked: has a phone, not marked wrong number / DNC, not called lately. */
 export function eligible(buyers: DirectoryBuyer[], history: Record<string, CallLog[]>, o: SessionOptions, now: number): Eligibility {
   const out: Eligibility = { queue: [], noPhone: 0, recent: 0, blocked: 0 };
   for (const b of buyers) {
     const calls = history[b.id] ?? [];
     if (!b.phone) out.noPhone++;
-    else if (calls.some((c) => outcome(c.outcome)?.skip || outcome(c.status)?.skip)) out.blocked++;
+    else if (callBlocked(b) || calls.some((c) => outcome(c.outcome)?.skip || outcome(c.status)?.skip)) out.blocked++;
     else if (o.recentDays > 0 && calls[0] && now - calls[0].at < o.recentDays * 86_400_000) out.recent++;
     else out.queue.push(b);
   }

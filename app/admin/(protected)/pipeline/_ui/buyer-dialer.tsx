@@ -17,9 +17,12 @@ import {
   callLabel,
   DEFAULT_OPTIONS,
   eligible,
-  isBookedAppointment,
+  callBlocked,
+  MEETING_MODES,
   OUTCOMES,
   PHONE_STATUSES,
+  resultKind,
+  type MeetingMode,
   buyBoxOf,
   buyerTypes,
   BUYER_TYPES,
@@ -1121,17 +1124,29 @@ function CallResult({
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  // Booked appointment: when it is (datetime-local, this browser's time zone) → the appointments calendar.
+  // Appointment / walkthrough: when it is (datetime-local, this browser's time zone) → the appointments calendar.
   const [when, setWhen] = useState("");
+  const [mode, setMode] = useState<MeetingMode>("in-person");
+  const [address, setAddress] = useState("");
   const pathname = usePathname();
-  const booking = isBookedAppointment((outcomes ?? OUTCOMES).find((o) => o.id === result)?.label);
-  const ready = !!(result || status) && (!booking || !!when);
+  const picked = (outcomes ?? OUTCOMES).find((o) => o.id === result);
+  const kind = picked && "kind" in picked && picked.kind ? picked.kind : resultKind(result);
+  const booking = !!kind;
+  const ready = !!(result || status) && (!booking || !!when) && (kind !== "walkthrough" || !!address.trim());
+  const blocked = callBlocked(b);
 
   const save = (then: "next" | "exit") =>
     start(async () => {
       if (!ready) return onSaved(null, undefined, undefined, then);
       setError(null);
-      const res = await logCall(b.id, contactId, { outcome: result, status }, note, board.key, booking && when ? new Date(when).getTime() : null);
+      const res = await logCall(
+        b.id,
+        contactId,
+        { outcome: result, status },
+        note,
+        board.key,
+        booking && when ? { at: new Date(when).getTime(), mode: kind === "appointment" ? mode : null, address: kind === "walkthrough" ? address : null } : null,
+      );
       if (!res.log) return setError(res.error ?? "Couldn't save");
       if (res.contactId) onContact(res.contactId);
       onSaved(res.log, res.movedTo, res.error, then);
@@ -1163,6 +1178,11 @@ function CallResult({
         </div>
         </div>
         <div className="p-5 pt-1">
+        {blocked && (
+          <p role="alert" className="mt-4 rounded-xl border border-[#E9C8C4] bg-[#F8ECEA] px-3.5 py-2.5 text-sm font-medium text-[#9B3B33]">
+            {blocked}: don&apos;t call this number again. It&apos;s blocked on every pipeline.
+          </p>
+        )}
 
         <section className="mt-4 border-t border-line pt-4 first-of-type:border-t-0">
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -1189,21 +1209,52 @@ function CallResult({
           <section className="mt-4 border-t border-line pt-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <h3 className="w-28 shrink-0 text-sm font-semibold text-navy">
-                Appointment<span className="text-gold">*</span>
+                {kind === "walkthrough" ? "Walkthrough" : "Appointment"}<span className="text-gold">*</span>
               </h3>
               <input
                 type="datetime-local"
                 value={when}
                 onChange={(e) => setWhen(e.target.value)}
-                aria-label="Appointment date and time"
+                aria-label={kind === "walkthrough" ? "Walkthrough date and time" : "Appointment date and time"}
                 className="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-navy focus:outline-none"
               />
+              {kind === "appointment" && (
+                <select
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as MeetingMode)}
+                  aria-label="How you'll meet"
+                  className="h-10 rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-navy focus:outline-none"
+                >
+                  {MEETING_MODES.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              )}
               {!calendar && (
                 <a href={`/api/auth/google/calendar?back=${encodeURIComponent(pathname)}`} className="text-sm font-medium text-navy underline underline-offset-2">
                   Connect calendar
                 </a>
               )}
             </div>
+            {kind === "walkthrough" && (
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <h3 className="w-28 shrink-0 text-sm font-semibold text-navy">
+                  Property<span className="text-gold">*</span>
+                </h3>
+                <div className="min-w-0 flex-1">
+                  <input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Address they're stopping by"
+                    aria-label="Walkthrough property address"
+                    className="h-10 w-full rounded-xl border border-line bg-white px-3 text-base text-ink focus:border-navy focus:outline-none sm:text-sm"
+                  />
+                  <p className="mt-1.5 text-xs text-muted">They get a text with this address 1 hour and 30 minutes before.</p>
+                </div>
+              </div>
+            )}
           </section>
         )}
 

@@ -34,7 +34,7 @@ import { BuyerDialer, BuyerTypeBanner, NotesLog } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
 import { Details, type BuyerRow } from "./buyers-view";
 import { setBuyerStar } from "./actions";
-import { buyerTypes } from "./dialer-shared";
+import { buyerTypes, callBlocked } from "./dialer-shared";
 import { dialerBuyers } from "./dialer-actions";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 
@@ -293,9 +293,9 @@ export function PipelineView({
     const byContact = new Map(found.map((b) => [b.contactId, b]));
     setDialing(cards.map((o) => byContact.get(o.contactId) ?? cardBuyer(o)));
   };
-  /** Tapping Call: the buyer dialer opens beside the phone call (Buyers only; elsewhere it just dials). */
+  /** Tapping Call: the single-line dialer opens beside the phone call, on every board. Not for do-not-call contacts. */
   const callOne = async (o: Opp) => {
-    if (!board.buyerExtras) return;
+    if (callBlocked(o)) return;
     const [found] = await dialerBuyers([o.contactId], board.key).catch(() => [] as DirectoryBuyer[]);
     setCalling(found ?? cardBuyer(o));
   };
@@ -556,7 +556,7 @@ export function PipelineView({
         />
       )}
       {dialing && <BuyerDialer buyers={dialing} onClose={() => setDialing(null)} />}
-      <BuyerCard buyer={profile} onClose={() => setProfile(null)} onCall={board.buyerExtras ? (b) => setCalling(b) : undefined} />
+      <BuyerCard buyer={profile} onClose={() => setProfile(null)} onCall={(b) => setCalling(b)} />
       {calling && <BuyerDialer key={calling.id} buyers={[calling]} single onClose={() => setCalling(null)} />}
       {noting && pipeline && (() => {
         const t = pipeline.opps.find((x) => x.id === noting);
@@ -698,7 +698,7 @@ export function DealCard({
             <Panel title="Contact">
               <div className="mb-3 flex gap-2">
                 {o.phone && (
-                  <a {...callLink({ phone: o.phone, contactId: o.contactId })} onClick={onCall} className={quick}>
+                  <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} className={quick}>
                     <Svg>{P.call}</Svg>
                     Call
                   </a>
@@ -990,7 +990,7 @@ function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: number; 
             </button>
             <div className="flex shrink-0 items-center gap-0.5">
               {o.phone && (
-                <a {...callLink({ phone: o.phone, contactId: o.contactId })} onClick={onCall} title="Call" aria-label="Call" className={action}>
+                <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} title="Call" aria-label="Call" className={action}>
                   <Svg className="h-[18px] w-[18px]">{P.call}</Svg>
                 </a>
               )}
@@ -1040,7 +1040,7 @@ function ActionBar({ o, onOpen, onCall }: { o: Opp; onOpen: (f: Focus) => void; 
   return (
     <div className="mt-2 flex items-center gap-0.5 border-t border-black/[0.07] pt-1.5" onClick={(e) => e.stopPropagation()}>
       {o.phone ? (
-        <a {...callLink({ phone: o.phone, contactId: o.contactId })} onClick={onCall} title={o.waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={`${btn} ${o.waiting.call ? "!text-red-600" : ""}`}>
+        <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} title={o.waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={`${btn} ${o.waiting.call ? "!text-red-600" : ""}`}>
           {icon(
             <>
               {P.call}

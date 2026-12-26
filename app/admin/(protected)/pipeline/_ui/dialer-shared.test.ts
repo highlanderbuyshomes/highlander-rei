@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
-import { buyerTypes, eligible, formatPriceRange, isBookedAppointment, OUTCOMES, outcome, parsePriceRange, stageFor } from "./dialer-shared";
+import { boardOutcomes, buyerTypes, callBlocked, eligible, formatPriceRange, isBookedAppointment, OUTCOMES, outcome, parsePriceRange, resultKind, stageFor } from "./dialer-shared";
 
 const buyer = (id: string, over: Partial<DirectoryBuyer> = {}) => ({ id, name: `B ${id}`, phone: "6025550101", cities: [], states: [], ...over }) as DirectoryBuyer;
 const DAY = 86_400_000;
@@ -62,4 +62,34 @@ test("retail buyer outcomes: each matches only its own stage; older results stil
 test("isBookedAppointment: stages named like a booked appointment", () => {
   for (const l of ["Booked Appointment", "Appointment Booked", "Appt booked", "BOOKED APPOINTMENTS"]) assert.equal(isBookedAppointment(l), true, l);
   for (const l of ["Scheduled walkthrough", "Appointment", "Booked", "Underwriting", null, undefined]) assert.equal(isBookedAppointment(l), false, String(l));
+});
+
+test("boardOutcomes: each board's own results, in order; Buyers unchanged", () => {
+  assert.deepEqual(boardOutcomes("sellers").map((o) => o.label), [
+    "Contacted", "Interested", "Cash Offer", "Listing", "Creative Finance", "Offer Made", "Appointment Scheduled", "Agreement Signed", "Follow Up", "Other",
+  ]);
+  assert.deepEqual(boardOutcomes("investors").map((o) => o.label), [
+    "Contacted", "Interested", "Deal Sent", "Assigned", "EMD In", "Walkthrough Scheduled", "Follow Up", "Not Interested", "Other",
+  ]);
+  assert.deepEqual(boardOutcomes("agents").map((o) => o.label), ["Contacted", "Investor Friendly", "Deal Sent", "Other"]);
+  assert.deepEqual(boardOutcomes("buyers").map((o) => o.id), OUTCOMES.map((o) => o.id));
+  // History reads right on any board.
+  assert.equal(outcome("investor:emd-in")?.label, "EMD In");
+});
+
+test("resultKind: appointment and walkthrough ask for more; older Booked appointment stages still do", () => {
+  assert.equal(resultKind("seller:appointment"), "appointment");
+  assert.equal(resultKind("investor:walkthrough"), "walkthrough");
+  assert.equal(resultKind("seller:contacted"), null);
+  assert.equal(resultKind("stage:Booked Appointment"), "appointment");
+});
+
+test("callBlocked: DNC, wrong number and disconnected tags block calls on every board", () => {
+  assert.equal(callBlocked({ tags: ["DNC"] }), "Do not call");
+  assert.equal(callBlocked({ tags: ["wrong-number"] }), "Wrong number");
+  assert.equal(callBlocked({ tags: ["vip"] }), null);
+  const now = 100 * DAY;
+  const res = eligible([buyer("a", { tags: ["dnc"] }), buyer("b", { tags: [] })], {}, { recentDays: 0 }, now);
+  assert.deepEqual(res.queue.map((b) => b.id), ["b"]);
+  assert.equal(res.blocked, 1);
 });

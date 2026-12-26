@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { boardOf, type Board, type BoardKey } from "@/lib/hub/boards";
+import { callBlocked } from "./dialer-shared";
 
 const BoardContext = createContext<{ board: BoardKey; contactBase: string | null }>({ board: "buyers", contactBase: null });
 
@@ -24,7 +25,7 @@ export function useGhlContactUrl(): (contactId: string | null) => string | null 
 }
 
 /** Where a Call link goes and in which tab. Spread it onto the <a>. */
-export type CallLink = { href: string | undefined; target?: string };
+export type CallLink = { href: string | undefined; target?: string; "aria-disabled"?: boolean; style?: { opacity: number; cursor: string } };
 
 /**
  * Calls go out through LeadConnector (GHL), so they ring from the GHL number with the browser's mic:
@@ -32,9 +33,11 @@ export type CallLink = { href: string | undefined; target?: string };
  * No GHL contact yet: /admin/dialer/call makes one from the buyer record first. GHL not connected: the
  * device's phone app (tel:).
  */
-export function useCallLink(): (to: { phone: string | null | undefined; contactId?: string | null; buyerId?: string }) => CallLink {
+export function useCallLink(): (to: { phone: string | null | undefined; contactId?: string | null; buyerId?: string; tags?: string[] | null }) => CallLink {
   const { board, contactBase } = useContext(BoardContext);
-  return ({ phone, contactId, buyerId }) => {
+  return ({ phone, contactId, buyerId, tags }) => {
+    // Marked do not call / wrong number / disconnected (GHL tags, shared by every board): nothing to dial.
+    if (callBlocked({ tags })) return { href: undefined, "aria-disabled": true, style: { opacity: 0.4, cursor: "not-allowed" } };
     if (contactBase && contactId) return { href: contactBase + encodeURIComponent(contactId), target: "leadconnector" };
     if (contactBase && buyerId) return { href: `/admin/dialer/call?${new URLSearchParams({ buyer: buyerId, board })}`, target: "leadconnector" };
     return { href: phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined };

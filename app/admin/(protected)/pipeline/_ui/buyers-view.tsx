@@ -801,7 +801,7 @@ export function Details({
 
         <div className="mt-3 flex gap-2">
           {r.phone ? (
-            <a href={`tel:${r.phone}`} onClick={board.buyerExtras ? () => setCalling(true) : undefined} title="Call" aria-label="Call" className={`${quick} flex-1`}>
+            <a href={`tel:${r.phone}`} onClick={() => setCalling(true)} title="Call" aria-label="Call" className={`${quick} flex-1`}>
               <Icon d={I.call} className="h-4 w-4" />
             </a>
           ) : (
