@@ -118,7 +118,8 @@ export function mergeActivity(prev: Activity | null | undefined, next: Activity)
 
 /** Sources that mean a list import, not someone reaching out. */
 export const LIST_SOURCE = /import|csv|upload|bulk|\blist\b|skip ?trac|propstream|batch|cold|nationwide/i;
-export const HOT_TAG = /^hot( lead)?$/i;
+/** "hot", "Hot Lead", "hot leads", "hot-lead", "hot_lead", "🔥", "🔥 hot" (any case). */
+export const HOT_TAG = /^(?:🔥|(?:🔥\s*)?hot(?:[\s_-]*leads?)?)$/iu;
 
 export const isHot = (tags: string[], starred = false) => starred || tags.some((t) => HOT_TAG.test(t.trim()));
 export const isInbound = (l: Pick<DashLead, "source">) => !LIST_SOURCE.test(l.source ?? "");
