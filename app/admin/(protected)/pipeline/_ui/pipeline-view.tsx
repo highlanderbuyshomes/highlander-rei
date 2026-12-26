@@ -4,7 +4,7 @@ import { useLockedScreen } from "./use-locked-screen";
 import { useBoard, useCallLink } from "./board-context";
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { initials, phone as fmtPhone } from "@/lib/hub/format";
 import type { GhlTask } from "@/lib/hub/ghl";
 import type { GhlUser } from "@/lib/hub/ghl";
@@ -33,7 +33,7 @@ import { GhlNotice } from "./ghl-notice";
 import { BuyerDialer, BuyerTypeBanner, NotesLog } from "./buyer-dialer";
 import { GhlMark } from "./ghl-mark";
 import { Details, type BuyerRow } from "./buyers-view";
-import { setBuyerStar } from "./actions";
+import { appointmentCalendarConnected, bookCardAppointment, clearCardAlert, setBuyerStar } from "./actions";
 import { buyerTypes, callBlocked } from "./dialer-shared";
 import { dialerBuyers } from "./dialer-actions";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
@@ -829,6 +829,7 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
   const board = useBoard();
   const b = useMemo(() => cardBuyer(o), [o]);
   const [tasks, setTasks] = useState<GhlTask[] | null>(null);
+  const [booking, setBooking] = useState(false);
   useEffect(() => {
     let live = true;
     loadContactCard(o.contactId).then(
@@ -869,7 +870,7 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
           <div className="min-h-0 space-y-3 p-3 md:overflow-y-auto md:overscroll-contain">
             <section className={box}>
               <div className={head}>Tasks</div>
-              {tasks ? <FollowUps contactId={o.contactId} initial={tasks} now={now} /> : <div className="text-sm text-muted">Loading…</div>}
+              {tasks ? <FollowUps key={tasks.length} contactId={o.contactId} initial={tasks} now={now} /> : <div className="text-sm text-muted">Loading…</div>}
             </section>
             <section className={box}>
               <div className={head}>
@@ -881,10 +882,22 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
             <section className={box}>
               <div className={head}>
                 Calendar
-                <a href={o.url} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink hover:bg-canvas">
-                  Book in GHL
-                </a>
+                {!booking && (
+                  <button onClick={() => setBooking(true)} className="inline-flex h-8 items-center rounded-lg bg-navy px-3 text-xs font-medium text-white hover:bg-navy-deep">
+                    Book
+                  </button>
+                )}
               </div>
+              {booking && (
+                <BookForm
+                  o={o}
+                  onCancel={() => setBooking(false)}
+                  onBooked={(t) => {
+                    setTasks((list) => [...(list ?? []), t]);
+                    setBooking(false);
+                  }}
+                />
+              )}
               {!tasks ? (
                 <div className="text-sm text-muted">Loading…</div>
               ) : upcoming.length ? (
@@ -908,6 +921,62 @@ function ToolsWindow({ o, now, stages, onClose }: { o: Opp; now: number; stages:
         </div>
       </div>
     </>
+  );
+}
+
+/** Book an appointment from the card (Google Calendar + a GHL task and note), instead of going to GHL. */
+function BookForm({ o, onCancel, onBooked }: { o: Opp; onCancel: () => void; onBooked: (t: GhlTask) => void }) {
+  const pathname = usePathname();
+  const [when, setWhen] = useState("");
+  const [mode, setMode] = useState<"in-person" | "phone">("in-person");
+  const [note, setNote] = useState("");
+  const [calendar, setCalendar] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, start] = useTransition();
+  useEffect(() => {
+    let live = true;
+    appointmentCalendarConnected().then((c) => live && setCalendar(c), () => live && setCalendar(false));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const field = "h-10 rounded-lg border border-line bg-white px-3 text-base text-ink outline-none focus:border-navy sm:text-sm";
+  const save = () =>
+    start(async () => {
+      setError(null);
+      const res = await bookCardAppointment(o.contactId, o.contactName, new Date(when).getTime(), mode, note);
+      if (!res.task) return setError(res.error ?? "Couldn't book it");
+      if (res.error) setError(res.error);
+      onBooked(res.task);
+    });
+  return (
+    <div className="mb-3 space-y-2 rounded-lg bg-canvas/70 p-3">
+      <div className="flex flex-wrap gap-2">
+        <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label="Appointment date and time" className={`${field} min-w-0 flex-1`} />
+        <select value={mode} onChange={(e) => setMode(e.target.value as "in-person" | "phone")} aria-label="How you'll meet" className={field}>
+          <option value="in-person">In person</option>
+          <option value="phone">Over the phone</option>
+        </select>
+      </div>
+      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className={`${field} w-full`} />
+      {calendar === false && (
+        <p className="text-xs text-muted">
+          Google Calendar isn&apos;t connected, so this saves as a GHL task only.{" "}
+          <a href={`/api/auth/google/calendar?back=${encodeURIComponent(pathname)}`} className="font-medium text-navy underline underline-offset-2">
+            Connect calendar
+          </a>
+        </p>
+      )}
+      {error && <p className="text-xs text-[#9B3B33]">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <button onClick={onCancel} className="h-9 rounded-lg px-3 text-sm font-medium text-muted hover:text-ink">
+          Cancel
+        </button>
+        <button onClick={save} disabled={!when || saving} className="h-9 rounded-lg bg-navy px-3.5 text-sm font-medium text-white hover:bg-navy-deep disabled:opacity-40">
+          {saving ? "Booking…" : "Book appointment"}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -1030,30 +1099,56 @@ function ActionBar({ o, onOpen, onCall }: { o: Opp; onOpen: (f: Focus) => void; 
     onOpen(f);
   };
   const icon = (d: React.ReactNode) => <Svg className="h-[18px] w-[18px]">{d}</Svg>;
+  // The red ! stays in the corner until it's cleared (click it), they're replied to, or read in GHL.
+  const [cleared, setCleared] = useState(false);
+  // Once the board catches up (no longer waiting), forget the clear so their next message shows the ! again.
+  const flagged = o.waiting.text || o.waiting.call;
+  const [wasFlagged, setWasFlagged] = useState(flagged);
+  if (flagged !== wasFlagged) {
+    setWasFlagged(flagged);
+    if (!flagged) setCleared(false);
+  }
+  const waiting = { call: o.waiting.call && !cleared, text: o.waiting.text && !cleared };
+  const clear = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCleared(true);
+    void clearCardAlert(o.contactId).then((r) => r.error && setCleared(false));
+  };
   const alert = (tip: string) => (
-    <span title={tip} className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">!</span>
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={clear}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && clear(e as unknown as React.MouseEvent)}
+      title={`${tip}. Click to clear`}
+      aria-label={`${tip}. Clear`}
+      className="absolute -right-1 -top-1 grid h-4 min-w-4 cursor-pointer place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white hover:bg-red-600"
+    >
+      !
+    </span>
   );
   return (
     <div className="mt-2 flex items-center gap-0.5 border-t border-black/[0.07] pt-1.5" onClick={(e) => e.stopPropagation()}>
       {o.phone ? (
-        <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} title={o.waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={`${btn} ${o.waiting.call ? "!text-red-600" : ""}`}>
+        <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} title={waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={btn}>
           {icon(
             <>
               {P.call}
               <path d="M15 3.5a6 6 0 0 1 5.5 5.5M15 7a2.5 2.5 0 0 1 2 2" />
             </>,
           )}
-          {o.waiting.call && alert("Missed call")}
+          {waiting.call && alert("Missed call")}
         </a>
       ) : null}
-      <button onClick={stop("chat")} title={o.waiting.text ? "They messaged and we haven't replied" : "Text"} aria-label="Text" className={`${btn} ${o.waiting.text ? "!text-red-600" : ""}`}>
+      <button onClick={stop("chat")} title={waiting.text ? "They messaged and we haven't replied" : "Text"} aria-label="Text" className={btn}>
         {icon(
           <>
             <path d="M12 21a9 9 0 1 0-7.8-4.5L3 21l4.6-1.2A9 9 0 0 0 12 21Z" />
             <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
           </>,
         )}
-        {o.waiting.text && alert("Unreplied message")}
+        {waiting.text && alert("Unreplied message")}
       </button>
       <button onClick={stop("tags")} title="Tags" aria-label="Tags" className={btn}>
         {icon(
