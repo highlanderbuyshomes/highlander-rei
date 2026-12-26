@@ -212,7 +212,11 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
             pendingAssignments={7}
             resoConfigured
             lastLiveSync={new Date(now - 2 * 3600_000).toISOString()}
-            ghlWebhookConfigured
+            meId={settingsTeam[0]?.id ?? null}
+            crmTeam={[
+              { id: "u1", name: "Abraham", shown: true },
+              { id: "u2", name: "Eddie", shown: false },
+            ]}
           />
         </Shell>
       );

@@ -7,6 +7,7 @@ import type { BoardKey } from "@/lib/hub/boards";
 import { after } from "next/server";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { sql } from "@/lib/hub/db";
+import { crmTeam } from "@/lib/hub/team";
 import { addTags, cleanTags, locationUsers, removeTags, sendEmail, sendSms, setContactOwner, type GhlUser } from "@/lib/hub/ghl";
 import { ghlRowId } from "@/lib/hub/ghl-inbox";
 import { patchMirrorContactTags, patchMirrorOpp, refreshGhlBuyers } from "@/lib/hub/ghl-buyers";
@@ -35,7 +36,7 @@ async function each(targets: BulkTarget[], fn: (t: BulkTarget) => Promise<unknow
 
 export async function ghlTeam(): Promise<GhlUser[]> {
   await requireHubAdmin();
-  return locationUsers().catch(() => []);
+  return locationUsers().then(crmTeam).catch(() => []);
 }
 
 /** Contacts on a board (GHL contacts): texts, emails, tags, owner, stage. */
