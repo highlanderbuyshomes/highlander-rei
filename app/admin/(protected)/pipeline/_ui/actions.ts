@@ -12,7 +12,9 @@ import {
   createCustomField,
   customFields,
   fieldValue,
+  contactName,
   getContact,
+  type GhlContact,
   ghlConfig,
   getNotes,
   getTasks,
@@ -233,14 +235,21 @@ export async function setFollowUpDone(contactId: string, taskId: string, done: b
   }
 }
 
-/** Put an inbox conversation on the board's GHL pipeline. */
+/**
+ * Put a conversation on the board's GHL pipeline at a stage (moving its open card there when it has one).
+ * Opened from a pipeline card's texts, the contact may have no mirrored thread (never texted in, or only on
+ * Instagram), so a GHL contact id goes straight to GHL.
+ */
 export async function placeInPipeline(rowId: string, stageId: string, board: BoardKey = "buyers"): Promise<Result> {
   await requireHubAdmin();
   try {
     const [b] = await sql`SELECT name, phone, email, tags FROM hub_buyers WHERE id = ${rowId}`;
-    if (!b) return { error: "Conversation not found" };
-    const contactId = ghlContactOf(rowId) ?? (await upsertContact({ name: b.name, phone: b.phone, email: b.email }));
-    await placeContact(contactId, b.name, stageId, board);
+    const ghlId = ghlContactOf(rowId);
+    if (!b && !ghlId) return { error: "Contact not found" };
+    const contactId = ghlId ?? (await upsertContact({ name: b.name, phone: b.phone, email: b.email }));
+    const name = (b?.name as string | undefined) || contactName(await getContact(contactId).catch(() => ({}) as GhlContact)) || boardOf(board).Noun;
+    await placeContact(contactId, name, stageId, board);
+    await refreshGhlBuyers([contactId], board).catch(() => {});
     revalidateBoards();
     return {};
   } catch (e) {
