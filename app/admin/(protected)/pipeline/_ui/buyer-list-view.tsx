@@ -5,7 +5,9 @@ import { BuyerHeaderTools } from "./buyer-header-tools";
 import { btnPrimary, btnSecondary, card, chip, th } from "../../_ui/look";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
-import { addBuyerDeal, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./actions";
+import dynamic from "next/dynamic";
+import { addBuyerDeal, loadLead, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./actions";
+import type { Opp } from "@/lib/hub/ghl-pipeline";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { BoardPicker, type BoardView } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
@@ -13,6 +15,9 @@ import { useBoard, useCallLink, useGhlContactUrl } from "./board-context";
 import { BuyerDialer, BuyerProfile } from "./buyer-dialer";
 import { callBlocked } from "./dialer-shared";
 import { GhlMark } from "./ghl-mark";
+
+/** The lead window, loaded when a row is first opened (it lives with the Pipeline view). */
+const TextWindow = dynamic(() => import("./pipeline-view").then((m) => m.TextWindow), { ssr: false });
 
 const FUNDING = ["Cash", "Hard money", "Private money", "Conventional", "DSCR"];
 const BEDS = ["1", "2", "3", "4", "5"];
@@ -351,6 +356,18 @@ export function BuyerListView({
   // One buyer called from their card: the same call screen, smaller.
   const [calling, setCalling] = useState<DirectoryBuyer | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Clicking a row opens the lead window (tags + notes | texts | contact), as everywhere in the CRM. A contact
+  // with no card on the board still gets the profile card.
+  const [lead, setLead] = useState<{ opp: Opp; stages: { id: string; name: string }[] } | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const openRow = async (b: DirectoryBuyer) => {
+    if (!b.contactId) return setOpenId(b.id);
+    setOpening(b.id);
+    const res = await loadLead(board.key, { contact: b.contactId }).catch(() => ({}) as Awaited<ReturnType<typeof loadLead>>);
+    setOpening(null);
+    if (res.opp && res.stages) setLead({ opp: res.opp, stages: res.stages });
+    else setOpenId(b.id);
+  };
   // A row opens the buyer card: brief, buy box, contact.
   const [refreshing, startRefresh] = useTransition();
   const board = useBoard();
@@ -558,7 +575,7 @@ export function BuyerListView({
                   const deals = dealCount(b);
                   const market = [...b.cities, ...b.counties.map((c) => `${c} Co.`)].slice(0, 3).join(" · ");
                   return (
-                    <tr key={b.id} onClick={() => setOpenId(b.id)} className={`group cursor-pointer transition-colors ${on ? "bg-navy/[0.04]" : "hover:bg-canvas/70"}`}>
+                    <tr key={b.id} onClick={() => void openRow(b)} aria-busy={opening === b.id} className={`group cursor-pointer transition-colors aria-busy:opacity-60 ${on ? "bg-navy/[0.04]" : "hover:bg-canvas/70"}`}>
                       <td className="py-3 pl-4 pr-2 max-sm:order-first max-sm:!pt-2.5" onClick={(e) => e.stopPropagation()}>
                         <input type="checkbox" checked={on} onChange={() => toggle(b.id)} aria-label={`Select ${displayName(b)}`} />
                       </td>
@@ -671,6 +688,7 @@ export function BuyerListView({
       )}
 
       <BuyerCard buyer={open} onClose={() => setOpenId(null)} onCall={setCalling} />
+      {lead && <TextWindow key={lead.opp.id} o={lead.opp} now={now} stages={lead.stages} onCall={() => {}} onClose={() => setLead(null)} />}
       {dialing && <BuyerDialer buyers={dialing} onClose={() => setDialing(null)} />}
       {calling && <BuyerDialer key={calling.id} buyers={[calling]} single onClose={() => setCalling(null)} />}
     </div>

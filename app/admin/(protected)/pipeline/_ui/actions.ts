@@ -34,8 +34,7 @@ import {
 } from "@/lib/hub/ghl";
 import { ghlRowId, syncGhlContact, syncGhlInbox } from "@/lib/hub/ghl-inbox";
 import { buyerRecord, cardOf, contactOfOpp, ensureGhlContact, homeStage, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
-import { findContact, knownCities, loadPipeline, moveOpp, placeContact, setOppStatus, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
-import type { OppStatus } from "@/lib/hub/ghl-buyers";
+import { findContact, knownCities, loadPipeline, moveOpp, placeContact, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
 import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
@@ -259,27 +258,17 @@ export async function placeInPipeline(rowId: string, stageId: string, board: Boa
   }
 }
 
-/** Open / Won / Lost / Abandoned on the card's GHL opportunity. */
-export async function setOpportunityStatus(id: string, status: OppStatus, board: BoardKey = "buyers"): Promise<Result> {
-  await requireHubAdmin();
-  if (!["open", "won", "lost", "abandoned"].includes(status)) return { error: "Unknown status" };
-  try {
-    await setOppStatus(id, status);
-    await patchMirrorOpp(id, { status }, board);
-    revalidateBoards();
-    return {};
-  } catch (e) {
-    return failed(e);
-  }
-}
-
-/** One card and its board's stages, for opening a lead from the Dashboard in the lead window. */
-export async function loadLead(board: BoardKey, oppId: string): Promise<Result & { opp?: Opp; stages?: { id: string; name: string }[] }> {
+/**
+ * One card and its board's stages, for opening a lead in the lead window from anywhere (Dashboard, List View):
+ * by the card's id, or by the contact (their open card, else their latest).
+ */
+export async function loadLead(board: BoardKey, by: { opp?: string; contact?: string }): Promise<Result & { opp?: Opp; stages?: { id: string; name: string }[] }> {
   await requireHubAdmin();
   try {
     const { pipeline, error } = await loadPipeline(board);
     if (!pipeline) return { error: error ?? "Pipeline not found in GHL" };
-    const opp = pipeline.opps.find((o) => o.id === oppId);
+    const mine = pipeline.opps.filter((o) => (by.opp ? o.id === by.opp : o.contactId === by.contact));
+    const opp = mine.find((o) => o.status === "open") ?? mine[0];
     return opp ? { opp, stages: pipeline.stages } : { error: "This lead's card isn't on the board any more" };
   } catch (e) {
     return failed(e);
