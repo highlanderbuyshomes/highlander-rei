@@ -9,6 +9,10 @@ Edit a view under `app/admin/(protected)/…` and the playground updates on save
 pnpm dev:playground
 ```
 
+Open http://localhost:3000 (or any `/admin/...` link): with `PLAYGROUND=1` there's no sign-in, and admin
+pages go straight to their playground screen. It runs on webpack because Turbopack picks the wrong workspace
+root on a machine with a `package-lock.json` in the home folder.
+
 Open http://localhost:3000/playground. Pick a screen on the left; **Desktop / Phone** switches the
 preview between full width and a 390px frame. The ↗ links open a screen on its own.
 
