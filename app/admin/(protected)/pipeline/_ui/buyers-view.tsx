@@ -1,7 +1,7 @@
 "use client";
 
 import { useBoard } from "./board-context";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
 import { useRouter } from "next/navigation";
 import { ago, initials, phone } from "@/lib/hub/format";
@@ -286,7 +286,19 @@ export function BuyersView({
   // Clicking a tag on a buyer searches for it.
   const addTag = (t: string) => setQ(t);
 
-  const open = view.find((r) => r.id === openId) ?? null;
+  // Nothing picked: on screens with the list and thread side by side, show the top conversation (the most
+  // recent by default). Phones keep the list first. It stays unread until it's clicked.
+  const sideBySide = useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia("(min-width: 768px)");
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(min-width: 768px)").matches,
+    () => false,
+  );
+  const shownId = openId ?? (sideBySide ? (list[0]?.id ?? null) : null);
+  const open = view.find((r) => r.id === shownId) ?? null;
 
   function select(r: BuyerRow) {
     setOpenId(r.id);
@@ -439,7 +451,7 @@ export function BuyersView({
           <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2 pb-[max(0.5rem,var(--sab))]">
             {list.map((r) => {
               const shown = hit(r) || r.messages[r.messages.length - 1];
-              const on = r.id === openId;
+              const on = r.id === shownId;
               return (
                 <li key={r.id}>
                   <div
