@@ -300,9 +300,7 @@ export function PipelineView({
     setCalling(found ?? cardBuyer(o));
   };
   const bulkItems: BulkItem[] = [
-    ...(board.buyerExtras
-      ? [{ key: "dial", label: "Add to Single Line Dialer", group: "Communications", icon: "phone", form: "confirm", verb: "Start", run: () => void startCalls(picked) } satisfies BulkItem]
-      : []),
+    { key: "dial", label: "Add to Single Line Dialer", group: "Communications", icon: "phone", form: "confirm", verb: "Start", run: () => void startCalls(picked) },
     { key: "sms", label: "Send an SMS", group: "Communications", icon: "sms", form: "sms", verb: "Send" },
     { key: "email", label: "Send an Email", group: "Communications", icon: "email", form: "email", verb: "Send" },
     { key: "tag-add", label: "Add to Tags", group: "Tag", icon: "tag", form: "tags", verb: "Add tags", allowNew: true, options: tags.map(([t]) => ({ value: t, label: tagName(t) })) },
@@ -368,19 +366,17 @@ export function PipelineView({
                     noun="card"
                     extra={(close) => (
                       <>
-                        {board.buyerExtras && (
-                          <MenuItem
-                            primary
-                            onClick={() => {
-                              close();
-                              void startCalls(picked.length ? picked : shown);
-                            }}
-                            disabled={!shown.length}
-                            icon={DIAL_ICON}
-                            label="Single Line Dialer"
-                            hint={(picked.length || shown.length) === 1 ? `Start a call session with this ${board.noun}` : `Call ${picked.length || shown.length} ${board.nounPlural}${picked.length ? "" : " in view"}, one by one`}
-                          />
-                        )}
+                        <MenuItem
+                          primary
+                          onClick={() => {
+                            close();
+                            void startCalls(picked.length ? picked : shown);
+                          }}
+                          disabled={!shown.length}
+                          icon={DIAL_ICON}
+                          label="Single Line Dialer"
+                          hint={(picked.length || shown.length) === 1 ? `Start a call session with this ${board.noun}` : `Call ${picked.length || shown.length} ${board.nounPlural}${picked.length ? "" : " in view"}, one by one`}
+                        />
                         <MenuItem
                           onClick={() => {
                             close();

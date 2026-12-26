@@ -529,20 +529,24 @@ function Brief({
 }) {
   const [tab, setTab] = useState<"brief" | "box" | "contact">("brief");
   const closed = b.deals.length;
-  const { Noun } = useBoard();
+  const { Noun, key, buyerExtras } = useBoard();
+  // Buy box and money questions fit people who buy (Buyers, Investors), not Sellers or Agent Outreach.
+  const buys = buyerExtras || key === "investors";
   const types = useMemo(() => buyerTypes(b), [b]);
   const tabBtn = "px-1 pb-2.5 -mb-px border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-navy aria-selected:text-navy";
 
   return (
     <main className="flex flex-col gap-3 bg-canvas p-5 lg:min-h-0 lg:overflow-y-auto">
-      <BuyerTypeBanner b={b} types={types} contactId={contactId} onSaved={onSaved} />
+      {buyerExtras && <BuyerTypeBanner b={b} types={types} contactId={contactId} onSaved={onSaved} />}
       <div role="tablist" className="flex gap-6 border-b border-line px-1">
         <button role="tab" aria-selected={tab === "brief"} onClick={() => setTab("brief")} className={tabBtn}>
           {Noun} Brief
         </button>
-        <button role="tab" aria-selected={tab === "box"} onClick={() => setTab("box")} className={tabBtn}>
-          Buy Box
-        </button>
+        {buys && (
+          <button role="tab" aria-selected={tab === "box"} onClick={() => setTab("box")} className={tabBtn}>
+            Buy Box
+          </button>
+        )}
         <button role="tab" aria-selected={tab === "contact"} onClick={() => setTab("contact")} className={tabBtn}>
           Contact
         </button>
@@ -553,17 +557,21 @@ function Brief({
           <Card title="Pre-call brief">
             <ul>
               <Point label="Last touch">{calls[0] ? `${callLabel(calls[0])}, ${ago(calls[0].at)}${calls[0].by ? ` (${calls[0].by})` : ""}` : "No calls logged yet"}</Point>
-              <Point label="Deals with us">
-                {closed ? `${closed} closed` : "None yet"}
-                {b.dealsLastYear ? ` · ${b.dealsLastYear} deals last year` : ""}
-              </Point>
-              <Point label="Buying">{list([list([...b.cities, ...b.counties.map((c) => `${c} County`), ...b.states]), list(b.priceRanges), list(b.strategies)]) || "Not filled in"}</Point>
-              <Point label="Money">{list([b.funding, b.closeTime && `closes in ${b.closeTime}`, b.proofOfFunds && `POF: ${b.proofOfFunds}`]) || "Unknown"}</Point>
+              {buys && (
+                <>
+                  <Point label="Deals with us">
+                    {closed ? `${closed} closed` : "None yet"}
+                    {b.dealsLastYear ? ` · ${b.dealsLastYear} deals last year` : ""}
+                  </Point>
+                  <Point label="Buying">{list([list([...b.cities, ...b.counties.map((c) => `${c} County`), ...b.states]), list(b.priceRanges), list(b.strategies)]) || "Not filled in"}</Point>
+                  <Point label="Money">{list([b.funding, b.closeTime && `closes in ${b.closeTime}`, b.proofOfFunds && `POF: ${b.proofOfFunds}`]) || "Unknown"}</Point>
+                </>
+              )}
             </ul>
           </Card>
           <NotesLog b={b} contactId={contactId} calls={calls} onContact={(cid) => onSaved(b, cid)} />
         </>
-      ) : tab === "box" ? (
+      ) : tab === "box" && buys ? (
         <BuyBoxEditor b={b} contactId={contactId} onSaved={onSaved} />
       ) : (
         <ContactEditor b={b} contactId={contactId} onSaved={onSaved} />
