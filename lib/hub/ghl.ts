@@ -172,12 +172,18 @@ export async function addContactNote(contactId: string, body: string): Promise<G
   return { id: note?.id ?? crypto.randomUUID(), body, at: note?.dateAdded ? new Date(note.dateAdded).getTime() : Date.now() };
 }
 
-export async function sendSms(contactId: string, message: string) {
+/** `at` (epoch ms, in the future): GHL holds the text and sends it then. */
+export async function sendSms(contactId: string, message: string, at?: number) {
   return ghl<{ messageId?: string; conversationId?: string }>("/conversations/messages", {
     method: "POST",
     version: CONV,
-    body: { type: "SMS", contactId, message },
+    body: { type: "SMS", contactId, message, ...(at ? { scheduledTimestamp: Math.floor(at / 1000) } : {}) },
   });
+}
+
+/** Turn on GHL's Do Not Disturb for the contact (every channel), so nobody calls or texts them from GHL either. */
+export async function setDnd(contactId: string) {
+  await ghl(`/contacts/${contactId}`, { method: "PUT", body: { dnd: true } });
 }
 
 /** An email from the sub-account's sending domain; the reply lands in the GHL conversation. */

@@ -11,6 +11,7 @@ import { BoardPicker, type BoardView } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
 import { useBoard, useCallLink, useGhlContactUrl } from "./board-context";
 import { BuyerDialer, BuyerProfile } from "./buyer-dialer";
+import { callBlocked } from "./dialer-shared";
 import { GhlMark } from "./ghl-mark";
 
 const FUNDING = ["Cash", "Hard money", "Private money", "Conventional", "DSCR"];
@@ -622,11 +623,11 @@ export function BuyerListView({
                         <div className="space-y-0.5 text-xs">
                           {b.phone && (
                             <a
-                              {...callLink({ phone: b.phone, contactId: b.contactId, buyerId: b.id })}
-                              title="Call"
+                              {...callLink({ phone: b.phone, contactId: b.contactId, buyerId: b.id, tags: b.tags })}
+                              title={callBlocked(b) ?? "Call"}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setCalling(b);
+                                if (!callBlocked(b)) setCalling(b);
                               }}
                               className="group/call -ml-1 flex w-fit items-center gap-1.5 rounded-md px-1 py-0.5 tabular-nums text-ink/80 hover:bg-navy/[0.07] hover:text-navy"
                             >
@@ -669,7 +670,7 @@ export function BuyerListView({
       </main>
       )}
 
-      <BuyerCard buyer={open} onClose={() => setOpenId(null)} onCall={board.buyerExtras ? setCalling : undefined} />
+      <BuyerCard buyer={open} onClose={() => setOpenId(null)} onCall={setCalling} />
       {dialing && <BuyerDialer buyers={dialing} onClose={() => setDialing(null)} />}
       {calling && <BuyerDialer key={calling.id} buyers={[calling]} single onClose={() => setCalling(null)} />}
     </div>
