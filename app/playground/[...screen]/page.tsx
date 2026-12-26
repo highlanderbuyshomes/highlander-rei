@@ -44,7 +44,7 @@ type Query = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ screen: string[] }>; searchParams: Promise<Query> };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const SETTINGS_TABS: SettingsTab[] = ["password", "team", "connections", "boards", "dialer", "arv", "billing"];
+const SETTINGS_TABS: SettingsTab[] = ["password", "team", "connections", "boards", "dialer", "arv"];
 
 export default async function PlaygroundScreen({ params, searchParams }: Props) {
   if (process.env.NODE_ENV !== "development") notFound();

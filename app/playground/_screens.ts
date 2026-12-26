@@ -17,7 +17,6 @@ const SETTINGS_TABS = [
   ["boards", "Boards & Signups"],
   ["dialer", "Dialer"],
   ["arv", "ARV Accuracy"],
-  ["billing", "Billing"],
 ] as const;
 
 export const SCREENS: Screen[] = [
