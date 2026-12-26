@@ -17,6 +17,20 @@ const cached = unstable_cache(
   { revalidate: 600, tags: [DEAL_SEARCH_TAG] },
 );
 
+/** What Deal Search opens on: Active + Coming Soon, 70% ARV threshold (mirrors the workspace's initial state). */
+export const DEFAULT_SEARCH: SearchRequest = { filters: { statuses: ["Active", "Coming Soon"] }, arvThreshold: 70 };
+
+/**
+ * Run the default search into the cache without waiting on it, e.g. after the Dashboard is sent, so opening
+ * Deal Search later is instant instead of a cold 5-7s scan.
+ */
+export function warmDefaultSearch(): Promise<void> {
+  return cachedRunSearch(DEFAULT_SEARCH).then(
+    () => undefined,
+    (e) => console.error("warmDefaultSearch", e),
+  );
+}
+
 export function cachedRunSearch(req: SearchRequest): Promise<SearchResponse> {
   return cached(JSON.stringify(req));
 }
