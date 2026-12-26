@@ -37,4 +37,12 @@ export type DirectoryBuyer = {
   propertyTypes: string[];
   priceRanges: string[];
   createdAt: number;
+  /** The board card's stage (GHL pipeline stage id). */
+  stageId?: string | null;
+  /** The board card's name in GHL (Sellers: the property address). */
+  oppName?: string | null;
+  /** The contact's mailing address. */
+  address?: string | null;
+  /** The contact's lead source in GHL. */
+  source?: string | null;
 };

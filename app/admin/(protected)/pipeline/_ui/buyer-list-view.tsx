@@ -8,6 +8,7 @@ import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
 import dynamic from "next/dynamic";
 import { addBuyerDeal, loadLead, refreshBuyerList, removeBuyerDeal, setBuyerVip } from "./actions";
 import type { Opp } from "@/lib/hub/ghl-pipeline";
+import type { BoardKey } from "@/lib/hub/boards";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
 import { BoardPicker, type BoardView } from "./board-tabs";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
@@ -334,17 +335,28 @@ export function Select({
   );
 }
 
+/** List View columns per board, between the name and the contact columns. */
+const LIST_COLUMNS: Record<BoardKey, string[]> = {
+  sellers: ["Property", "Stage", "Source", "Added"],
+  buyers: ["Areas", "Price range", "Stage", "Added"],
+  agents: ["Brokerage", "Areas", "Stage", "Added"],
+  investors: ["State", "Funding", "Closing", "Deals"],
+};
+
 export function BuyerListView({
   buyers,
   syncedAt,
   status,
   now,
+  stages = [],
 }: {
   buyers: DirectoryBuyer[];
   syncedAt: number;
   /** GHL connected and this board's pipeline found; otherwise an empty state stands in for the list. */
   status: GhlStatus;
   now: number;
+  /** The board's pipeline stages, for the Stage column. */
+  stages?: { id: string; name: string }[];
 }) {
   const [state, setState] = useState("");
   const [area, setArea] = useState<string[]>([]);
@@ -371,6 +383,35 @@ export function BuyerListView({
   // A row opens the buyer card: brief, buy box, contact.
   const [refreshing, startRefresh] = useTransition();
   const board = useBoard();
+  // Columns that fit the board: buy-box facts for Investors; the card's stage and where they came from elsewhere.
+  const cols = LIST_COLUMNS[board.key];
+  const stageName = new Map(stages.map((s) => [s.id, s.name]));
+  const cell = (c: string, b: DirectoryBuyer): React.ReactNode => {
+    const dash = <span className="text-muted">—</span>;
+    const market = [...b.cities, ...b.counties.map((x) => `${x} Co.`), ...b.states].slice(0, 3).join(" · ");
+    switch (c) {
+      case "Property": {
+        const v = b.oppName && b.oppName !== b.name ? b.oppName : b.address;
+        return v ? <span className="block truncate" title={v}>{v}</span> : dash;
+      }
+      case "Stage": {
+        const v = b.stageId ? stageName.get(b.stageId) : null;
+        return v ? <span className="whitespace-nowrap rounded-full bg-navy/[0.08] px-2 py-0.5 text-xs font-medium text-navy">{v}</span> : dash;
+      }
+      case "Source":
+        return b.source ? <span className="block truncate text-ink/70" title={b.source}>{b.source}</span> : dash;
+      case "Areas":
+        return market ? <span className="block truncate" title={market}>{market}</span> : dash;
+      case "Price range":
+        return b.priceRanges.length ? <span className="block truncate">{b.priceRanges.join(", ")}</span> : dash;
+      case "Brokerage":
+        return b.company ? <span className="block truncate" title={b.company}>{b.company}</span> : dash;
+      case "Added":
+        return b.createdAt ? <span className="whitespace-nowrap text-ink/70">{ago(b.createdAt, now)}</span> : dash;
+      default:
+        return dash;
+    }
+  };
   const callLink = useCallLink();
   const ghlUrl = useGhlContactUrl();
 
@@ -561,10 +602,11 @@ export function BuyerListView({
                     />
                   </th>
                   <th className="px-2 py-2.5 font-semibold">{board.Noun}</th>
-                  <th className="px-2 py-2.5 font-semibold">State</th>
-                  <th className="px-2 py-2.5 font-semibold">Funding</th>
-                  <th className="px-2 py-2.5 font-semibold">Closing</th>
-                  <th className="px-2 py-2.5 text-center font-semibold">Deals</th>
+                  {cols.map((c) => (
+                    <th key={c} className={`px-2 py-2.5 font-semibold ${c === "Deals" ? "text-center" : ""}`}>
+                      {c}
+                    </th>
+                  ))}
                   <th className="px-2 py-2.5 font-semibold">Contact</th>
                   <th className="w-8" />
                 </tr>
@@ -597,6 +639,8 @@ export function BuyerListView({
                           </div>
                         </div>
                       </td>
+                      {board.key === "investors" && (
+                        <>
                       <td data-label="State" className="px-2 py-3 max-sm:!pl-[34px]">
                         {b.states.length ? (
                           <div className="flex gap-1">
@@ -636,6 +680,14 @@ export function BuyerListView({
                           {deals}
                         </span>
                       </td>
+                        </>
+                      )}
+                      {board.key !== "investors" &&
+                        cols.map((c) => (
+                          <td key={c} data-label={c} className="max-w-[260px] px-2 py-3 max-sm:!pl-[34px]">
+                            {cell(c, b)}
+                          </td>
+                        ))}
                       <td className="px-2 py-3 max-sm:basis-full max-sm:!pl-[34px]">
                         <div className="space-y-0.5 text-xs">
                           {b.phone && (
