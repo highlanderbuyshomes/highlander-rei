@@ -99,8 +99,9 @@ export function toLead(
     contactId: o.contactId,
     board: key,
     name: o.contactName || o.name,
-    // Address only (filled in below from the contact); the phone number stays off the Dashboard.
-    sub: null,
+    // Sellers: the property address, which is the card's name in GHL (else the contact's address, below).
+    // Other boards: nothing under the name. Never the phone number.
+    sub: key === "sellers" && o.name && o.name !== o.contactName ? o.name : null,
     stage: stages[stageIdx]?.name ?? "—",
     firstStage: stageIdx <= 0,
     open: o.status === "open",
@@ -145,7 +146,7 @@ export async function dashboardData(now = Date.now()): Promise<DashboardData> {
     const bits = await contactBits(key, rows.map((l) => l.contactId));
     for (const l of rows) {
       const b = bits.get(l.contactId);
-      leads.push({ ...l, sub: b?.address || l.sub, source: l.source || b?.source || null });
+      leads.push({ ...l, sub: key === "sellers" ? l.sub || b?.address || null : null, source: l.source || b?.source || null });
     }
   }
   return { connected: true, errors, leads, users, dismissed };
