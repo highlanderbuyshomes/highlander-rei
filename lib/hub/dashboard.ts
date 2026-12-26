@@ -8,7 +8,6 @@ import { ghlConfig, locationUsers, type GhlUser } from "./ghl";
 import { conversations, loadPipeline, type ConvRow, type Opp } from "./ghl-pipeline";
 import { ACTIVITY_KEY } from "./ghl-inbox";
 import { BOARDS, boardOf, type BoardKey } from "./boards";
-import { phone as fmtPhone } from "./format";
 import { DAY, RANGES, isHot, messageKind, type Activity, type DashLead, type Dismissed, type Touch } from "./speed-to-lead";
 
 export type DashboardData = {
@@ -100,7 +99,8 @@ export function toLead(
     contactId: o.contactId,
     board: key,
     name: o.contactName || o.name,
-    sub: o.phone ? fmtPhone(o.phone) : null,
+    // Address only (filled in below from the contact); the phone number stays off the Dashboard.
+    sub: null,
     stage: stages[stageIdx]?.name ?? "—",
     firstStage: stageIdx <= 0,
     open: o.status === "open",

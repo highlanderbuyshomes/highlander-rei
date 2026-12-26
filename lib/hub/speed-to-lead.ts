@@ -47,7 +47,7 @@ export type DashLead = {
   contactId: string;
   board: BoardKey;
   name: string;
-  /** Address when GHL has one, else phone. */
+  /** Address when GHL has one (never the phone number). */
   sub: string | null;
   stage: string;
   /** Still in the pipeline's first stage. */

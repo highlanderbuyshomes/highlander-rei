@@ -34,7 +34,8 @@ import {
 } from "@/lib/hub/ghl";
 import { ghlRowId, syncGhlContact, syncGhlInbox } from "@/lib/hub/ghl-inbox";
 import { buyerRecord, cardOf, contactOfOpp, ensureGhlContact, homeStage, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
-import { findContact, knownCities, moveOpp, placeContact, vipStageId } from "@/lib/hub/ghl-pipeline";
+import { findContact, knownCities, loadPipeline, moveOpp, placeContact, setOppStatus, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
+import type { OppStatus } from "@/lib/hub/ghl-buyers";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
 import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
@@ -253,6 +254,33 @@ export async function placeInPipeline(rowId: string, stageId: string, board: Boa
     await refreshGhlBuyers([contactId], board).catch(() => {});
     revalidateBoards();
     return {};
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+/** Open / Won / Lost / Abandoned on the card's GHL opportunity. */
+export async function setOpportunityStatus(id: string, status: OppStatus, board: BoardKey = "buyers"): Promise<Result> {
+  await requireHubAdmin();
+  if (!["open", "won", "lost", "abandoned"].includes(status)) return { error: "Unknown status" };
+  try {
+    await setOppStatus(id, status);
+    await patchMirrorOpp(id, { status }, board);
+    revalidateBoards();
+    return {};
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+/** One card and its board's stages, for opening a lead from the Dashboard in the lead window. */
+export async function loadLead(board: BoardKey, oppId: string): Promise<Result & { opp?: Opp; stages?: { id: string; name: string }[] }> {
+  await requireHubAdmin();
+  try {
+    const { pipeline, error } = await loadPipeline(board);
+    if (!pipeline) return { error: error ?? "Pipeline not found in GHL" };
+    const opp = pipeline.opps.find((o) => o.id === oppId);
+    return opp ? { opp, stages: pipeline.stages } : { error: "This lead's card isn't on the board any more" };
   } catch (e) {
     return failed(e);
   }

@@ -4,7 +4,7 @@ import { requireHubAdmin } from "@/lib/hub/auth";
 import { isBoardKey } from "@/lib/hub/boards";
 import { dashboardData } from "@/lib/hub/dashboard";
 import { clock } from "@/lib/hub/format";
-import { ghlConfig } from "@/lib/hub/ghl";
+import { ghlConfig, ghlContactUrl } from "@/lib/hub/ghl";
 import { ghlInboxStale, syncGhlInbox } from "@/lib/hub/ghl-inbox";
 import { warmDefaultSearch } from "@/lib/search/cached-search";
 import { DashboardView } from "./dashboard-view";
@@ -20,5 +20,5 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (stale) after(() => syncGhlInbox().catch((e) => console.error("syncGhlInbox", e)));
   // Deal Search's default results, warmed in the background so it opens instantly (a cache hit costs nothing).
   after(warmDefaultSearch);
-  return <DashboardView data={data} now={clock().now} initialBoard={isBoardKey(board) ? board : "all"} />;
+  return <DashboardView data={data} now={clock().now} initialBoard={isBoardKey(board) ? board : "all"} contactBase={ghlConfig() ? ghlContactUrl("") : null} />;
 }

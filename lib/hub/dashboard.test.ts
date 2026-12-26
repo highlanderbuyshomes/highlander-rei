@@ -67,7 +67,7 @@ test("GHL: rows from cards + stored activity + conversation list; missing pipeli
   expect(d.errors.map((e) => e.key)).toEqual(["buyers", "agents", "investors"]);
   expect(d.leads.map((l) => l.id)).toEqual(["o1", "o2"]);
   const [a, b] = d.leads;
-  expect(a).toMatchObject({ board: "sellers", stage: "New Lead", firstStage: true, hot: true, reps: ["u1"], sub: "(602) 555-1234", touches: { call: 2, text: 3 }, lastOut: { at: NOW - 500, kind: "call" }, firstOut: NOW - 900 });
+  expect(a).toMatchObject({ board: "sellers", stage: "New Lead", firstStage: true, hot: true, reps: ["u1"], sub: null, touches: { call: 2, text: 3 }, lastOut: { at: NOW - 500, kind: "call" }, firstOut: NOW - 900 });
   // No stored activity: the conversation list says they called last, after our last outbound.
   expect(b).toMatchObject({ stage: "Offer Sent", firstStage: false, touches: null, lastIn: { at: 9_000, kind: "call" }, lastOut: { at: 5_000, kind: "text" } });
 });

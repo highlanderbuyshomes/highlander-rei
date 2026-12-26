@@ -2,7 +2,6 @@
 
 // THC's Control Center speed-to-lead view (src/app/admin/control-center.tsx) as the Dashboard, rebuilt on the
 // four GHL pipelines. Metric definitions: lib/hub/speed-to-lead.ts.
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import type { DashboardData } from "@/lib/hub/dashboard";
@@ -25,6 +24,10 @@ import { BuyerHeaderTools } from "../pipeline/_ui/buyer-header-tools";
 import { GhlNotice } from "../pipeline/_ui/ghl-notice";
 import { card, pageWide } from "../_ui/look";
 import { dismissLead, undismissLead } from "./actions";
+import { loadLead } from "../pipeline/_ui/actions";
+import { BoardProvider } from "../pipeline/_ui/board-context";
+import { TextWindow } from "../pipeline/_ui/pipeline-view";
+import type { Opp } from "@/lib/hub/ghl-pipeline";
 import { CountUp, Ico, Picker, type CountFormat } from "./widgets";
 
 type BoardPick = "all" | BoardKey;
@@ -63,10 +66,12 @@ const lastAttempt = (l: DashLead) => l.lastOut?.at ?? 0;
 const MAX_ROWS = 200;
 const inboxHref = (l: DashLead) => boardHref("inbox", boardOf(l.board).key, `ghl:${l.contactId}`);
 
-export function DashboardView({ data, now, initialBoard, tools }: {
+export function DashboardView({ data, now, initialBoard, tools, contactBase = null }: {
   data: DashboardData;
   now: number;
   initialBoard: BoardPick;
+  /** GHL contact link base (Call links open the contact there), as the board pages pass it. */
+  contactBase?: string | null;
   /** Header tools; defaults to the bell / tasks / calendar / refresh set. */
   tools?: React.ReactNode;
 }) {
@@ -78,6 +83,19 @@ export function DashboardView({ data, now, initialBoard, tools }: {
     window.history.replaceState(null, "", b === "all" ? "/admin/dashboard" : `/admin/dashboard?board=${b}`);
   };
   const [queue, setQueue] = useState<Queue>("awaiting");
+  // A clicked lead opens in the lead window (tags + notes | texts | contact, stage and status), not the Inbox page.
+  const [lead, setLead] = useState<{ board: BoardKey; opp: Opp; stages: { id: string; name: string }[] } | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [leadError, setLeadError] = useState<string | null>(null);
+  const openLead = async (l: DashLead) => {
+    setOpening(l.id);
+    setLeadError(null);
+    const res = await loadLead(l.board, l.id).catch((e) => ({ error: String(e) }) as Awaited<ReturnType<typeof loadLead>>);
+    setOpening(null);
+    if (res.opp && res.stages) setLead({ board: l.board, opp: res.opp, stages: res.stages });
+    else if (res.error) setLeadError(res.error);
+    else router.push(inboxHref(l));
+  };
   const [rep, setRep] = useState("all");
   const [sort, setSort] = useState<Sort>(null);
   const [hidden, setHidden] = useState<Record<string, number>>({});
@@ -263,15 +281,16 @@ export function DashboardView({ data, now, initialBoard, tools }: {
                     <tr
                       key={`${l.board}:${l.id}`}
                       onClick={(e) => {
-                        if (!(e.target as HTMLElement).closest("a,button")) router.push(inboxHref(l));
+                        if (!(e.target as HTMLElement).closest("a,button")) void openLead(l);
                       }}
-                      className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-canvas/70"
+                      aria-busy={opening === l.id}
+                      className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-canvas/70 aria-busy:opacity-60"
                     >
                       <td className="px-5 py-3 max-sm:min-w-0 max-sm:flex-1">
                         <div className="flex items-center gap-1.5 font-medium text-ink">
-                          <Link href={inboxHref(l)} className="truncate hover:underline">
+                          <button type="button" onClick={() => void openLead(l)} className="truncate text-left hover:underline">
                             {l.name}
-                          </Link>
+                          </button>
                           {l.hot && (
                             <span title="Hot lead" className="shrink-0">
                               🔥
@@ -353,6 +372,21 @@ export function DashboardView({ data, now, initialBoard, tools }: {
             Undo
           </button>
         </div>
+      )}
+
+      {leadError && (
+        <div role="alert" className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-lg bg-ink px-4 py-2.5 text-sm text-white shadow-lg">
+          <span>{leadError}</span>
+          <button type="button" onClick={() => setLeadError(null)} className="font-semibold text-white/70 hover:text-white">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {lead && (
+        <BoardProvider board={lead.board} contactBase={contactBase}>
+          <TextWindow key={lead.opp.id} o={lead.opp} now={now} stages={lead.stages} onCall={() => {}} onClose={() => setLead(null)} />
+        </BoardProvider>
       )}
     </div>
   );
