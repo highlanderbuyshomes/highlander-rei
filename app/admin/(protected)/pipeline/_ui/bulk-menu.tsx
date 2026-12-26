@@ -91,7 +91,7 @@ export function SelectedActionButton({ count, onOpen, onClear }: { count: number
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <button onClick={onClear} title="Clear selection" aria-label="Clear selection" className="grid h-9 w-8 place-items-center border-l border-white/15 text-white/70 hover:bg-navy-deep hover:text-white">
+      <button onClick={onClear} title="Clear selection" aria-label="Clear selection" className="grid h-9 w-9 place-items-center border-l border-white/15 text-white/70 hover:bg-navy-deep hover:text-white">
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
@@ -161,7 +161,7 @@ export function BulkMenu({
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className={`m-auto overflow-hidden rounded-xl border border-line p-0 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] backdrop:bg-ink/30 w-[min(1080px,calc(100vw-24px))]`}
+      className={`m-auto overflow-hidden rounded-xl border border-line p-0 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] backdrop:bg-ink/30 w-[min(760px,calc(100vw-24px))]`}
     >
       {result ? (
         <Done result={result} item={item!} onClose={() => ref.current?.close()} />
@@ -170,6 +170,7 @@ export function BulkMenu({
           item={item}
           people={people}
           onBack={() => setItem(null)}
+          onClose={() => ref.current?.close()}
           onRun={async (p) => {
             const r = await onRun(item.key, p);
             if (r.error) return r.error;
@@ -180,8 +181,8 @@ export function BulkMenu({
         />
       ) : (
         <>
-          <div className="flex items-center gap-3 border-b border-line p-4">
-            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-canvas/50 px-3 focus-within:border-navy/40 focus-within:bg-white">
+          <div className="flex items-center gap-2.5 border-b border-line p-3">
+            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-canvas/50 px-3 focus-within:border-navy/40 focus-within:bg-white">
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
@@ -189,21 +190,17 @@ export function BulkMenu({
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search actions" className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" />
             </label>
             <span className="hidden shrink-0 text-sm text-muted sm:block">{people}</span>
-            <button onClick={() => ref.current?.close()} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-muted hover:text-ink">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
+            <CloseButton onClick={() => ref.current?.close()} />
           </div>
           <div className="grid max-h-[70dvh] overflow-y-auto sm:grid-cols-3">
             {GROUPS.map((col, ci) => {
               const sections = col.map((g) => ({ g, list: items.filter((i) => i.group === g && match(i)) })).filter((s) => s.list.length);
               if (!sections.length) return <div key={ci} className={ci === 2 ? "bg-canvas/70" : ""} />;
               return (
-                <div key={ci} className={`space-y-6 p-5 sm:p-6 ${ci === 2 ? "bg-canvas/70" : ""} ${ci > 0 ? "border-t border-line sm:border-l sm:border-t-0" : ""}`}>
+                <div key={ci} className={`space-y-4 p-4 ${ci === 2 ? "bg-canvas/70" : ""} ${ci > 0 ? "border-t border-line sm:border-l sm:border-t-0" : ""}`}>
                   {sections.map(({ g, list }) => (
                     <section key={g}>
-                      <h3 className="mb-2 font-semibold">{g}</h3>
+                      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{g}</h3>
                       <ul className="space-y-0.5">
                         {list.map((i) => (
                           <li key={i.key}>
@@ -215,7 +212,7 @@ export function BulkMenu({
                               }}
                               disabled={!!i.disabled}
                               title={i.disabled}
-                              className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left text-[15px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                              className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                                 i.danger ? "hover:bg-red-50" : "hover:bg-navy/[0.06]"
                               }`}
                             >
@@ -239,9 +236,20 @@ export function BulkMenu({
   );
 }
 
+/** The dialog's ✕: same size and feel as Back, centered in its circle. */
+function CloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="Close" title="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-ink">
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+  );
+}
+
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-base outline-none focus:border-navy/40 focus:ring-2 focus:ring-navy/15 sm:text-sm";
 
-function Step({ item, people, onBack, onRun }: { item: BulkItem; people: string; onBack: () => void; onRun: (p: BulkPayload) => Promise<string | null> }) {
+function Step({ item, people, onBack, onClose, onRun }: { item: BulkItem; people: string; onBack: () => void; onClose: () => void; onRun: (p: BulkPayload) => Promise<string | null> }) {
   const [message, setMessage] = useState("");
   const [subject, setSubject] = useState("");
   const [tags, setTags] = useState<string[]>([]);
@@ -293,6 +301,7 @@ function Step({ item, people, onBack, onRun }: { item: BulkItem; people: string;
           <div className="font-semibold">{item.label}</div>
           <div className="text-xs text-muted">{people}</div>
         </div>
+        <CloseButton onClick={onClose} />
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">

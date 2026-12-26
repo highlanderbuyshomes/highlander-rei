@@ -485,7 +485,7 @@ export function BuyerListView({
                 empty={`Select ${board.nounPlural} to text or email`}
                 noun={board.noun}
                 crmUrl={(id) => ghlUrl(shown.find((b) => b.id === id)?.contactId ?? null)}
-                extra={!board.buyerExtras ? undefined : (close) => (
+                extra={(close) => (
                   <MenuItem
                     primary
                     onClick={() => {
