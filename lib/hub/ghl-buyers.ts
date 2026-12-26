@@ -1,4 +1,5 @@
 import { ensureSchema, kvGet, kvSet, sql } from "./db";
+import { forget, swr } from "./swr";
 import { createCustomField, customFields, ghl, ghlConfig, upsertContact, type GhlContact, type GhlField } from "./ghl";
 import type { DirectoryBuyer } from "./buyer-directory";
 import { BUY_BOX_FIELDS, buildRecords, type MirrorContact, type MirrorOpp, type MirrorRow } from "./buyer-records";
@@ -83,6 +84,37 @@ export async function fetchBuyerOpps(board: BoardKey = "buyers"): Promise<{ pipe
 }
 
 const time = (v?: string | null) => (v ? new Date(v).getTime() || 0 : 0);
+
+/**
+ * The board's cards for page loads: the last GHL fetch (kept in memory, refreshed in the background once
+ * 30s old, so pages don't wait on paging through GHL every time), with stage / status changes saved here
+ * since that fetch laid on top so a card someone just moved shows where it went.
+ */
+export async function boardOpps(board: BoardKey = "buyers"): Promise<{ pipeline: RawPipeline | null; raw: RawOpp[]; complete: boolean }> {
+  const load = async () => {
+    const res = await fetchBuyerOpps(board);
+    // Same records List View shows: copy the cards in first.
+    if (res.pipeline) await mirrorOpps(res.raw, res.complete, board).catch((e) => console.error("mirrorOpps", e));
+    return res;
+  };
+  const { at, value } = await swr(`opps:${board}`, 30_000, 15 * 60_000, load);
+  const changed = (await sql`SELECT opp FROM ${tbl(board)} WHERE updated_at > ${at} AND opp IS NOT NULL`.catch(() => [])) as { opp: { id?: string; stageId?: string; status?: OppStatus } }[];
+  if (!changed.length) return value;
+  const patch = new Map(changed.filter((r) => r.opp?.id).map((r) => [r.opp.id!, r.opp]));
+  // A card made here since that fetch (new lead, placed contact): fetch the board fresh this once.
+  const known = new Set(value.raw.map((o) => o.id));
+  if ([...patch.keys()].some((id) => !known.has(id))) {
+    forget(`opps:${board}`);
+    return (await swr(`opps:${board}`, 30_000, 15 * 60_000, load)).value;
+  }
+  return {
+    ...value,
+    raw: value.raw.map((o) => {
+      const p = patch.get(o.id);
+      return p ? { ...o, pipelineStageId: p.stageId ?? o.pipelineStageId, status: p.status ?? o.status } : o;
+    }),
+  };
+}
 
 /** A contact's one card: the open one, else the latest. */
 function oneCardEach(raw: RawOpp[]): Map<string, RawOpp> {

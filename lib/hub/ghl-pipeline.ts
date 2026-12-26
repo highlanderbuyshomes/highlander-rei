@@ -1,9 +1,10 @@
 // Copied from the THC admin's src/lib/ghl-pipeline.ts. Each board (lib/hub/boards.ts) reads its own GHL pipeline.
 import { kvGet, sql } from "./db";
+import { swr } from "./swr";
 import { ARIZONA_CITIES } from "./arizona-places";
 import { ghl, ghlConfig, ghlContactUrl, type GhlContact } from "./ghl";
 import type { DirectoryBuyer } from "./buyer-directory";
-import { buyersPipeline, fetchBuyerOpps, loadBuyerRecords, mirrorOpps, pipelineNames, type OppStatus, type RawOpp } from "./ghl-buyers";
+import { boardOpps, buyersPipeline, loadBuyerRecords, pipelineNames, type OppStatus, type RawOpp } from "./ghl-buyers";
 import { missingPipelineMessage, type BoardKey } from "./boards";
 
 export type { OppStatus };
@@ -67,10 +68,9 @@ export async function loadPipeline(board: BoardKey = "buyers"): Promise<Pipeline
   // No GHL token: the screen shows its "Connect GHL in Settings" empty state.
   if (!cfg) return { pipeline: null, error: null, connected: false };
   try {
-    const { pipeline: p, raw, complete } = await fetchBuyerOpps(board);
+    // Last fetch from memory (refreshed in the background), mirrored into List View's records when fetched.
+    const { pipeline: p, raw } = await boardOpps(board);
     if (!p) return { pipeline: null, error: missingPipelineMessage(board, await pipelineNames()), connected: true };
-    // Same records List View shows: copy the cards in first, then read every buyer's buy box from it.
-    await mirrorOpps(raw, complete, board).catch((e) => console.error("mirrorOpps", e));
     const stages = [...p.stages].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).map((s) => ({ id: s.id, name: s.name }));
     const [inbox, records, outs, waits] = await Promise.all([
       inboxState(raw.map((o) => o.contactId)),
@@ -120,11 +120,14 @@ export async function loadPipeline(board: BoardKey = "buyers"): Promise<Pipeline
 }
 
 export type ConvRow = { contactId: string; lastMessageDate?: number | null; lastMessageDirection?: string | null; lastMessageType?: string | null; lastManualMessageDate?: number | null; lastOutboundMessageDate?: number | null };
-let convCache: { at: number; rows: ConvRow[] } | null = null;
 
 /** Every GHL conversation's latest-message facts, newest first; cached 2 minutes (the board refreshes every 60s). */
 export async function conversations(): Promise<ConvRow[]> {
-  if (convCache && Date.now() - convCache.at < 120_000) return convCache.rows;
+  // Fresh for 2 minutes; up to 15 minutes old it's served at once and refreshed in the background.
+  return (await swr("conversations", 120_000, 15 * 60_000, fetchConversations)).value;
+}
+
+async function fetchConversations(): Promise<ConvRow[]> {
   const cfg = ghlConfig()!;
   const rows: ConvRow[] = [];
   let cursor: number | null = null;
@@ -137,7 +140,6 @@ export async function conversations(): Promise<ConvRow[]> {
     cursor = batch[batch.length - 1].lastMessageDate ?? null;
     if (!cursor) break;
   }
-  convCache = { at: Date.now(), rows };
   return rows;
 }
 
