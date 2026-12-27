@@ -2,51 +2,25 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import dynamic from "next/dynamic";
 import { MessageSquare, Phone, X } from "lucide-react";
-import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
-import type { DialListing } from "@/lib/hub/dial-listing";
 import { AGENT_TEXT_TEMPLATE, fillAgentText } from "@/lib/search/agent-text";
-import { BoardProvider } from "../pipeline/_ui/board-context";
-import { dialerBuyers } from "../pipeline/_ui/dialer-actions";
-import { bulkTextAgents, queueAgentsForDialer } from "./agent-lead";
+import { bulkTextAgents } from "./agent-lead";
+import { startDealDial } from "./DealDialer";
 import { TextFromSelect, useTextLine, type ReachListing } from "./AgentReach";
 import { notify } from "./toast";
 
-// Highlander's Single Line Dialer (the boards' one), loaded only when a session starts.
-const BuyerDialer = dynamic(() => import("../pipeline/_ui/buyer-dialer").then((m) => m.BuyerDialer), { ssr: false });
 
 /** Shown when Deal Intelligence rows are ticked: call or text every selected listing's agent. */
-/** A ticked row: the listing, plus what the dialer shows about it (reasons, MLS / CurbView links). */
-export type BulkListing = ReachListing & { dial: DialListing };
-
-export function BulkReachBar({ selected, onClear }: { selected: BulkListing[]; onClear: () => void }) {
+export function BulkReachBar({ selected, onClear }: { selected: ReachListing[]; onClear: () => void }) {
   const [busy, setBusy] = useState<"dial" | null>(null);
-  const [dial, setDial] = useState<{ buyers: DirectoryBuyer[]; contactBase: string | null; listings: Record<string, DialListing[]> } | null>(null);
   const plain = selected.map(({ id, address, mlsNumber }) => ({ id, address, mlsNumber }));
   const [texting, setTexting] = useState(false);
   const n = selected.length;
 
   const startDialer = async () => {
     setBusy("dial");
-    const q = await queueAgentsForDialer(plain);
-    if ("error" in q) {
-      setBusy(null);
-      return notify(q.error, true);
-    }
-    const buyers = q.contactIds.length ? await dialerBuyers(q.contactIds, "agents").catch(() => [] as DirectoryBuyer[]) : [];
+    await startDealDial(selected.map((listing) => ({ listing })));
     setBusy(null);
-    if (!buyers.length) return notify("None of those listings have an agent phone to call.", true);
-    const order = new Map(q.contactIds.map((id, i) => [id, i]));
-    buyers.sort((a, b) => (order.get(a.contactId ?? "") ?? 0) - (order.get(b.contactId ?? "") ?? 0));
-    if (q.skipped) notify(`${q.skipped} listing${q.skipped === 1 ? "" : "s"} had no agent phone`);
-    const byId = new Map(selected.map((l) => [l.id, l.dial]));
-    const listings: Record<string, DialListing[]> = {};
-    for (const { listingId, contactId } of q.byListing) {
-      const d = byId.get(listingId);
-      if (d) (listings[contactId] ??= []).push(d);
-    }
-    setDial({ buyers, contactBase: q.contactBase, listings });
   };
 
   const btn = "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-50";
@@ -66,11 +40,6 @@ export function BulkReachBar({ selected, onClear }: { selected: BulkListing[]; o
         </button>
       </div>
       {texting && <BulkTextModal listings={plain} onClose={() => setTexting(false)} />}
-      {dial && (
-        <BoardProvider board="agents" contactBase={dial.contactBase}>
-          <BuyerDialer buyers={dial.buyers} listings={dial.listings} onClose={() => setDial(null)} />
-        </BoardProvider>
-      )}
     </>
   );
 }
@@ -96,7 +65,7 @@ function BulkTextModal({ listings, onClose }: { listings: ReachListing[]; onClos
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <div className="text-[15px] font-semibold">Text {listings.length} listing agent{listings.length === 1 ? "" : "s"}</div>
-            <div className="text-xs text-muted">Each gets their own name and address. Each is added to Agent Outreach.</div>
+            <div className="text-xs text-muted">Each gets their own name and address, and a note on their GHL contact.</div>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
             <X size={16} />

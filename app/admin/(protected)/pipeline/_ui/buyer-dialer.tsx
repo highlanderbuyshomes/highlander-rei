@@ -364,6 +364,7 @@ function Session({
           b={b}
           contactId={contactId}
           outcomes={ctx?.outcomes}
+          about={b.contactId ? listings?.[b.contactId] : undefined}
           calendar={!!ctx?.calendar}
           isLast={at + 1 >= queue.length}
           redial={call}
@@ -1164,9 +1165,12 @@ function CallResult({
   onRedial,
   onContact,
   onSaved,
+  about,
 }: {
   b: DirectoryBuyer;
   contactId: string | null;
+  /** The listings this call was about (Deal Search); noted on the contact with the result. */
+  about?: DialListing[];
   /** The board's own result buttons (Agent Outreach: its pipeline stages); Buyers' OUTCOMES when left out. */
   outcomes?: OutcomeOption[];
   /** The appointments Google Calendar is connected. */
@@ -1209,6 +1213,7 @@ function CallResult({
         note,
         board.key,
         booking && when ? { at: new Date(when).getTime(), mode: kind === "appointment" ? mode : null, address: kind === "walkthrough" ? address : null } : null,
+        about?.length ? { name: headline(b, board.key), about: `About ${about.map((l) => `${l.address} (MLS #${l.mlsNumber})`).join("; ")}, from Deal Search` } : null,
       );
       if (!res.log) return setError(res.error ?? "Couldn't save");
       if (res.contactId) onContact(res.contactId);

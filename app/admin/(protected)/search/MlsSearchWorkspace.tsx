@@ -13,6 +13,7 @@ import ListingExtrasPanel from "./ListingExtras";
 import { RowReach } from "./AgentReach";
 import { BulkReachBar } from "./BulkReach";
 import { Toaster } from "./toast";
+import { DealDialerHost } from "./DealDialer";
 import styles from "./search.module.css";
 import Image from "next/image";
 import { ReasonInfo } from "./ReasonInfo";
@@ -296,6 +297,7 @@ export default function MlsSearchWorkspace({ initial }: { initial: SearchRespons
       </div>
       <DealIntelligence candidates={rows} threshold={arvThreshold} onThresholdChange={setArvThreshold} />
       <Toaster />
+      <DealDialerHost />
     </main>
   );
 }
@@ -454,7 +456,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
   });
   const shownRows = visible.slice(0, 25);
   const pickedRows = shownRows.filter((c) => picked.has(c.id));
-  const reachOf = (c: DealCandidate) => ({ id: c.id, address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber });
+  const reachOf = (c: DealCandidate) => { const links = mlsLinks(c); return { id: c.id, address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber, dial: { address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber, reasons: c.reasons, flexmls: links.flexmls, curbview: links.curbview } }; };
   const rule70Count = candidates.filter((item) => item.listToArvPct != null && item.listToArvPct <= threshold).length;
   const highPriorityCount = candidates.filter((item) => ["Target now", "High"].includes(item.priority)).length;
   const ratios = candidates.map((item) => item.listToArvPct).filter((value): value is number => value != null);
@@ -495,7 +497,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
         <span>{visible.length} opportunities ranked</span>
       </div>
 
-      {pickedRows.length > 0 && <BulkReachBar selected={pickedRows.map((c) => { const links = mlsLinks(c); return { ...reachOf(c), dial: { address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber, reasons: c.reasons, flexmls: links.flexmls, curbview: links.curbview } }; })} onClear={() => setPicked(new Set())} />}
+      {pickedRows.length > 0 && <BulkReachBar selected={pickedRows.map(reachOf)} onClear={() => setPicked(new Set())} />}
       <div className={styles.dealTableWrap}>
         <table className={styles.dealTable}>
           <thead><tr><th className="w-10"><input type="checkbox" aria-label="Select all" checked={shownRows.length > 0 && shownRows.every((c) => picked.has(c.id))} ref={(el) => { if (el) el.indeterminate = pickedRows.length > 0 && !shownRows.every((c) => picked.has(c.id)); }} onChange={(e) => setPicked(e.target.checked ? new Set(shownRows.map((c) => c.id)) : new Set())} /></th><th>Priority</th><th>Property</th><th>Deal score</th><th>% of ARV</th><th>Why</th><th>Action</th></tr></thead>
