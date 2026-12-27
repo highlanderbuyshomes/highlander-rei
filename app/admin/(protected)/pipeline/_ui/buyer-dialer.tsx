@@ -9,6 +9,8 @@ import { usePathname } from "next/navigation";
 import { useBoard, useCallLink, type CallLink } from "./board-context";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
+import type { DialListing } from "@/lib/hub/dial-listing";
+import Image from "next/image";
 import type { GhlNote, GhlText } from "@/lib/hub/ghl";
 import { ago, phone as fmtPhone } from "@/lib/hub/format";
 import { loadContactCard } from "./actions";
@@ -95,7 +97,8 @@ type Phase = "brief" | "call" | "result" | "done";
  * `single`: one buyer called straight from their card (the Call button), not a dialer session.
  * Opens on the call itself, in a smaller window that leaves the page in view.
  */
-export function BuyerDialer({ buyers, onClose, sampleTexts, single }: { buyers: DirectoryBuyer[]; onClose: () => void; sampleTexts?: GhlText[]; single?: boolean }) {
+/** `listings`: by GHL contact id, the listings each contact is being called about (Deal Search). */
+export function BuyerDialer({ buyers, onClose, sampleTexts, single, listings }: { buyers: DirectoryBuyer[]; onClose: () => void; sampleTexts?: GhlText[]; single?: boolean; listings?: Record<string, DialListing[]> }) {
   const board = useBoard();
   const ref = useRef<HTMLDialogElement>(null);
   const [history, setHistory] = useState<Record<string, CallLog[]> | null>(null);
@@ -149,7 +152,7 @@ export function BuyerDialer({ buyers, onClose, sampleTexts, single }: { buyers: 
           </div>
         </div>
       ) : (
-        <Session queue={pick.queue} skipped={skipped} history={history ?? {}} ctx={ctx} sampleTexts={sampleTexts} single={single} onExit={() => ref.current?.close()} />
+        <Session queue={pick.queue} skipped={skipped} history={history ?? {}} ctx={ctx} sampleTexts={sampleTexts} single={single} listings={listings} onExit={() => ref.current?.close()} />
       )}
     </dialog>
   );
@@ -187,10 +190,12 @@ function Session({
   ctx,
   sampleTexts,
   single,
+  listings,
   onExit,
 }: {
   sampleTexts?: GhlText[];
   single?: boolean;
+  listings?: Record<string, DialListing[]>;
   queue: DirectoryBuyer[];
   skipped: number;
   history: Record<string, CallLog[]>;
@@ -277,6 +282,7 @@ function Session({
             <>
               <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
                 <BuyerBadge b={b} />
+                <ListingCards items={b.contactId ? listings?.[b.contactId] : undefined} />
                 <UpNext queue={queue.slice(at + 1)} />
               </div>
               <div className="border-t border-line p-4">
@@ -300,11 +306,11 @@ function Session({
               <div className="border-b border-line bg-white p-4">
                 <div className="flex items-center gap-3">
                   <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">
-                    {initialsOf(b.company || b.name)}
+                    {initialsOf(headline(b, board.key))}
                     <span className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full bg-teal-500 ring-2 ring-white" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{b.company || b.name}</div>
+                    <div className="truncate font-semibold">{headline(b, board.key)}</div>
                     <div className="text-xs tabular-nums text-muted">{b.phone && fmtPhone(b.phone)}</div>
                   </div>
                   <div className="text-xl font-semibold tabular-nums tracking-tight text-navy">{clock((callEnd ?? now) - (callStart ?? now))}</div>
@@ -323,6 +329,7 @@ function Session({
                   </button>
                 </div>
               </div>
+              <ListingCards items={b.contactId ? listings?.[b.contactId] : undefined} compact />
               <Conversation
                 key={`c-${b.id}`}
                 b={b}
@@ -371,7 +378,7 @@ function Session({
               error
                 ? { text: `Saved here; GHL: ${error}`, error: true, at: Date.now() }
                 : log
-                  ? { text: `${callLabel(log)}: ${b.company || b.name}${movedTo ? ` → moved to ${movedTo}` : ""}`, at: Date.now() }
+                  ? { text: `${callLabel(log)}: ${headline(b, board.key)}${movedTo ? ` → moved to ${movedTo}` : ""}`, at: Date.now() }
                   : null,
             );
             if (then === "next") toNext();
@@ -383,17 +390,64 @@ function Session({
   );
 }
 
+/** Who's on the line: agents are people first (their brokerage below); buyers/investors lead with the company. */
+function headline(b: DirectoryBuyer, board: string): string {
+  if (board === "agents") return (b.company ? b.contact : null) || b.name;
+  return b.company || b.name;
+}
+
+/** The listing(s) this contact is being called about, with the reasons it surfaced and quick MLS / CurbView links. */
+function ListingCards({ items, compact }: { items?: DialListing[]; compact?: boolean }) {
+  if (!items?.length) return null;
+  const icon = "grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-white hover:border-navy/40";
+  return (
+    <div className={compact ? "border-b border-line bg-white px-4 py-3" : ""}>
+      <div className="pb-1.5 text-xs font-medium text-muted">Calling about{items.length > 1 ? ` · ${items.length} listings` : ""}</div>
+      <div className="grid gap-2">
+        {items.map((l) => (
+          <div key={l.mlsNumber} className="rounded-xl border border-line bg-white p-3">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-semibold leading-snug text-ink">{l.address}</div>
+                <div className="text-[11px] tabular-nums text-muted">MLS #{l.mlsNumber}</div>
+              </div>
+              <a href={l.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${l.flexmls.copy})`} aria-label="Open in Flexmls" onClick={() => void navigator.clipboard?.writeText(l.flexmls.copy).catch(() => {})} className={icon}>
+                <Image src="/brand/sites/mls.png" alt="" width={20} height={20} className="rounded" />
+              </a>
+              <a href={l.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${l.mlsNumber} in CurbView`} aria-label="Open in CurbView" className={icon}>
+                <Image src="/brand/sites/curbview.png" alt="" width={20} height={20} className="rounded" />
+              </a>
+            </div>
+            {!compact && l.reasons.length > 0 && (
+              <ul className="mt-2 grid gap-1 border-t border-line pt-2">
+                {l.reasons.map((r) => (
+                  <li key={r} className="flex gap-2 text-xs leading-snug text-ink/80">
+                    <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {compact && l.reasons.length > 0 && <div className="mt-1.5 text-[11px] leading-snug text-ink/70">{l.reasons.join(" · ")}</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function BuyerBadge({ b }: { b: DirectoryBuyer }) {
+  const board = useBoard();
   return (
     <div className="flex items-center gap-3">
       <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">
-        {initialsOf(b.company || b.name)}
+        {initialsOf(headline(b, board.key))}
         {b.vip && <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-gold text-[9px] text-navy-deep ring-2 ring-white">★</span>}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold">{b.company || b.name}</div>
+        <div className="truncate font-semibold">{headline(b, board.key)}</div>
         <div className="truncate text-xs text-muted">
-          {[b.company ? b.contact || b.name : null, b.phone && fmtPhone(b.phone), b.vip ? "VIP" : null].filter(Boolean).join(" · ")}
+          {[b.company ? (board.key === "agents" ? b.company : b.contact || b.name) : null, b.phone && fmtPhone(b.phone), b.vip ? "VIP" : null].filter(Boolean).join(" · ")}
         </div>
         <div className="truncate text-xs text-navy">{list([...b.cities.slice(0, 3), ...b.states]) || "No market set"}</div>
       </div>
@@ -403,7 +457,8 @@ function BuyerBadge({ b }: { b: DirectoryBuyer }) {
 
 /** The buyers still to call this session. */
 function UpNext({ queue }: { queue: DirectoryBuyer[] }) {
-  const { noun } = useBoard();
+  const board = useBoard();
+  const { noun } = board;
   if (!queue.length) return <p className="text-center text-xs text-muted">Last {noun} on this dialer</p>;
   return (
     <div>
@@ -411,8 +466,8 @@ function UpNext({ queue }: { queue: DirectoryBuyer[] }) {
       <ul className="divide-y divide-line">
         {queue.slice(0, 5).map((q) => (
           <li key={q.id} className="flex items-center gap-3 py-2">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-canvas text-[11px] font-semibold text-navy">{initialsOf(q.company || q.name)}</span>
-            <span className="min-w-0 flex-1 truncate text-sm">{q.company || q.name}</span>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-canvas text-[11px] font-semibold text-navy">{initialsOf(headline(q, board.key))}</span>
+            <span className="min-w-0 flex-1 truncate text-sm">{headline(q, board.key)}</span>
             <span className="text-xs tabular-nums text-muted">{q.phone && fmtPhone(q.phone)}</span>
           </li>
         ))}
@@ -1178,9 +1233,9 @@ function CallResult({
           </span>
           <h2 className="text-[15px] font-semibold">Call Result</h2>
           <div className="ml-auto flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-navy/10 text-[11px] font-semibold text-navy">{initialsOf(b.company || b.name)}</span>
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-navy/10 text-[11px] font-semibold text-navy">{initialsOf(headline(b, board.key))}</span>
           <div>
-            <div className="text-sm font-semibold leading-tight">{b.company || b.name}</div>
+            <div className="text-sm font-semibold leading-tight">{headline(b, board.key)}</div>
             <div className="text-xs tabular-nums text-muted">{b.phone && fmtPhone(b.phone)}</div>
           </div>
         </div>

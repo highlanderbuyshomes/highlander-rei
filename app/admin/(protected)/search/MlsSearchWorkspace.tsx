@@ -495,7 +495,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
         <span>{visible.length} opportunities ranked</span>
       </div>
 
-      {pickedRows.length > 0 && <BulkReachBar selected={pickedRows.map(reachOf)} onClear={() => setPicked(new Set())} />}
+      {pickedRows.length > 0 && <BulkReachBar selected={pickedRows.map((c) => { const links = mlsLinks(c); return { ...reachOf(c), dial: { address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber, reasons: c.reasons, flexmls: links.flexmls, curbview: links.curbview } }; })} onClear={() => setPicked(new Set())} />}
       <div className={styles.dealTableWrap}>
         <table className={styles.dealTable}>
           <thead><tr><th className="w-10"><input type="checkbox" aria-label="Select all" checked={shownRows.length > 0 && shownRows.every((c) => picked.has(c.id))} ref={(el) => { if (el) el.indeterminate = pickedRows.length > 0 && !shownRows.every((c) => picked.has(c.id)); }} onChange={(e) => setPicked(e.target.checked ? new Set(shownRows.map((c) => c.id)) : new Set())} /></th><th>Priority</th><th>Property</th><th>Deal score</th><th>% of ARV</th><th>Why</th><th>Action</th></tr></thead>
