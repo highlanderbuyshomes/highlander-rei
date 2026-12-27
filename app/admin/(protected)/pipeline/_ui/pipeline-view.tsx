@@ -531,7 +531,7 @@ export function PipelineView({
                               {addressTitle(o, board.key) && <div className="truncate text-[13px] text-muted">{o.contactName}</div>}
                             </div>
                           </div>
-                          {(o.phone || o.email || o.company) && (
+                          {(o.phone || o.email || o.company || o.source) && (
                             <dl className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-[13px]">
                               {o.phone && (
                                 <>
@@ -551,13 +551,13 @@ export function PipelineView({
                                   <dd className="truncate" title={o.company}>{o.company}</dd>
                                 </>
                               )}
+                              {o.source && (
+                                <>
+                                  <dt className="font-medium text-muted">Source:</dt>
+                                  <dd className="truncate" title={o.source}>{o.source}</dd>
+                                </>
+                              )}
                             </dl>
-                          )}
-                          {o.lastText && (
-                            <div className={`mt-2 line-clamp-2 text-[13px] leading-snug ${o.needsReply ? "text-ink" : "text-muted"}`}>
-                              {o.lastText.out && "You: "}
-                              {o.lastText.body}
-                            </div>
                           )}
                           <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px]">
                             {o.needsReply && <span className="rounded-full bg-navy/10 px-1.5 py-px font-medium text-navy">{o.waiting.call && !o.waiting.text ? "Missed call" : "Needs reply"}</span>}
