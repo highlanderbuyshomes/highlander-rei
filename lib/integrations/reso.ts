@@ -82,6 +82,14 @@ async function resoFetch(url: string): Promise<{ value: ResoListing[]; nextLink:
   return { value: payload.value ?? [], nextLink: payload["@odata.nextLink"] ?? null };
 }
 
+/** One listing, every field the feed has for it, by MLS # (RESO ListingId). Null when the feed doesn't have it. */
+export async function fetchResoListing(mlsNumber: string): Promise<ResoListing | null> {
+  const apiUrl = (process.env.RESO_API_URL || DEFAULT_API_URL).replace(/\/$/, "");
+  const id = mlsNumber.replace(/'/g, "''");
+  const { value } = await resoFetch(`${apiUrl}/Property?$filter=${encodeURIComponent(`ListingId eq '${id}'`)}&$top=1`);
+  return value[0] ?? null;
+}
+
 export const DEFAULT_STATUSES = ["Active", "Active Under Contract", "Pending", "Closed"];
 
 export type ResoScopeOpts = {
