@@ -22,7 +22,7 @@ type Row = {
 let cache: { at: number; index: InvestorIndex } | null = null;
 let inFlight: Promise<InvestorIndex> | null = null;
 
-async function fetchBuys(): Promise<InvestorBuyRecord[]> {
+export async function fetchBuys(): Promise<InvestorBuyRecord[]> {
   const cutoff = new Date();
   cutoff.setMonth(cutoff.getMonth() - LOOKBACK_MONTHS);
 

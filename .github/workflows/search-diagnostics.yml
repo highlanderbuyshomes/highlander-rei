@@ -1,0 +1,17 @@
+name: Deal Search diagnostics
+
+# Run by hand: times each step behind a Deal Search load on production (read-only) and prints it.
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Time Deal Search steps
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 320 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://highlanderrei.com/api/cron/search-diagnostics" | python3 -m json.tool
