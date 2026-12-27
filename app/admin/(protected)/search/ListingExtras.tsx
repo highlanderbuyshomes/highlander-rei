@@ -6,21 +6,20 @@ import { CallChooserHost, fmtNumber, useCallPicker } from "../pipeline/_ui/call-
 import { addAgentLead, type AgentLeadInput } from "./agent-lead";
 import type { ListingAgent } from "@/lib/search/listing-extras";
 
-const money = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const digits = (p: string) => p.replace(/[^\d+]/g, "");
 
-/** Listing agents (Call / Text) and what's owed on the property, under a Deal Search listing. */
+/** Listing agents (Call / Text / Email) under a Deal Search listing. */
 type Listing = { id: string; address: string; mlsNumber: string };
 
-export default function ListingExtrasPanel({ listing, curbviewHref }: { listing: Listing; curbviewHref: string | null }) {
+export default function ListingExtrasPanel({ listing }: { listing: Listing }) {
   return (
     <CallChooserHost>
-      <Panel listing={listing} curbviewHref={curbviewHref} />
+      <Panel listing={listing} />
     </CallChooserHost>
   );
 }
 
-function Panel({ listing, curbviewHref }: { listing: Listing; curbviewHref: string | null }) {
+function Panel({ listing }: { listing: Listing }) {
   const listingId = listing.id;
   const [data, setData] = useState<ListingExtras | null | "error">(null);
   const pick = useCallPicker();
@@ -46,13 +45,12 @@ function Panel({ listing, curbviewHref }: { listing: Listing; curbviewHref: stri
 
   const box = "rounded-xl border border-line bg-white p-4";
   const label = "text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80";
-  if (data === null) return <div className={`${box} my-3 text-sm text-muted`}>Loading listing agents and mortgage…</div>;
-  if (data === "error") return <div className={`${box} my-3 text-sm text-muted`}>Couldn&apos;t load listing agents and mortgage.</div>;
-  const m = data.mortgage;
+  if (data === null) return <div className={`${box} my-3 text-sm text-muted`}>Loading listing agents…</div>;
+  if (data === "error") return <div className={`${box} my-3 text-sm text-muted`}>Couldn&apos;t load listing agents.</div>;
   const btn = "inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-navy/40 hover:text-navy";
 
   return (
-    <div className="my-3 grid gap-3 md:grid-cols-2">
+    <div className="my-3">
       <section className={box}>
         <div className={label}>Listing agents</div>
         {data.agents.length === 0 ? (
@@ -97,65 +95,6 @@ function Panel({ listing, curbviewHref }: { listing: Listing; curbviewHref: stri
             ))}
           </ul>
         )}
-      </section>
-
-      <section className={box}>
-        <div className="flex items-center justify-between gap-2">
-          <span className={label}>Mortgage</span>
-          {m.freeAndClear != null && (
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${m.freeAndClear ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
-              {m.freeAndClear ? "Free and clear" : "Has a mortgage"}
-            </span>
-          )}
-        </div>
-        {m.estimatedOwed == null && m.lines.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">No public-record loan data for this property yet.</p>
-        ) : (
-          <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm">
-            {m.estimatedOwed != null && (
-              <>
-                <dt className="text-muted">Est. owed</dt>
-                <dd className="text-right font-semibold tabular-nums text-ink">{money(m.estimatedOwed)}</dd>
-              </>
-            )}
-            {m.estimatedValue != null && (
-              <>
-                <dt className="text-muted">Est. value</dt>
-                <dd className="text-right tabular-nums">{money(m.estimatedValue)}</dd>
-              </>
-            )}
-            {m.estimatedEquity != null && (
-              <>
-                <dt className="text-muted">Est. equity</dt>
-                <dd className="text-right tabular-nums">
-                  {money(m.estimatedEquity)}
-                  {m.estimatedEquityPct != null && <span className="text-muted"> ({Math.round(m.estimatedEquityPct)}%)</span>}
-                </dd>
-              </>
-            )}
-            {m.lines.map((l) => (
-              <div key={`${l.source}:${l.label}`} className="contents">
-                <dt className="truncate text-muted" title={`${l.label} (${l.source})`}>
-                  {l.label}
-                </dt>
-                <dd className="truncate text-right" title={l.value}>
-                  {l.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <p className="mt-2 text-[11px] leading-snug text-muted">
-          Estimate from public records (value minus equity). Recorded loans are in{" "}
-          {curbviewHref ? (
-            <a href={curbviewHref} target="_blank" rel="noopener noreferrer" className="font-medium text-navy hover:underline">
-              CurbView Tax ↗
-            </a>
-          ) : (
-            "CurbView Tax"
-          )}
-          .
-        </p>
       </section>
     </div>
   );
