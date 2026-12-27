@@ -1,7 +1,9 @@
 "use server";
 
 import { requireHubAdmin } from "@/lib/hub/auth";
-import { addContactNote, ghl, ghlConfig, upsertContact } from "@/lib/hub/ghl";
+import { addContactNote, ghl, ghlConfig, sendSms, upsertContact } from "@/lib/hub/ghl";
+import { getSessionUser } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
 import { buyersPipeline, refreshGhlBuyers, setMirrorCard, type RawOpp } from "@/lib/hub/ghl-buyers";
 import { pickAgentStage } from "@/lib/search/agent-stage";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
@@ -23,6 +25,34 @@ export type AgentLeadInput = {
  */
 export async function addAgentLead(a: AgentLeadInput): Promise<{ ok: true; created: boolean } | { error: string }> {
   await requireHubAdmin();
+  const r = await ensureAgentLead(a);
+  return "error" in r ? r : { ok: true, created: r.created };
+}
+
+/** Texts the agent from the GHL number (so the thread shows in the Inbox), making them an Agent Outreach lead first. */
+export async function textAgent(a: Omit<AgentLeadInput, "how">, message: string): Promise<{ ok: true; created: boolean } | { error: string }> {
+  await requireHubAdmin();
+  if (!message.trim()) return { error: "Write a message first." };
+  if (!a.phone) return { error: "No phone number for this agent." };
+  const r = await ensureAgentLead({ ...a, how: "Texted" });
+  if ("error" in r) return r;
+  try {
+    await sendSms(r.contactId, message.trim());
+    return { ok: true, created: r.created };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** The signed-in admin's first name, for "it's ___ with eXp". */
+export async function senderFirstName(): Promise<string> {
+  const s = await getSessionUser();
+  if (!s) return "Steven";
+  const u = await prisma.adminUser.findUnique({ where: { id: s.userId }, select: { name: true } }).catch(() => null);
+  return u?.name.trim().split(/\s+/)[0] || "Steven";
+}
+
+async function ensureAgentLead(a: AgentLeadInput): Promise<{ contactId: string; created: boolean } | { error: string }> {
   const cfg = ghlConfig();
   if (!cfg) return { error: "GHL isn't connected." };
   if (!a.name.trim() || (!a.phone && !a.email)) return { error: "Agent needs a name and a phone or email." };
@@ -49,7 +79,7 @@ export async function addAgentLead(a: AgentLeadInput): Promise<{ ok: true; creat
       await refreshGhlBuyers([contactId], "agents").catch(() => null);
       revalidateBoards();
     }
-    return { ok: true, created };
+    return { contactId, created };
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }

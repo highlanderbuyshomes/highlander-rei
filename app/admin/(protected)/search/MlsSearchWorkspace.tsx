@@ -10,6 +10,7 @@ import GoogleMapStage from "./GoogleMapStage";
 import InvestorComps from "./InvestorComps";
 import BuyerPay from "./BuyerPay";
 import ListingExtrasPanel from "./ListingExtras";
+import { RowReach } from "./AgentReach";
 import styles from "./search.module.css";
 import { Building2, Eye } from "lucide-react";
 
@@ -495,7 +496,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
               <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
               <td><div className={styles.reasonList}>{candidate.reasons.length ? candidate.reasons.map((reason) => <span key={reason}>{reason}</span>) : <span>Needs more data</span>}</div></td>
-              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><MlsSiteLinks listing={candidate} iconOnly /></div></td>
+              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><RowReach listing={{ id: candidate.id, address: `${candidate.address}, ${candidate.city}`, mlsNumber: candidate.mlsNumber }} /><MlsSiteLinks listing={candidate} iconOnly /></div></td>
             </tr>;
           })}</tbody>
         </table>
