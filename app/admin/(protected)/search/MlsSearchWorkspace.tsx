@@ -276,7 +276,7 @@ export default function MlsSearchWorkspace({ initial }: { initial: SearchRespons
         </aside>
 
         <section ref={mainStage} tabIndex={-1} className={styles.mainStage}>
-          <div hidden={view !== "map"} className={styles.mapViewContainer}><GoogleMapStage pins={result.pins} selected={selected} total={result.total} hasArea={hasArea} loading={resultsPending} onSelect={setSelectedId} onShapeChange={handleShapeChange} />
+          <div hidden={view !== "map"} className={styles.mapViewContainer}><GoogleMapStage pins={result.pins} selected={selected} total={result.total} hasArea={hasArea} loading={resultsPending} onSelect={setSelectedId} onShapeChange={handleShapeChange} onOpenDetail={(id) => { setSelectedId(id); setView("detail"); }} />
 {matchSummary !== null && (<div className={styles.matchesOverlay}><div role="dialog" className={styles.matchesDialog} aria-labelledby="matches-title" onKeyDown={(event) => { if (event.key === "Escape") { setMatchSummary(null); mainStage.current?.focus({ preventScroll: true }); } }}>
         <div className={styles.matchesBody}><strong>{matchSummary?.toLocaleString()}</strong><h2 id="matches-title">Listing matches found</h2></div>
         <div className={styles.matchesActions}>
@@ -341,9 +341,9 @@ function ListingDetail({ listing, comps, asIs, threshold }: { listing: DealCandi
   const closed = normalizeStatus(listing.status) === "Closed";
   return <div className={styles.detailView}><span>{normalizeStatus(listing.status)} · MLS #{listing.mlsNumber}</span><h2><a className={styles.linkButton} href={mlsLinks(listing).rpr.href} target="_blank" rel="noopener noreferrer" title={`Underwrite MLS # ${listing.mlsNumber} in RPR`}>{listing.address}</a></h2><p>{listing.city}, {listing.state} {listing.zip}</p>
     <MlsSiteLinks listing={listing} className={styles.detailLinks} />
+    <ListingExtrasPanel key={`x-${listing.id}`} listing={{ id: listing.id, address: `${listing.address}, ${listing.city}`, mlsNumber: listing.mlsNumber }} />
     <div className={styles.detailGrid}>{[[closed ? "Sold price" : "List price", money(priceOf(listing))], ["Projected ARV", arvWithRange(listing)], [closed ? "Sold / ARV" : "List / ARV", pct(listing.listToArvPct)], [`${threshold}% of ARV`, money(listing.rule70Price)], ["ARV basis", arvBasis(listing)], ["Deal score", closed ? "—" : `${listing.dealScore}/99 · ${listing.priority}`]].map(([label, value]) => <div key={String(label)}><small>{label}</small><strong>{value}</strong></div>)}</div>
     <div className={styles.detailGrid}>{[["List price", money(listing.listPrice)], ["Closed date", shortDate(listing.closedDate)], ["Dwelling type", listing.dwellingType], ["Bedrooms", listing.beds ?? "—"], ["Bathrooms", listing.baths ?? "—"], ["Square feet", listing.sqft?.toLocaleString() ?? "—"], ["Year built", listing.yearBuilt ?? "—"], ["Lot size", listing.lotSqft?.toLocaleString() ?? "—"], ["Private pool", listing.pool == null ? "Unknown" : listing.pool ? "Yes" : "No"], ["Interior levels", listing.interiorLevels ?? "—"], ["Zip code", listing.zip], ["Owner", listing.ownerName ?? "Not enriched"]].map(([label,value]) => <div key={String(label)}><small>{label}</small><strong>{value}</strong></div>)}</div>
-    <ListingExtrasPanel key={`x-${listing.id}`} listing={{ id: listing.id, address: `${listing.address}, ${listing.city}`, mlsNumber: listing.mlsNumber }} />
     <CompsSection key={listing.id} listing={listing} comps={comps} asIs={asIs} />
   </div>;
 }

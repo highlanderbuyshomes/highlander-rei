@@ -11,15 +11,15 @@ const digits = (p: string) => p.replace(/[^\d+]/g, "");
 /** Listing agents (Call / Text / Email) under a Deal Search listing. */
 type Listing = { id: string; address: string; mlsNumber: string };
 
-export default function ListingExtrasPanel({ listing }: { listing: Listing }) {
+export default function ListingExtrasPanel({ listing, compact = false }: { listing: Listing; compact?: boolean }) {
   return (
     <CallChooserHost>
-      <Panel listing={listing} />
+      <Panel listing={listing} compact={compact} />
     </CallChooserHost>
   );
 }
 
-function Panel({ listing }: { listing: Listing }) {
+function Panel({ listing, compact }: { listing: Listing; compact: boolean }) {
   const listingId = listing.id;
   const [data, setData] = useState<ListingExtras | null | "error">(null);
   const pick = useCallPicker();
@@ -43,14 +43,14 @@ function Panel({ listing }: { listing: Listing }) {
     return () => ctrl.abort();
   }, [listingId]);
 
-  const box = "rounded-xl border border-line bg-white p-4";
+  const box = compact ? "rounded-lg border border-line bg-white p-2.5" : "rounded-xl border border-line bg-white p-4";
   const label = "text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80";
-  if (data === null) return <div className={`${box} my-3 text-sm text-muted`}>Loading listing agents…</div>;
-  if (data === "error") return <div className={`${box} my-3 text-sm text-muted`}>Couldn&apos;t load listing agents.</div>;
+  if (data === null) return <div className={`${box} ${compact ? "my-2 text-xs" : "my-3 text-sm"} text-muted`}>Loading listing agents…</div>;
+  if (data === "error") return <div className={`${box} ${compact ? "my-2 text-xs" : "my-3 text-sm"} text-muted`}>Couldn&apos;t load listing agents.</div>;
   const btn = "inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-navy/40 hover:text-navy";
 
   return (
-    <div className="my-3">
+    <div className={compact ? "my-2 text-left" : "my-3"}>
       <section className={box}>
         <div className={label}>Listing agents</div>
         {data.agents.length === 0 ? (
