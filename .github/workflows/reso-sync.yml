@@ -37,6 +37,13 @@ jobs:
             if out=$(curl -fsS --max-time 330 -H "Authorization: Bearer $CRON_SECRET" \
                 "https://highlanderrei.com/api/cron/reso-sync" 2>&1); then
               ok=$((ok + 1)); echo "$(date -u +%H:%M:%SZ) $out"
+              # Rebuild Deal Search's prepared views from the fresh data (lib/search/prepared.ts).
+              if prep=$(curl -fsS --max-time 330 -H "Authorization: Bearer $CRON_SECRET" \
+                  "https://highlanderrei.com/api/cron/search-prepare" 2>&1); then
+                echo "$(date -u +%H:%M:%SZ) prepared $prep"
+              else
+                echo "::warning::$(date -u +%H:%M:%SZ) search-prepare failed: $prep"
+              fi
             else
               failed=$((failed + 1)); echo "::warning::$(date -u +%H:%M:%SZ) sync call failed: $out"
             fi

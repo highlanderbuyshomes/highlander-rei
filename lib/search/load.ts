@@ -4,6 +4,7 @@ import { CONDITION_PHRASES, MOTIVATED_PHRASES, pgPhraseRegex } from "@/lib/distr
 import { plausibleBaths, plausibleBeds, plausibleDom, plausibleLevels, plausibleLotSqft, plausiblePrice, plausibleSqft, plausibleYearBuilt } from "./plausible";
 import { RAW_KEYS } from "@/lib/integrations/reso-raw";
 import { buildWhere } from "./build-query";
+import { preparedReady } from "./prepared";
 import { dwellingSql, normalizeDwelling, normalizeStatus, statusSql } from "./classify";
 import type { ListingRecord, SearchFilters } from "./types";
 
@@ -149,8 +150,13 @@ type CandidateRow = {
  * type-safe empty value here — the full display record for the current
  * page is loaded separately via `loadRowsByIds`.
  */
-export async function loadCandidates(filters: SearchFilters): Promise<ListingRecord[]> {
-  const rows = await prisma.$queryRaw<CandidateRow[]>`
+/**
+ * Every Deal Search candidate with the columns `buildWhere` filters on and the light columns scoring and
+ * pins use, computed from the raw MLS JSON. Deal Search reads it from the prepared `search_candidates`
+ * view (lib/search/prepared.ts) when that's current, else runs it inline.
+ */
+export function candidateBaseSql(): Prisma.Sql {
+  return Prisma.sql`
     WITH b AS (
       SELECT p.id,
         ${statusSql(`l."mlsStatus"`)} AS status,
@@ -185,8 +191,19 @@ export async function loadCandidates(filters: SearchFilters): Promise<ListingRec
         COALESCE(b.remarks ~* ${MOTIVATED_REGEX}, false) AS motivated
       FROM b
     )
-    SELECT id, status, price, "closePrice", sqft, beds, "yearBuilt", zip, subdivision, dwelling, dom, "estimatedEquityPct", "ownerOccupied", "estimatedArv", "originalListPrice", distress, motivated, latitude, longitude, address
-    FROM c WHERE c.lease IS NOT TRUE AND c."leasedLand" IS NOT TRUE AND c.status <> 'Deleted' AND ${buildWhere(filters)} ORDER BY c.id`;
+    SELECT id, status, price, "closePrice", sqft, beds, baths, "yearBuilt", lot, zip, subdivision, dwelling, pool, levels, closed, mls, address, city,
+      dom, "estimatedEquityPct", "ownerOccupied", "estimatedArv", "originalListPrice", distress, motivated, latitude, longitude
+    FROM c WHERE c.lease IS NOT TRUE AND c."leasedLand" IS NOT TRUE AND c.status <> 'Deleted'`;
+}
+
+const CANDIDATE_COLS = Prisma.raw(`id, status, price, "closePrice", sqft, beds, "yearBuilt", zip, subdivision, dwelling, dom, "estimatedEquityPct", "ownerOccupied", "estimatedArv", "originalListPrice", distress, motivated, latitude, longitude, address`);
+
+export async function loadCandidates(filters: SearchFilters): Promise<ListingRecord[]> {
+  const where = buildWhere(filters);
+  const prepared = (await preparedReady("candidates"))
+    ? await prisma.$queryRaw<CandidateRow[]>`SELECT ${CANDIDATE_COLS} FROM search_candidates c WHERE ${where} ORDER BY c.id`.catch(() => null)
+    : null;
+  const rows = prepared ?? (await prisma.$queryRaw<CandidateRow[]>`WITH c AS (${candidateBaseSql()}) SELECT ${CANDIDATE_COLS} FROM c WHERE ${where} ORDER BY c.id`);
 
   return rows.map((r) => ({
     id: r.id,

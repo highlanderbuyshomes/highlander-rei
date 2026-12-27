@@ -1,4 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { preparedReady } from "./prepared";
 import { dwellingSql, RESIDENTIAL_CLASSES, statusSql } from "./classify";
 import { subdivisionKey } from "./comps";
 import { buildInvestorIndex, classifyInvestorBuy, FINANCED_FLIP_MARKUP, isInvestorBuy, type InvestorBuyRecord, type InvestorIndex } from "./investor-comps";
@@ -22,13 +24,13 @@ type Row = {
 let cache: { at: number; index: InvestorIndex } | null = null;
 let inFlight: Promise<InvestorIndex> | null = null;
 
-export async function fetchBuys(): Promise<InvestorBuyRecord[]> {
-  const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - LOOKBACK_MONTHS);
-
-  // Closed sales, then what the same house did next: its first later MLS
-  // listing (a flip's relist) and its first later rental listing.
-  const rows = await prisma.$queryRaw<Row[]>`
+/**
+ * Closed sales, then what the same house did next: its first later MLS listing (a flip's relist) and its
+ * first later rental listing. `cutoff` null = every closed sale (the prepared `search_investor_buys` view).
+ */
+export function buysBaseSql(cutoff: Date | null): Prisma.Sql {
+  const since = cutoff ? Prisma.sql`l."soldDate" >= ${cutoff}` : Prisma.sql`l."soldDate" IS NOT NULL`;
+  return Prisma.sql`
     WITH s AS (
       SELECT l.id, l."propertyId", p."addressFingerprint" AS fp, p.latitude AS lat, p.longitude AS lng,
         ${sqftSql("p.sqft", ["LivingArea", "LivingAreaSqFt", "ApproxSQFT"])} AS sqft,
@@ -45,7 +47,7 @@ export async function fetchBuys(): Promise<InvestorBuyRecord[]> {
       FROM "MlsListing" l
       JOIN "Property" p ON p.id = l."propertyId"
       CROSS JOIN LATERAL (SELECT COALESCE(l."rawJson", p."rawJson") AS src) x
-      WHERE l."soldDate" >= ${cutoff} AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
+      WHERE ${since} AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
     ), buys AS (
       SELECT * FROM s
       WHERE status = 'Closed' AND lease IS NOT TRUE AND "leasedLand" IS NOT TRUE
@@ -75,6 +77,13 @@ export async function fetchBuys(): Promise<InvestorBuyRecord[]> {
     ) r ON true
     -- Loan-financed buys only when a marked-up relist or a rental follows (see isInvestorBuy).
     WHERE b.investor OR r."listDate" IS NOT NULL OR nx.price >= b.price * ${FINANCED_FLIP_MARKUP}`;
+}
+
+export async function fetchBuys(): Promise<InvestorBuyRecord[]> {
+  const cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - LOOKBACK_MONTHS);
+  const prepared = (await preparedReady("buys")) ? await prisma.$queryRaw<Row[]>`SELECT * FROM search_investor_buys WHERE closed >= ${cutoff}`.catch(() => null) : null;
+  const rows = prepared ?? (await prisma.$queryRaw<Row[]>`SELECT * FROM (${buysBaseSql(cutoff)}) x`);
 
   const buys: InvestorBuyRecord[] = [];
   for (const r of rows) {

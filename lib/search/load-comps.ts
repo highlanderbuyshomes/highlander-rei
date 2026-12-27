@@ -1,4 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { preparedReady } from "./prepared";
 import { dwellingSql, RESIDENTIAL_CLASSES, statusSql } from "./classify";
 import { buildCompIndex, subdivisionKey, type ClosedComp, type CompIndex } from "./comps";
 import { leasedLandSql, sqftSql } from "./load";
@@ -28,15 +30,13 @@ type Row = {
 let cache: { at: number; index: CompIndex } | null = null;
 let inFlight: Promise<CompIndex> | null = null;
 
-/** Closed-sale comps closed in the last `lookbackMonths` (the backtest loads 24). */
-export async function fetchComps(lookbackMonths: number = LOOKBACK_MONTHS): Promise<ClosedComp[]> {
-  const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - lookbackMonths);
-
-  // Every Closed MLS listing (not just each property's latest one) is a sale.
-  // `prior` is the same property's previous closed sale (the sync keeps 24
-  // months), which is how a flip resale is recognised.
-  const rows = await prisma.$queryRaw<Row[]>`
+/**
+ * Every usable closed sale (any date) with its flip flag. Every Closed MLS listing (not just each
+ * property's latest one) is a sale; `prior` is the same property's previous closed sale (the sync keeps 24
+ * months), which is how a flip resale is recognised. Read from the prepared `search_comps` view when current.
+ */
+export function compsBaseSql(): Prisma.Sql {
+  return Prisma.sql`
     WITH s AS (
       SELECT l.id, l."propertyId", p.latitude AS lat, p.longitude AS lng,
         ${sqftSql("p.sqft", ["LivingArea", "LivingAreaSqFt", "ApproxSQFT"])} AS sqft,
@@ -64,8 +64,16 @@ export async function fetchComps(lookbackMonths: number = LOOKBACK_MONTHS): Prom
     SELECT id, "propertyId", lat, lng, sqft, beds, "yearBuilt", lot, dwelling, zip, subdivision, price, closed, address, city, renovated, fixer,
       COALESCE("priorCash" AND closed - "priorClosed" BETWEEN make_interval(days => ${FLIP_MIN_DAYS}) AND make_interval(days => ${FLIP_MAX_DAYS}), false) AS flip
     FROM sales
-    WHERE closed >= ${cutoff} AND located AND lease IS NOT TRUE AND "leasedLand" IS NOT TRUE
+    WHERE located AND lease IS NOT TRUE AND "leasedLand" IS NOT TRUE
       AND price >= ${MIN_PRICE} AND sqft >= 300 AND price / sqft BETWEEN ${MIN_PPSF} AND ${MAX_PPSF}`;
+}
+
+/** Closed-sale comps closed in the last `lookbackMonths` (the backtest loads 24). */
+export async function fetchComps(lookbackMonths: number = LOOKBACK_MONTHS): Promise<ClosedComp[]> {
+  const cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - lookbackMonths);
+  const prepared = (await preparedReady("comps")) ? await prisma.$queryRaw<Row[]>`SELECT * FROM search_comps WHERE closed >= ${cutoff}`.catch(() => null) : null;
+  const rows = prepared ?? (await prisma.$queryRaw<Row[]>`SELECT * FROM (${compsBaseSql()}) x WHERE closed >= ${cutoff}`);
 
   return rows
     .filter((r) => RESIDENTIAL_CLASSES.includes(r.dwelling))

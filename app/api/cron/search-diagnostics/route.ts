@@ -43,9 +43,9 @@ export async function GET(req: NextRequest) {
 
   await step("tables", () =>
     prisma.$queryRaw<{ name: string; rows: number; mb: number }[]>`
-      SELECT c.relname AS name, c.reltuples::bigint::int AS rows, round(pg_total_relation_size(c.oid) / 1048576.0)::int AS mb
+      SELECT c.relname::text AS name, c.reltuples::bigint::int AS rows, round(pg_total_relation_size(c.oid) / 1048576.0)::int AS mb
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname IN ('Property', 'MlsListing', 'PropertyOwner', 'MlsAgent', 'ListingStatusEvent')
+      WHERE n.nspname = 'public' AND c.relkind IN ('r', 'm') AND c.relname IN ('Property', 'MlsListing', 'PropertyOwner', 'MlsAgent', 'ListingStatusEvent', 'search_candidates', 'search_comps', 'search_investor_buys')
       ORDER BY 3 DESC`, (v) => ({ list: v }));
 
   // Steps one at a time so each number is its own cost.
