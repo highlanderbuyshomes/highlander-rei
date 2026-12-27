@@ -211,6 +211,21 @@ export async function setBuyerType(
 }
 
 /** The buyer's GHL notes, newest first (call logs land here too). Empty without a contact or GHL. */
+/** Adds and removes tags on the contact in GHL (made from the record if missing). Returns the contact's tags. */
+export async function dialerTags(buyerId: string, contactId: string | null, add: string[], remove: string[], board: BoardKey = "buyers"): Promise<Result & { tags?: string[]; contactId?: string }> {
+  await requireHubAdmin();
+  try {
+    const cid = await contactFor(buyerId, contactId, board);
+    let tags: string[] | undefined;
+    if (add.length) tags = await addTags(cid, add);
+    if (remove.length) tags = await removeTags(cid, remove);
+    await refreshGhlBuyers([cid], board).catch(() => null);
+    return { tags, contactId: cid };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
 export async function dialerNotes(contactId: string | null): Promise<Result & { notes?: GhlNote[] }> {
   await requireHubAdmin();
   if (!contactId || !ghlConfig()) return { notes: [] };
