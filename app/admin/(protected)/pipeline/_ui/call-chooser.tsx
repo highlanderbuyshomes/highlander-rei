@@ -40,8 +40,8 @@ export function CallChooserHost({ children }: { children: ReactNode }) {
   return (
     <CallContext.Provider value={{ lines, pick: setPending }}>
       {children}
-      {/* At the page root: a host inside a styled table (Deal Search) mustn't restyle the picker's buttons. */}
-      {pending && lines && createPortal(<CallChooser call={pending} lines={lines} onClose={() => setPending(null)} />, document.body)}
+      {/* Inside an open modal (the Single Line Dialer) when there is one: anything outside it can't be clicked. */}
+      {pending && lines && createPortal(<CallChooser call={pending} lines={lines} onClose={() => setPending(null)} />, document.querySelector("dialog[open]") ?? document.body)}
     </CallContext.Provider>
   );
 }

@@ -5,25 +5,21 @@ import { createPortal } from "react-dom";
 import { Mail, MessageSquare, Phone, PhoneCall, X } from "lucide-react";
 import type { ListingAgent, ListingExtras } from "@/lib/search/listing-extras";
 import { agentFirstText } from "@/lib/search/agent-text";
-import { CallChooserHost, fmtNumber, useCallPicker } from "../pipeline/_ui/call-chooser";
-import { addAgentLead, agentTextLines, senderFirstName, textAgent, type AgentLeadInput } from "./agent-lead";
+import { CallChooserHost, fmtNumber } from "../pipeline/_ui/call-chooser";
+import { agentTextLines, senderFirstName, textAgent } from "./agent-lead";
+import type { DialListing } from "@/lib/hub/dial-listing";
+import { startDealDial } from "./DealDialer";
 import type { TextLine } from "@/lib/hub/text-lines";
 import { notify } from "./toast";
 
-export type ReachListing = { id: string; address: string; mlsNumber: string };
+/** `dial`: what the dialer shows about the listing (Deal Intelligence passes its reasons). */
+export type ReachListing = { id: string; address: string; mlsNumber: string; dial?: DialListing };
 
 const digits = (p: string) => p.replace(/[^\d+]/g, "");
 const street = (a: string) => a.split(",")[0];
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 const leadInput = (a: ListingAgent, l: ReachListing) => ({ name: a.name, phone: a.phone, email: a.email, office: a.office, listing: { address: l.address, mlsNumber: l.mlsNumber } });
 
-/** Reaching an agent makes them an Agent Outreach lead; one short notice says so. */
-function track(a: ListingAgent, l: ReachListing, how: AgentLeadInput["how"]) {
-  void addAgentLead({ ...leadInput(a, l), how }).then((r) => {
-    if ("error" in r) notify(`Couldn't add ${a.name} to Agent Outreach: ${r.error}`, true);
-    else if (r.created) notify(`${a.name} added to Agent Outreach`);
-  });
-}
 
 // One lookup per page each: the agents per listing, and the sender's first name.
 const agentsCache = new Map<string, Promise<ListingExtras | null>>();
@@ -116,13 +112,13 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
     void sender().then((name) => !touched.current && setMsg(agentFirstText(agent.name, listing.address, name)));
   }, [agent.name, listing.address]);
   const send = async () => {
+    if (!line) return setErr("Pick a number to text from.");
     setBusy(true);
     setErr("");
-    if (!line) return setErr("Pick a number to text from.");
     const r = await textAgent(leadInput(agent, listing), msg, { via: line.via, number: line.number });
     setBusy(false);
     if ("error" in r) return setErr(r.error);
-    notify(r.created ? `Text sent · ${agent.name} added to Agent Outreach` : `Text sent to ${agent.name}`);
+    notify(`Text sent to ${agent.name}`);
     onClose();
   };
   return createPortal(
@@ -155,7 +151,7 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
         />
         {err && <p className="mt-1.5 text-xs text-red-600">{err}</p>}
         <div className="mt-4 flex items-center justify-between gap-3">
-          <a href={`sms:${digits(agent.phone ?? "")}?&body=${encodeURIComponent(msg)}`} onClick={() => track(agent, listing, "Texted")} className="text-xs font-medium text-muted hover:text-navy">
+          <a href={`sms:${digits(agent.phone ?? "")}?&body=${encodeURIComponent(msg)}`} className="text-xs font-medium text-muted hover:text-navy">
             Use my phone
           </a>
           <button type="button" onClick={() => void send()} disabled={busy || !msg.trim() || !line} className="inline-flex items-center gap-2 rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50">
@@ -171,13 +167,15 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
 
 /** One agent: who they are, and Call / Text (and Email in the full panel). */
 export function AgentRow({ agent, listing, onAction, showEmail = false }: { agent: ListingAgent; listing: ReachListing; onAction?: () => void; showEmail?: boolean }) {
-  const pick = useCallPicker();
   const [texting, setTexting] = useState(false);
-  const call = () => {
+  const [opening, setOpening] = useState(false);
+  // Call opens the Single Line Dialer on this agent: the listing in view, and a call result at the end
+  // (only New Lead or Contacted puts them on Agent Outreach).
+  const call = async () => {
     onAction?.();
-    track(agent, listing, "Called");
-    if (pick) pick({ phone: agent.phone, name: agent.name, href: `tel:${digits(agent.phone!)}` });
-    else window.location.href = `tel:${digits(agent.phone!)}`;
+    setOpening(true);
+    await startDealDial([{ listing, agent: { name: agent.name, phone: agent.phone!, email: agent.email, office: agent.office } }]);
+    setOpening(false);
   };
   const action = "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-[13px] font-semibold text-ink transition-colors hover:border-navy/40 hover:bg-navy/[0.04] hover:text-navy";
   return (
@@ -192,8 +190,8 @@ export function AgentRow({ agent, listing, onAction, showEmail = false }: { agen
       </div>
       {agent.phone ? (
         <div className="flex gap-2">
-          <button type="button" onClick={call} className={action}>
-            <Phone size={14} /> Call
+          <button type="button" onClick={() => void call()} disabled={opening} className={action}>
+            <Phone size={14} /> {opening ? "Opening…" : "Call"}
           </button>
           <button
             type="button"
@@ -206,7 +204,7 @@ export function AgentRow({ agent, listing, onAction, showEmail = false }: { agen
             <MessageSquare size={14} /> Text
           </button>
           {showEmail && agent.email && (
-            <a href={`mailto:${agent.email}`} onClick={() => track(agent, listing, "Emailed")} className={`${action} flex-none px-3`} title={agent.email} aria-label="Email">
+            <a href={`mailto:${agent.email}`} className={`${action} flex-none px-3`} title={agent.email} aria-label="Email">
               <Mail size={14} />
             </a>
           )}

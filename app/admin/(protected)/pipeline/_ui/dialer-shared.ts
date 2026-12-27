@@ -61,12 +61,19 @@ export const INVESTOR_OUTCOMES = results("investor", [
   ["other", "Other"],
 ]);
 export const AGENT_OUTCOMES = results("agent", [
+  ["new-lead", "New Lead"],
   ["contacted", "Contacted"],
   ["investor-friendly", "Investor Friendly"],
   ["deal-sent", "Deal Sent"],
   ["other", "Other"],
 ]);
 const BOARD_OUTCOMES = [...SELLER_OUTCOMES, ...INVESTOR_OUTCOMES, ...AGENT_OUTCOMES];
+
+/**
+ * Agent Outreach results that may put someone on the board. Any other result on someone without a card
+ * (a listing agent dialed from Deal Search) is logged on their contact only.
+ */
+export const AGENT_CARD_RESULTS = new Set(["agent:new-lead", "agent:contacted"]);
 
 /** A board's result buttons: Buyers' OUTCOMES, or that board's own list. */
 export function boardOutcomes(board: string): OutcomeOption[] {

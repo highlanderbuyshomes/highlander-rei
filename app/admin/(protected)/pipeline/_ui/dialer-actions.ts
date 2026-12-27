@@ -12,7 +12,7 @@ import { moveOpp, placeContact } from "@/lib/hub/ghl-pipeline";
 import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
 import { sendContactText } from "./actions";
 import {
-  BUYER_TYPES, boardOutcomes, formatPriceRange, MEETING_MODES, outcome, resultKind, stageFor, WALKTHROUGH_REMINDERS,
+  AGENT_CARD_RESULTS, BUYER_TYPES, boardOutcomes, formatPriceRange, MEETING_MODES, outcome, resultKind, stageFor, WALKTHROUGH_REMINDERS,
   type BuyBox, type CallLog, type MeetingMode, type OutcomeOption, type Person,
 } from "./dialer-shared";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
@@ -67,6 +67,11 @@ async function resultStages(board: BoardKey = "buyers"): Promise<Record<string, 
   for (const o of boardOutcomes(board)) {
     const s = p ? stageFor(o.label, p.stages) : null;
     if (s) out[o.id] = { id: s.id, name: s.name };
+  }
+  // "New Lead" with no stage of that name: the board's first stage.
+  if (board === "agents" && !out["agent:new-lead"] && p?.stages.length) {
+    const first = [...p.stages].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0];
+    out["agent:new-lead"] = { id: first.id, name: first.name };
   }
   return out;
 }
@@ -206,6 +211,21 @@ export async function setBuyerType(
 }
 
 /** The buyer's GHL notes, newest first (call logs land here too). Empty without a contact or GHL. */
+/** Adds and removes tags on the contact in GHL (made from the record if missing). Returns the contact's tags. */
+export async function dialerTags(buyerId: string, contactId: string | null, add: string[], remove: string[], board: BoardKey = "buyers"): Promise<Result & { tags?: string[]; contactId?: string }> {
+  await requireHubAdmin();
+  try {
+    const cid = await contactFor(buyerId, contactId, board);
+    let tags: string[] | undefined;
+    if (add.length) tags = await addTags(cid, add);
+    if (remove.length) tags = await removeTags(cid, remove);
+    await refreshGhlBuyers([cid], board).catch(() => null);
+    return { tags, contactId: cid };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
 export async function dialerNotes(contactId: string | null): Promise<Result & { notes?: GhlNote[] }> {
   await requireHubAdmin();
   if (!contactId || !ghlConfig()) return { notes: [] };
@@ -249,6 +269,8 @@ export async function logCall(
   note: string,
   board: BoardKey = "buyers",
   booking?: Booking | null,
+  /** For someone not on the board yet (a Deal Search listing agent): their card's name and a note on what the call was about. */
+  extra?: { name?: string; about?: string } | null,
 ): Promise<Result & { log?: CallLog; contactId?: string; movedTo?: string }> {
   const me = await requireHubAdmin();
   const o = outcome(result.outcome);
@@ -282,7 +304,7 @@ export async function logCall(
     if (cid) {
       const what = [o?.label, st && st !== o ? st.label : null].filter(Boolean).join(" · ");
       const detail = when && [kind === "walkthrough" ? `Walkthrough: ${when}` : `Appointment: ${when}`, mode?.label, address].filter(Boolean).join(" · ");
-      await addContactNote(cid, [`Call: ${what}${log.by ? ` (${log.by})` : ""}`, detail, log.note].filter(Boolean).join("\n"));
+      await addContactNote(cid, [`Call: ${what}${log.by ? ` (${log.by})` : ""}`, extra?.about, detail, log.note].filter(Boolean).join("\n"));
       const tags = [o?.tag, st?.tag].filter((t): t is string => !!t);
       if (tags.length) await addTags(cid, tags);
       if (st?.id === "dnc") await setDnd(cid).catch((e) => warnings.push(`Do Not Disturb isn't on in GHL: ${message(e)}`));
@@ -299,11 +321,12 @@ export async function logCall(
         if (card?.id) {
           await moveOpp(card.id, stage.id);
           await patchMirrorOpp(card.id, { stageId: stage.id, status: "open" }, board);
-        } else {
-          const b = await buyerRecord(buyerId, board);
-          await setMirrorCard(cid, { id: await placeContact(cid, b?.name || boardOf(board).Noun, stage.id, board), stageId: stage.id }, board);
+          movedTo = stage.name;
+        } else if (board !== "agents" || AGENT_CARD_RESULTS.has(o!.id)) {
+          const b = await buyerRecord(buyerId, board).catch(() => null);
+          await setMirrorCard(cid, { id: await placeContact(cid, extra?.name || b?.name || boardOf(board).Noun, stage.id, board), stageId: stage.id }, board);
+          movedTo = stage.name;
         }
-        movedTo = stage.name;
       }
       await refreshGhlBuyers([cid], board);
     }

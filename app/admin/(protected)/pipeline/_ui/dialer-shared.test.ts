@@ -71,7 +71,7 @@ test("boardOutcomes: each board's own results, in order; Buyers unchanged", () =
   assert.deepEqual(boardOutcomes("investors").map((o) => o.label), [
     "Contacted", "Interested", "Deal Sent", "Assigned", "EMD In", "Walkthrough Scheduled", "Follow Up", "Not Interested", "Other",
   ]);
-  assert.deepEqual(boardOutcomes("agents").map((o) => o.label), ["Contacted", "Investor Friendly", "Deal Sent", "Other"]);
+  assert.deepEqual(boardOutcomes("agents").map((o) => o.label), ["New Lead", "Contacted", "Investor Friendly", "Deal Sent", "Other"]);
   assert.deepEqual(boardOutcomes("buyers").map((o) => o.id), OUTCOMES.map((o) => o.id));
   // History reads right on any board.
   assert.equal(outcome("investor:emd-in")?.label, "EMD In");
@@ -92,4 +92,9 @@ test("callBlocked: DNC, wrong number and disconnected tags block calls on every 
   const res = eligible([buyer("a", { tags: ["dnc"] }), buyer("b", { tags: [] })], {}, { recentDays: 0 }, now);
   assert.deepEqual(res.queue.map((b) => b.id), ["b"]);
   assert.equal(res.blocked, 1);
+});
+
+test("only New Lead and Contacted put a Deal Search agent on Agent Outreach", async () => {
+  const { AGENT_CARD_RESULTS, AGENT_OUTCOMES } = await import("./dialer-shared");
+  assert.deepEqual(AGENT_OUTCOMES.filter((o) => AGENT_CARD_RESULTS.has(o.id)).map((o) => o.label), ["New Lead", "Contacted"]);
 });

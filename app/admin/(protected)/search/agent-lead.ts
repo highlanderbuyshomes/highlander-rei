@@ -1,16 +1,13 @@
 "use server";
 
 import { requireHubAdmin } from "@/lib/hub/auth";
-import { addContactNote, ghl, ghlConfig, ghlContactUrl, sendSmsFrom, upsertContact } from "@/lib/hub/ghl";
+import { addContactNote, ghlConfig, ghlContactUrl, sendSmsFrom, upsertContact } from "@/lib/hub/ghl";
 import { textLines, telnyxSms, type TextLine } from "@/lib/hub/text-lines";
 import { myDialer, myDialerConfigured } from "@/lib/hub/my-dialer";
 import { loadListingExtras } from "@/lib/search/listing-extras";
 import { fillAgentText } from "@/lib/search/agent-text";
 import { getSessionUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { buyersPipeline, refreshGhlBuyers, setMirrorCard, type RawOpp } from "@/lib/hub/ghl-buyers";
-import { pickAgentStage } from "@/lib/search/agent-stage";
-import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 
 export type AgentLeadInput = {
   name: string;
@@ -23,19 +20,8 @@ export type AgentLeadInput = {
   how: "Called" | "Texted" | "Emailed" | null;
 };
 
-type Result = { ok: true; created: boolean } | { error: string };
+type Result = { ok: true } | { error: string };
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-/**
- * A listing agent reached from Deal Search becomes an Agent Outreach lead: the GHL contact (matched by
- * phone/email, else created) gets a card on the Agent Outreach board unless they already have one there,
- * and a note saying which listing it was about.
- */
-export async function addAgentLead(a: AgentLeadInput): Promise<{ ok: true; created: boolean } | { error: string }> {
-  await requireHubAdmin();
-  const r = await ensureAgentLead(a);
-  return "error" in r ? r : { ok: true, created: r.created };
-}
 
 /** Numbers to text from: the GHL sub-account's, then Telnyx (greyed out until Highlander has the Telnyx key). */
 export async function agentTextLines(): Promise<TextLine[]> {
@@ -58,16 +44,16 @@ async function sendFrom(contactId: string, to: string, message: string, line: Pi
   }
 }
 
-/** Texts the agent from the chosen number, making them an Agent Outreach lead first. */
+/** Texts the agent from the chosen number (their GHL contact gets a note; no Agent Outreach card). */
 export async function textAgent(a: Omit<AgentLeadInput, "how">, message: string, line: Pick<TextLine, "via" | "number">): Promise<Result> {
   await requireHubAdmin();
   if (!message.trim()) return { error: "Write a message first." };
   if (!a.phone) return { error: "No phone number for this agent." };
-  const r = await ensureAgentLead({ ...a, how: "Texted" });
+  const r = await noteAgent({ ...a, how: "Texted" });
   if ("error" in r) return r;
   try {
     await sendFrom(r.contactId, a.phone, message.trim(), line);
-    return { ok: true, created: r.created };
+    return { ok: true };
   } catch (e) {
     return { error: msg(e) };
   }
@@ -88,23 +74,34 @@ async function agentsOf(listings: BulkListing[]) {
   return out;
 }
 
+/** One Deal Search agent ready to dial: their GHL contact (no card, no note) and the listing. */
+export type DealDial = { listingId: string; contactId: string; name: string; phone: string; office: string | null };
+
+/** Makes (or finds) the agent's GHL contact so GHL can dial and text them. Nothing goes on Agent Outreach. */
+async function agentContact(agent: { name: string; phone: string | null; email: string | null; office: string | null }) {
+  return upsertContact({ name: agent.name, phone: agent.phone, email: agent.email, company: agent.office, tags: ["listing agent"], source: "Deal Search" });
+}
+
 /**
- * Selected Deal Search listings → their listing agents as Agent Outreach leads, ready for Highlander's Single
- * Line Dialer (the Agent Outreach board's). Returns the GHL contact ids to dial, in listing order.
+ * Listings → their listing agents for Highlander's Single Line Dialer. Each agent gets a GHL contact only;
+ * they land on Agent Outreach when the call is logged as New Lead or Contacted.
+ * `agent`: a specific agent (e.g. the co-listing agent); otherwise the listing's first agent with a phone.
  */
-export async function queueAgentsForDialer(listings: BulkListing[]): Promise<{ contactIds: string[]; byListing: { listingId: string; contactId: string }[]; skipped: number; contactBase: string | null } | { error: string }> {
+export async function prepareAgentDial(items: { listing: BulkListing; agent?: { name: string; phone: string; email: string | null; office: string | null } }[]): Promise<{ dials: DealDial[]; skipped: number; contactBase: string | null } | { error: string }> {
   await requireHubAdmin();
   if (!ghlConfig()) return { error: "GHL isn't connected." };
-  const found = await agentsOf(listings.slice(0, 50));
-  const ids: string[] = [];
-  const byListing: { listingId: string; contactId: string }[] = [];
-  for (const { listing, agent } of found) {
-    const r = await ensureAgentLead({ ...agent, listing, how: null });
-    if ("error" in r) continue;
-    byListing.push({ listingId: listing.id, contactId: r.contactId });
-    if (!ids.includes(r.contactId)) ids.push(r.contactId);
+  const given = items.filter((x) => x.agent).map((x) => ({ listing: x.listing, agent: x.agent! }));
+  const looked = await agentsOf(items.filter((x) => !x.agent).map((x) => x.listing).slice(0, 50));
+  const dials: DealDial[] = [];
+  for (const { listing, agent } of [...given, ...looked]) {
+    try {
+      const contactId = await agentContact(agent);
+      dials.push({ listingId: listing.id, contactId, name: agent.name, phone: agent.phone, office: agent.office });
+    } catch {
+      /* skipped: counted below */
+    }
   }
-  return { contactIds: ids, byListing, skipped: listings.length - found.length, contactBase: ghlContactUrl("") };
+  return { dials, skipped: items.length - dials.length, contactBase: ghlContactUrl("") };
 }
 
 /** Texts each selected listing's agent the template (their name and address filled in) from the chosen number. */
@@ -118,7 +115,7 @@ export async function bulkTextAgents(listings: BulkListing[], template: string, 
   for (const { listing, agent } of found) {
     if (texted.has(agent.phone)) continue;
     texted.add(agent.phone);
-    const r = await ensureAgentLead({ ...agent, listing, how: "Texted" });
+    const r = await noteAgent({ ...agent, listing, how: "Texted" });
     if ("error" in r) {
       failed.push(`${agent.name}: ${r.error}`);
       continue;
@@ -141,35 +138,15 @@ export async function senderFirstName(): Promise<string> {
   return u?.name.trim().split(/\s+/)[0] || "Steven";
 }
 
-async function ensureAgentLead(a: AgentLeadInput): Promise<{ contactId: string; created: boolean } | { error: string }> {
-  const cfg = ghlConfig();
-  if (!cfg) return { error: "GHL isn't connected." };
+/** The agent's GHL contact (made if new) with a note on what happened. Never puts them on Agent Outreach. */
+async function noteAgent(a: AgentLeadInput): Promise<{ contactId: string } | { error: string }> {
+  if (!ghlConfig()) return { error: "GHL isn't connected." };
   if (!a.name.trim() || (!a.phone && !a.email)) return { error: "Agent needs a name and a phone or email." };
   try {
-    const p = await buyersPipeline("agents");
-    if (!p) return { error: "No Agent Outreach pipeline in GHL." };
-    const contactId = await upsertContact({ name: a.name, phone: a.phone, email: a.email, company: a.office, tags: ["listing agent"], source: "Deal Search" });
-
-    const qs = new URLSearchParams({ location_id: cfg.locationId, pipeline_id: p.id, contact_id: contactId, limit: "20" });
-    const { opportunities } = await ghl<{ opportunities: RawOpp[] }>(`/opportunities/search?${qs}`);
-    let created = false;
-    if (!opportunities.length) {
-      const stageId = pickAgentStage(p.stages)?.id;
-      if (!stageId) return { error: "The Agent Outreach pipeline has no stages." };
-      const res = await ghl<{ opportunity: { id: string } }>("/opportunities/", {
-        method: "POST",
-        body: { locationId: cfg.locationId, pipelineId: p.id, pipelineStageId: stageId, contactId, name: a.name, status: "open", source: "Deal Search" },
-      });
-      await setMirrorCard(contactId, { id: res.opportunity.id, stageId }, "agents");
-      created = true;
-    }
+    const contactId = await agentContact(a);
     if (a.how) await addContactNote(contactId, `${a.how} from Deal Search about ${a.listing.address} (MLS #${a.listing.mlsNumber}).`).catch(() => null);
-    if (created) {
-      await refreshGhlBuyers([contactId], "agents").catch(() => null);
-      revalidateBoards();
-    }
-    return { contactId, created };
+    return { contactId };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return { error: msg(e) };
   }
 }

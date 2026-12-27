@@ -14,7 +14,7 @@ import Image from "next/image";
 import type { GhlNote, GhlText } from "@/lib/hub/ghl";
 import { ago, phone as fmtPhone } from "@/lib/hub/format";
 import { loadContactCard } from "./actions";
-import { dialerContext, dialerHistory, dialerNote, dialerNotes, dialerPeople, dialerText, logCall, removePerson, saveBuyBox, saveMainPerson, savePerson, setBuyerType } from "./dialer-actions";
+import { dialerContext, dialerHistory, dialerNote, dialerNotes, dialerTags, dialerPeople, dialerText, logCall, removePerson, saveBuyBox, saveMainPerson, savePerson, setBuyerType } from "./dialer-actions";
 import {
   callLabel,
   DEFAULT_OPTIONS,
@@ -271,6 +271,7 @@ function Session({
           b={b}
           contactId={contactId}
           calls={history[b.id] ?? []}
+          about={b.contactId ? listings?.[b.contactId] : undefined}
           onSaved={(nb, cid) => {
             setEdited((e) => ({ ...e, [b.id]: nb }));
             setContacts((c) => ({ ...c, [b.id]: cid }));
@@ -282,7 +283,6 @@ function Session({
             <>
               <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
                 <BuyerBadge b={b} />
-                <ListingCards items={b.contactId ? listings?.[b.contactId] : undefined} />
                 <UpNext queue={queue.slice(at + 1)} />
               </div>
               <div className="border-t border-line p-4">
@@ -329,7 +329,6 @@ function Session({
                   </button>
                 </div>
               </div>
-              <ListingCards items={b.contactId ? listings?.[b.contactId] : undefined} compact />
               <Conversation
                 key={`c-${b.id}`}
                 b={b}
@@ -364,6 +363,7 @@ function Session({
           b={b}
           contactId={contactId}
           outcomes={ctx?.outcomes}
+          about={b.contactId ? listings?.[b.contactId] : undefined}
           calendar={!!ctx?.calendar}
           isLast={at + 1 >= queue.length}
           redial={call}
@@ -397,15 +397,14 @@ function headline(b: DirectoryBuyer, board: string): string {
 }
 
 /** The listing(s) this contact is being called about, with the reasons it surfaced and quick MLS / CurbView links. */
-function ListingCards({ items, compact }: { items?: DialListing[]; compact?: boolean }) {
+function ListingCards({ items }: { items?: DialListing[] }) {
   if (!items?.length) return null;
   const icon = "grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-white hover:border-navy/40";
   return (
-    <div className={compact ? "border-b border-line bg-white px-4 py-3" : ""}>
-      <div className="pb-1.5 text-xs font-medium text-muted">Calling about{items.length > 1 ? ` · ${items.length} listings` : ""}</div>
-      <div className="grid gap-2">
+    <Card title={`Calling about${items.length > 1 ? ` · ${items.length} listings` : ""}`}>
+      <div className="grid gap-3 divide-y divide-line">
         {items.map((l) => (
-          <div key={l.mlsNumber} className="rounded-xl border border-line bg-white p-3">
+          <div key={l.mlsNumber} className="pt-3 first:pt-0">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold leading-snug text-ink">{l.address}</div>
@@ -418,7 +417,7 @@ function ListingCards({ items, compact }: { items?: DialListing[]; compact?: boo
                 <Image src="/brand/sites/curbview.png" alt="" width={20} height={20} className="rounded" />
               </a>
             </div>
-            {!compact && l.reasons.length > 0 && (
+            {l.reasons.length > 0 && (
               <ul className="mt-2 grid gap-1 border-t border-line pt-2">
                 {l.reasons.map((r) => (
                   <li key={r} className="flex gap-2 text-xs leading-snug text-ink/80">
@@ -428,11 +427,81 @@ function ListingCards({ items, compact }: { items?: DialListing[]; compact?: boo
                 ))}
               </ul>
             )}
-            {compact && l.reasons.length > 0 && <div className="mt-1.5 text-[11px] leading-snug text-ink/70">{l.reasons.join(" · ")}</div>}
           </div>
         ))}
       </div>
-    </div>
+    </Card>
+  );
+}
+
+// Quick picks for Agent Outreach: how they work with investors, and the areas they cover.
+const AGENT_TAG_PICKS = ["investor friendly", "sends off-market", "creative friendly", "cash only", "Phoenix", "Mesa", "Glendale", "Scottsdale", "Chandler", "Gilbert", "Tempe", "Peoria", "Surprise", "Goodyear", "Buckeye", "Queen Creek"];
+// Tags the CRM itself sets; shown, but not offered as picks.
+const SYSTEM_TAGS = new Set(["listing agent"]);
+
+/** Tags on the contact (saved to GHL): type one and press Enter, or tap a quick pick. */
+function TagBox({ b, contactId, onContact }: { b: DirectoryBuyer; contactId: string | null; onContact: (cid: string) => void }) {
+  const board = useBoard();
+  const [tags, setTags] = useState<string[]>(() => [...new Set(b.tags.map((t) => t.toLowerCase()))]);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const has = (t: string) => tags.includes(t.toLowerCase());
+  const change = async (add: string[], remove: string[]) => {
+    const prev = tags;
+    setTags((cur) => [...cur.filter((t) => !remove.includes(t)), ...add.filter((t) => !cur.includes(t))]);
+    setError(null);
+    const r = await dialerTags(b.id, contactId, add, remove, board.key);
+    if (r.error) {
+      setTags(prev);
+      return setError(r.error);
+    }
+    if (r.tags) setTags(r.tags.map((t) => t.toLowerCase()));
+    if (r.contactId && r.contactId !== contactId) onContact(r.contactId);
+  };
+  const addDraft = () => {
+    const t = draft.trim().toLowerCase();
+    setDraft("");
+    if (t && !has(t)) void change([t], []);
+  };
+  const picks = board.key === "agents" ? AGENT_TAG_PICKS.filter((p) => !has(p)) : [];
+  return (
+    <Card title="Tags">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {tags.map((t) => (
+          <span key={t} className="inline-flex items-center gap-1 rounded-full border border-navy/15 bg-navy/[0.07] py-0.5 pl-2.5 pr-1 text-xs font-semibold text-navy">
+            {t}
+            {!SYSTEM_TAGS.has(t) && (
+              <button type="button" onClick={() => void change([], [t])} aria-label={`Remove ${t}`} className="grid h-4 w-4 place-items-center rounded-full text-navy/60 hover:bg-navy/10 hover:text-navy">
+                ×
+              </button>
+            )}
+          </span>
+        ))}
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === ",") {
+              e.preventDefault();
+              addDraft();
+            }
+          }}
+          onBlur={addDraft}
+          placeholder={tags.length ? "Add a tag…" : "Add a tag (area, investor friendly…)"}
+          className="min-w-[140px] flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted/70"
+        />
+      </div>
+      {picks.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-line pt-2.5">
+          {picks.map((p) => (
+            <button key={p} type="button" onClick={() => void change([p.toLowerCase()], [])} className="rounded-full border border-dashed border-line px-2.5 py-0.5 text-xs font-medium text-muted hover:border-navy/40 hover:text-navy">
+              + {p}
+            </button>
+          ))}
+        </div>
+      )}
+      {error && <p className="mt-2 text-xs text-[#9B3B33]">{error}</p>}
+    </Card>
   );
 }
 
@@ -576,8 +645,11 @@ function Brief({
   contactId,
   calls,
   onSaved,
+  about,
 }: {
   b: DirectoryBuyer;
+  /** The listing(s) this call is about (Deal Search). */
+  about?: DialListing[];
   calls: CallLog[];
   contactId: string | null;
   onSaved: (b: DirectoryBuyer, contactId: string) => void;
@@ -624,6 +696,8 @@ function Brief({
               )}
             </ul>
           </Card>
+          <ListingCards items={about} />
+          <TagBox key={`t-${b.id}`} b={b} contactId={contactId} onContact={(cid) => onSaved(b, cid)} />
           <NotesLog b={b} contactId={contactId} calls={calls} onContact={(cid) => onSaved(b, cid)} />
         </>
       ) : tab === "box" && buys ? (
@@ -1164,9 +1238,12 @@ function CallResult({
   onRedial,
   onContact,
   onSaved,
+  about,
 }: {
   b: DirectoryBuyer;
   contactId: string | null;
+  /** The listings this call was about (Deal Search); noted on the contact with the result. */
+  about?: DialListing[];
   /** The board's own result buttons (Agent Outreach: its pipeline stages); Buyers' OUTCOMES when left out. */
   outcomes?: OutcomeOption[];
   /** The appointments Google Calendar is connected. */
@@ -1209,6 +1286,7 @@ function CallResult({
         note,
         board.key,
         booking && when ? { at: new Date(when).getTime(), mode: kind === "appointment" ? mode : null, address: kind === "walkthrough" ? address : null } : null,
+        about?.length ? { name: headline(b, board.key), about: `About ${about.map((l) => `${l.address} (MLS #${l.mlsNumber})`).join("; ")}, from Deal Search` } : null,
       );
       if (!res.log) return setError(res.error ?? "Couldn't save");
       if (res.contactId) onContact(res.contactId);
