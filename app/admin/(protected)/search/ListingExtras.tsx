@@ -3,22 +3,37 @@
 import { useEffect, useState } from "react";
 import type { ListingExtras } from "@/lib/search/listing-extras";
 import { CallChooserHost, fmtNumber, useCallPicker } from "../pipeline/_ui/call-chooser";
+import { addAgentLead, type AgentLeadInput } from "./agent-lead";
+import type { ListingAgent } from "@/lib/search/listing-extras";
 
 const money = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const digits = (p: string) => p.replace(/[^\d+]/g, "");
 
 /** Listing agents (Call / Text) and what's owed on the property, under a Deal Search listing. */
-export default function ListingExtrasPanel({ listingId, curbviewHref }: { listingId: string; curbviewHref: string | null }) {
+type Listing = { id: string; address: string; mlsNumber: string };
+
+export default function ListingExtrasPanel({ listing, curbviewHref }: { listing: Listing; curbviewHref: string | null }) {
   return (
     <CallChooserHost>
-      <Panel listingId={listingId} curbviewHref={curbviewHref} />
+      <Panel listing={listing} curbviewHref={curbviewHref} />
     </CallChooserHost>
   );
 }
 
-function Panel({ listingId, curbviewHref }: { listingId: string; curbviewHref: string | null }) {
+function Panel({ listing, curbviewHref }: { listing: Listing; curbviewHref: string | null }) {
+  const listingId = listing.id;
   const [data, setData] = useState<ListingExtras | null | "error">(null);
   const pick = useCallPicker();
+  // Agent name → what happened when they were added to Agent Outreach.
+  const [added, setAdded] = useState<Record<string, string>>({});
+  // Reaching an agent (call, text or email) makes them an Agent Outreach lead; once per agent per listing view.
+  const reached = (a: ListingAgent, how: AgentLeadInput["how"]) => {
+    if (added[a.name]) return;
+    setAdded((m) => ({ ...m, [a.name]: "Adding to Agent Outreach…" }));
+    void addAgentLead({ name: a.name, phone: a.phone, email: a.email, office: a.office, listing: { address: listing.address, mlsNumber: listing.mlsNumber }, how }).then((r) =>
+      setAdded((m) => ({ ...m, [a.name]: "error" in r ? `Couldn't add to Agent Outreach: ${r.error}` : r.created ? "Added to Agent Outreach" : "Already in Agent Outreach · note added" })),
+    );
+  };
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -57,6 +72,7 @@ function Panel({ listingId, curbviewHref }: { listingId: string; curbviewHref: s
                       <a
                         href={`tel:${digits(a.phone)}`}
                         onClick={(e) => {
+                          reached(a, "Called");
                           if (!pick) return;
                           e.preventDefault();
                           pick({ phone: a.phone, name: a.name, href: `tel:${digits(a.phone!)}` });
@@ -65,17 +81,18 @@ function Panel({ listingId, curbviewHref }: { listingId: string; curbviewHref: s
                       >
                         Call
                       </a>
-                      <a href={`sms:${digits(a.phone)}`} className={btn}>
+                      <a href={`sms:${digits(a.phone)}`} onClick={() => reached(a, "Texted")} className={btn}>
                         Text
                       </a>
                     </>
                   )}
                   {a.email && (
-                    <a href={`mailto:${a.email}`} className={btn}>
+                    <a href={`mailto:${a.email}`} onClick={() => reached(a, "Emailed")} className={btn}>
                       Email
                     </a>
                   )}
                 </div>
+                {added[a.name] && <div className={`mt-1 text-[11px] ${added[a.name].startsWith("Couldn't") ? "text-red-600" : "text-emerald-700"}`}>{added[a.name]}</div>}
               </li>
             ))}
           </ul>
