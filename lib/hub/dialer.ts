@@ -82,6 +82,8 @@ export type DialContact = {
   name: string;
   /** +1XXXXXXXXXX, or null when there's no usable number. */
   phone: string | null;
+  /** Other numbers to try (uploaded rows with several phone columns). */
+  phones?: string[];
   email: string | null;
   address: string | null;
   board: BoardKey | null;
@@ -146,10 +148,13 @@ export const SOURCE_KEY_RE = /^(pipeline|list|smart|tags):[^\n]{1,200}$/;
 // ---------------------------------------------------------------------------------------------------------
 // Uploaded lists
 
-export const MAX_LIST_ROWS = 2000;
+/** Rows one uploaded list keeps (the list is one stored value; ~10k rows is a couple of MB). */
+export const MAX_LIST_ROWS = 10_000;
+/** Phone numbers one row keeps: the first that's valid is called first, the rest are offered in the dialer. */
+export const MAX_PHONES = 6;
 export const MAX_LISTS = 20;
 
-export type ListRow = { name: string; phone: string; email: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; contactId?: string; dnc?: boolean };
+export type ListRow = { name: string; phone: string; /** Other numbers to try, in column order. */ phones?: string[]; email: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; contactId?: string; dnc?: boolean };
 export type ListInfo = { id: string; name: string; createdAt: number; count: number; /** Who's on it: the board its Single Line Dialer session uses. */ board?: BoardKey };
 
 /** Plain RFC 4180 CSV: quoted fields (commas, quotes "", newlines), CRLF or LF, a leading BOM. Blank lines dropped. */
@@ -211,6 +216,13 @@ const ALIASES: Record<ColumnField, string[]> = {
   zip: ["zip", "zipcode", "postal", "postalcode", "propertyzip", "mailingzip"],
 };
 
+const PHONE_COLUMN = /^(phone|phonenumber|mobile|mobilephone|cell|cellphone|wireless|landline|telephone|tel|primaryphone|homephone|workphone|otherphone|contactphone|ownerphone)\d*$/;
+
+/** Every column that looks like a phone number (Phone 1…Phone 5, Mobile 2, Landline 1…), in file order. */
+export function matchPhoneColumns(header: string[]): number[] {
+  return header.flatMap((h, i) => (PHONE_COLUMN.test(h.toLowerCase().replace(/[^a-z0-9]/g, "")) ? [i] : []));
+}
+
 /** Header row → which column holds each field (case and punctuation ignored; the first match wins). */
 export function matchColumns(header: string[]): ColumnMap {
   const norm = header.map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
@@ -237,13 +249,18 @@ const cap = (s: string | undefined, n: number) => {
 
 export type ParsedList = { rows: ListRow[]; noPhone: number; dupes: number; truncated: number };
 
-/** CSV rows (header first) → list rows: dedupe by phone, drop rows without a valid US phone, cap at MAX_LIST_ROWS. */
-export function rowsFromCsv(rows: string[][], map: ColumnMap): ParsedList {
+/**
+ * CSV rows (header first) → list rows: the first valid US number among the phone column and `morePhones` is
+ * the one called, the others ride along; rows with none are dropped; dedupe by that number; cap at MAX_LIST_ROWS.
+ */
+export function rowsFromCsv(rows: string[][], map: ColumnMap, morePhones: number[] = []): ParsedList {
   const out: ParsedList = { rows: [], noPhone: 0, dupes: 0, truncated: 0 };
   const seen = new Set<string>();
   const at = (r: string[], f: ColumnField) => (map[f] == null ? undefined : r[map[f]!]);
+  const phoneCols = [...new Set([map.phone, ...morePhones].filter((i): i is number => i != null))];
   for (const r of rows.slice(1)) {
-    const phone = normalizePhone(at(r, "phone"));
+    const all = [...new Set(phoneCols.map((i) => normalizePhone(r[i])).filter((p): p is string => !!p))].slice(0, MAX_PHONES);
+    const [phone, ...phones] = all;
     if (!phone) {
       out.noPhone++;
       continue;
@@ -262,6 +279,7 @@ export function rowsFromCsv(rows: string[][], map: ColumnMap): ParsedList {
     out.rows.push({
       name,
       phone,
+      ...(phones.length ? { phones } : {}),
       email: email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null,
       address: cap(at(r, "address"), 120),
       city: cap(at(r, "city"), 60),
@@ -285,9 +303,13 @@ export function cleanListRows(rows: unknown): ListRow[] | null {
     if (!phone || seen.has(phone)) continue;
     seen.add(phone);
     const email = s("email", 120)?.toLowerCase() ?? null;
+    const phones = Array.isArray(r.phones)
+      ? [...new Set(r.phones.map((p) => normalizePhone(typeof p === "string" ? p : null)).filter((p): p is string => !!p && p !== phone))].slice(0, MAX_PHONES - 1)
+      : [];
     out.push({
       name: s("name", 80) ?? "",
       phone,
+      ...(phones.length ? { phones } : {}),
       email: email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null,
       address: s("address", 120),
       city: s("city", 60),
@@ -307,6 +329,7 @@ export const rowContact = (listId: string, r: ListRow, i: number, last?: { at: n
   contactId: r.contactId ?? null,
   name: r.name || "No name",
   phone: r.phone,
+  ...(r.phones?.length ? { phones: r.phones } : {}),
   email: r.email,
   address: rowAddress(r),
   board: null,

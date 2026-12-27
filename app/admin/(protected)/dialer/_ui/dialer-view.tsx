@@ -105,7 +105,7 @@ export function DialerView({
       if (seen.has(b.id)) continue;
       seen.add(b.id);
       buyers.push(b);
-      if (c.address) listings[b.id] = [{ address: c.address, reasons: [] }];
+      if (c.address || c.phones?.length) listings[b.id] = [{ address: c.address ?? "", reasons: [], ...(c.phones?.length ? { phones: c.phones } : {}) }];
     }
     setOpening(false);
     setOpen({ board, buyers, listings, recentDays: skipDays });
