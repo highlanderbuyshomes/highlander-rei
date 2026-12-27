@@ -692,7 +692,7 @@ export function BuyerListView({
                         <div className="space-y-0.5 text-xs">
                           {b.phone && (
                             <a
-                              {...callLink({ phone: b.phone, contactId: b.contactId, buyerId: b.id, tags: b.tags })}
+                              {...callLink({ phone: b.phone, contactId: b.contactId, buyerId: b.id, tags: b.tags, name: displayName(b) })}
                               title={callBlocked(b) ?? "Call"}
                               onClick={(e) => {
                                 e.stopPropagation();

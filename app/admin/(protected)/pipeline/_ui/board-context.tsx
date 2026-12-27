@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { boardOf, type Board, type BoardKey } from "@/lib/hub/boards";
 import { callBlocked } from "./dialer-shared";
+import { CallChooserHost, useCallPicker } from "./call-chooser";
 
 const BoardContext = createContext<{ board: BoardKey; contactBase: string | null }>({ board: "buyers", contactBase: null });
 
@@ -11,7 +12,11 @@ const BoardContext = createContext<{ board: BoardKey; contactBase: string | null
  * THC admin's src/app/admin/buyers/board-context.tsx; without a provider it's Buyers.
  */
 export function BoardProvider({ board, contactBase = null, children }: { board: BoardKey; contactBase?: string | null; children: ReactNode }) {
-  return <BoardContext.Provider value={{ board, contactBase }}>{children}</BoardContext.Provider>;
+  return (
+    <BoardContext.Provider value={{ board, contactBase }}>
+      <CallChooserHost>{children}</CallChooserHost>
+    </BoardContext.Provider>
+  );
 }
 
 export function useBoard(): Board {
@@ -25,7 +30,14 @@ export function useGhlContactUrl(): (contactId: string | null) => string | null 
 }
 
 /** Where a Call link goes and in which tab. Spread it onto the <a>. */
-export type CallLink = { href: string | undefined; target?: string; "aria-disabled"?: boolean; style?: { opacity: number; cursor: string } };
+export type CallLink = {
+  href: string | undefined;
+  target?: string;
+  "aria-disabled"?: boolean;
+  style?: { opacity: number; cursor: string };
+  /** With Telnyx connected: asks which number to call from instead of following the link. */
+  onClickCapture?: (e: React.MouseEvent) => void;
+};
 
 /**
  * Calls go out through LeadConnector (GHL), so they ring from the GHL number with the browser's mic:
@@ -33,13 +45,26 @@ export type CallLink = { href: string | undefined; target?: string; "aria-disabl
  * No GHL contact yet: /admin/dialer/call makes one from the buyer record first. GHL not connected: the
  * device's phone app (tel:).
  */
-export function useCallLink(): (to: { phone: string | null | undefined; contactId?: string | null; buyerId?: string; tags?: string[] | null }) => CallLink {
+export function useCallLink(): (to: { phone: string | null | undefined; contactId?: string | null; buyerId?: string; tags?: string[] | null; name?: string }) => CallLink {
   const { board, contactBase } = useContext(BoardContext);
-  return ({ phone, contactId, buyerId, tags }) => {
+  const pick = useCallPicker();
+  return ({ phone, contactId, buyerId, tags, name }) => {
     // Marked do not call / wrong number / disconnected (GHL tags, shared by every board): nothing to dial.
     if (callBlocked({ tags })) return { href: undefined, "aria-disabled": true, style: { opacity: 0.4, cursor: "not-allowed" } };
-    if (contactBase && contactId) return { href: contactBase + encodeURIComponent(contactId), target: "leadconnector" };
-    if (contactBase && buyerId) return { href: `/admin/dialer/call?${new URLSearchParams({ buyer: buyerId, board })}`, target: "leadconnector" };
-    return { href: phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined };
+    const link: CallLink =
+      contactBase && contactId
+        ? { href: contactBase + encodeURIComponent(contactId), target: "leadconnector" }
+        : contactBase && buyerId
+          ? { href: `/admin/dialer/call?${new URLSearchParams({ buyer: buyerId, board })}`, target: "leadconnector" }
+          : { href: phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined };
+    if (!pick || (!link.href && !phone)) return link;
+    // Telnyx connected: every Call asks GHL number or Telnyx number (the click's own handlers, e.g. logging, still run).
+    return {
+      ...link,
+      onClickCapture: (e) => {
+        e.preventDefault();
+        pick({ phone, name, href: link.href, target: link.target });
+      },
+    };
   };
 }
