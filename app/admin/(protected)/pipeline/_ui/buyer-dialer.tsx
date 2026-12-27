@@ -466,7 +466,11 @@ function TagBox({ b, contactId, onContact }: { b: DirectoryBuyer; contactId: str
   const picks = board.key === "agents" ? AGENT_TAG_PICKS.filter((p) => !has(p)) : [];
   return (
     <Card title="Tags">
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* One soft field around the chips and the input; it tints on focus instead of the browser's black outline. */}
+      <div
+        onClick={(e) => (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.focus()}
+        className="flex cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-line bg-canvas/40 px-2 py-1.5 transition-colors focus-within:border-navy/30 focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(4,124,67,0.08)]"
+      >
         {tags.map((t) => (
           <span key={t} className="inline-flex items-center gap-1 rounded-full border border-navy/15 bg-navy/[0.07] py-0.5 pl-2.5 pr-1 text-xs font-semibold text-navy">
             {t}
@@ -488,11 +492,12 @@ function TagBox({ b, contactId, onContact }: { b: DirectoryBuyer; contactId: str
           }}
           onBlur={addDraft}
           placeholder={tags.length ? "Add a tag…" : "Add a tag (area, investor friendly…)"}
-          className="min-w-[140px] flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted/70"
+          style={{ outline: "none", boxShadow: "none", border: 0 }}
+          className="min-w-[140px] flex-1 bg-transparent px-1 py-1 text-sm placeholder:text-muted/70"
         />
       </div>
       {picks.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-line pt-2.5">
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
           {picks.map((p) => (
             <button key={p} type="button" onClick={() => void change([p.toLowerCase()], [])} className="rounded-full border border-dashed border-line px-2.5 py-0.5 text-xs font-medium text-muted hover:border-navy/40 hover:text-navy">
               + {p}
