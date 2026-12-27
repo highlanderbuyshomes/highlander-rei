@@ -6,7 +6,8 @@ import { Mail, MessageSquare, Phone, PhoneCall, X } from "lucide-react";
 import type { ListingAgent, ListingExtras } from "@/lib/search/listing-extras";
 import { agentFirstText } from "@/lib/search/agent-text";
 import { CallChooserHost, fmtNumber, useCallPicker } from "../pipeline/_ui/call-chooser";
-import { addAgentLead, senderFirstName, textAgent, type AgentLeadInput } from "./agent-lead";
+import { addAgentLead, agentTextLines, senderFirstName, textAgent, type AgentLeadInput } from "./agent-lead";
+import type { TextLine } from "@/lib/hub/text-lines";
 import { notify } from "./toast";
 
 export type ReachListing = { id: string; address: string; mlsNumber: string };
@@ -37,6 +38,63 @@ export function loadAgents(id: string) {
 }
 let senderP: Promise<string> | null = null;
 const sender = () => (senderP ??= senderFirstName().catch(() => "Steven"));
+let linesP: Promise<TextLine[]> | null = null;
+export const loadTextLines = () => (linesP ??= agentTextLines().catch(() => []));
+
+const LAST_LINE = "hlr-text-from";
+/** "Text from": every GHL and Telnyx number, remembering the last one picked. */
+export function useTextLine() {
+  const [lines, setLines] = useState<TextLine[] | null>(null);
+  const [lineId, setLineId] = useState("");
+  useEffect(() => {
+    void loadTextLines().then((l) => {
+      setLines(l);
+      const usable = l.filter((x) => !x.disabled);
+      const last = typeof window !== "undefined" ? window.localStorage.getItem(LAST_LINE) : null;
+      setLineId((usable.find((x) => x.id === last) ?? usable[0])?.id ?? "");
+    });
+  }, []);
+  const pickLine = (id: string) => {
+    setLineId(id);
+    window.localStorage.setItem(LAST_LINE, id);
+  };
+  const line = lines?.find((l) => l.id === lineId) ?? null;
+  return { lines, line, lineId, pickLine };
+}
+
+/** The "Text from" dropdown. */
+export function TextFromSelect({ lines, lineId, onPick }: { lines: TextLine[] | null; lineId: string; onPick: (id: string) => void }) {
+  const why = lines?.find((l) => l.disabled)?.disabled;
+  return (
+    <label className="block">
+      <span className="mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">Text from</span>
+      <select
+        value={lineId}
+        onChange={(e) => onPick(e.target.value)}
+        disabled={!lines?.length}
+        className="h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-navy/40"
+      >
+        {lines === null && <option>Loading numbers…</option>}
+        {lines?.length === 0 && <option>No numbers found</option>}
+        {(["ghl", "telnyx"] as const).map((via) => {
+          const group = (lines ?? []).filter((l) => l.via === via);
+          if (!group.length) return null;
+          return (
+            <optgroup key={via} label={via === "ghl" ? "GHL" : "Telnyx"}>
+              {group.map((l) => (
+                <option key={l.id} value={l.id} disabled={!!l.disabled}>
+                  {fmtNumber(l.number)} · {l.label}
+                  {l.disabled ? " (not set up)" : ""}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
+      </select>
+      {why && <span className="mt-1 block text-[11px] leading-snug text-muted">{why}</span>}
+    </label>
+  );
+}
 
 function useEscape(onClose: () => void) {
   useEffect(() => {
@@ -52,6 +110,7 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
   const touched = useRef(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const { lines, line, lineId, pickLine } = useTextLine();
   useEscape(onClose);
   useEffect(() => {
     void sender().then((name) => !touched.current && setMsg(agentFirstText(agent.name, listing.address, name)));
@@ -59,7 +118,8 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
   const send = async () => {
     setBusy(true);
     setErr("");
-    const r = await textAgent(leadInput(agent, listing), msg);
+    if (!line) return setErr("Pick a number to text from.");
+    const r = await textAgent(leadInput(agent, listing), msg, { via: line.via, number: line.number });
     setBusy(false);
     if ("error" in r) return setErr(r.error);
     notify(r.created ? `Text sent · ${agent.name} added to Agent Outreach` : `Text sent to ${agent.name}`);
@@ -81,6 +141,9 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
             <X size={16} />
           </button>
         </div>
+        <div className="mb-3">
+          <TextFromSelect lines={lines} lineId={lineId} onPick={pickLine} />
+        </div>
         <textarea
           value={msg}
           onChange={(e) => {
@@ -95,7 +158,7 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
           <a href={`sms:${digits(agent.phone ?? "")}?&body=${encodeURIComponent(msg)}`} onClick={() => track(agent, listing, "Texted")} className="text-xs font-medium text-muted hover:text-navy">
             Use my phone
           </a>
-          <button type="button" onClick={() => void send()} disabled={busy || !msg.trim()} className="inline-flex items-center gap-2 rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50">
+          <button type="button" onClick={() => void send()} disabled={busy || !msg.trim() || !line} className="inline-flex items-center gap-2 rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50">
             <MessageSquare size={15} />
             {busy ? "Sending…" : "Send text"}
           </button>

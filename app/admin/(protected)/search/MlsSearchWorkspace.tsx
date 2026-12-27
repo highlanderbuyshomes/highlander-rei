@@ -11,6 +11,7 @@ import InvestorComps from "./InvestorComps";
 import BuyerPay from "./BuyerPay";
 import ListingExtrasPanel from "./ListingExtras";
 import { RowReach } from "./AgentReach";
+import { BulkReachBar } from "./BulkReach";
 import { Toaster } from "./toast";
 import styles from "./search.module.css";
 import { Building2, Eye } from "lucide-react";
@@ -424,6 +425,8 @@ function PlaceholderView({ title, detail }: { title: string; detail: string }) {
 
 function DealIntelligence({ candidates, threshold, onThresholdChange }: { candidates: DealCandidate[]; threshold: number; onThresholdChange: (value: number) => void }) {
   const [mode, setMode] = useState<"ranked" | "rule70" | "ppsf" | "motivated">("ranked");
+  // Ticked rows: call or text their listing agents together.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [customInput, setCustomInput] = useState(String(threshold));
   // Re-sync the free-text box when the threshold changes elsewhere (the preset
   // buttons). Adjusting state during render rather than in an effect avoids the
@@ -448,6 +451,9 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
     if (mode === "motivated") return ["Expired", "Canceled"].includes(normalizeStatus(item.status)) || (item.dom ?? 0) >= 60 || item.reasons.some((reason) => reason.includes("Motivated") || reason.includes("condition"));
     return true;
   });
+  const shownRows = visible.slice(0, 25);
+  const pickedRows = shownRows.filter((c) => picked.has(c.id));
+  const reachOf = (c: DealCandidate) => ({ id: c.id, address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber });
   const rule70Count = candidates.filter((item) => item.listToArvPct != null && item.listToArvPct <= threshold).length;
   const highPriorityCount = candidates.filter((item) => ["Target now", "High"].includes(item.priority)).length;
   const ratios = candidates.map((item) => item.listToArvPct).filter((value): value is number => value != null);
@@ -488,17 +494,19 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
         <span>{visible.length} opportunities ranked</span>
       </div>
 
+      {pickedRows.length > 0 && <BulkReachBar selected={pickedRows.map(reachOf)} onClear={() => setPicked(new Set())} />}
       <div className={styles.dealTableWrap}>
         <table className={styles.dealTable}>
-          <thead><tr><th>Priority</th><th>Property</th><th>Deal score</th><th>% of ARV</th><th>Why it surfaced</th><th>Action</th></tr></thead>
-          <tbody>{visible.slice(0, 25).map((candidate) => {
+          <thead><tr><th className="w-10"><input type="checkbox" aria-label="Select all" checked={shownRows.length > 0 && shownRows.every((c) => picked.has(c.id))} ref={(el) => { if (el) el.indeterminate = pickedRows.length > 0 && !shownRows.every((c) => picked.has(c.id)); }} onChange={(e) => setPicked(e.target.checked ? new Set(shownRows.map((c) => c.id)) : new Set())} /></th><th>Priority</th><th>Property</th><th>Deal score</th><th>% of ARV</th><th>Why it surfaced</th><th>Action</th></tr></thead>
+          <tbody>{shownRows.map((candidate) => {
             return <tr key={candidate.id}>
+              <td><input type="checkbox" aria-label={`Select ${candidate.address}`} checked={picked.has(candidate.id)} onChange={() => setPicked((cur) => { const next = new Set(cur); if (next.has(candidate.id)) next.delete(candidate.id); else next.add(candidate.id); return next; })} /></td>
               <td><span className={`${styles.priorityBadge} ${styles[`priority${candidate.priority.replace(/\s/g, "")}`]}`}>{candidate.priority}</span></td>
               <td><div className={styles.propertyAddress}><a className={styles.linkButton} href={mlsLinks(candidate).rpr.href} target="_blank" rel="noopener noreferrer" title={`Underwrite MLS # ${candidate.mlsNumber} in RPR`}><strong>{candidate.address}</strong></a><CopyAddress listing={candidate} /></div><small>{candidate.city}, {candidate.zip} · MLS {candidate.mlsNumber}</small></td>
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
               <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
               <td><div className={styles.reasonList}>{candidate.reasons.length ? candidate.reasons.map((reason) => <span key={reason}>{reason}</span>) : <span>Needs more data</span>}</div></td>
-              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={{ id: candidate.id, address: `${candidate.address}, ${candidate.city}`, mlsNumber: candidate.mlsNumber }} /><MlsSiteLinks listing={candidate} iconOnly /></div></div></td>
+              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={reachOf(candidate)} /><MlsSiteLinks listing={candidate} iconOnly /></div></div></td>
             </tr>;
           })}</tbody>
         </table>

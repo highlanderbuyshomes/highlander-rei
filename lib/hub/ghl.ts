@@ -181,6 +181,15 @@ export async function sendSms(contactId: string, message: string, at?: number) {
   });
 }
 
+/** A text from a specific number of the sub-account (GHL picks its default when fromNumber is empty). */
+export async function sendSmsFrom(contactId: string, message: string, fromNumber: string | null) {
+  return ghl<{ messageId?: string; conversationId?: string }>("/conversations/messages", {
+    method: "POST",
+    version: CONV,
+    body: { type: "SMS", contactId, message, ...(fromNumber ? { fromNumber } : {}) },
+  });
+}
+
 /** Turn on GHL's Do Not Disturb for the contact (every channel), so nobody calls or texts them from GHL either. */
 export async function setDnd(contactId: string) {
   await ghl(`/contacts/${contactId}`, { method: "PUT", body: { dnd: true } });

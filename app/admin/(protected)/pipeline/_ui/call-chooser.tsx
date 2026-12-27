@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { callLines, telnyxCall, telnyxHangup, type CallLines } from "./call-actions";
 
 /** A call someone pressed: who, and where the GHL way of calling it goes. */
@@ -39,7 +40,8 @@ export function CallChooserHost({ children }: { children: ReactNode }) {
   return (
     <CallContext.Provider value={{ lines, pick: setPending }}>
       {children}
-      {pending && lines && <CallChooser call={pending} lines={lines} onClose={() => setPending(null)} />}
+      {/* At the page root: a host inside a styled table (Deal Search) mustn't restyle the picker's buttons. */}
+      {pending && lines && createPortal(<CallChooser call={pending} lines={lines} onClose={() => setPending(null)} />, document.body)}
     </CallContext.Provider>
   );
 }
