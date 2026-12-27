@@ -456,7 +456,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
   });
   const shownRows = visible.slice(0, 25);
   const pickedRows = shownRows.filter((c) => picked.has(c.id));
-  const reachOf = (c: DealCandidate) => { const links = mlsLinks(c); return { id: c.id, address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber, dial: { address: `${c.address}, ${c.city}`, mlsNumber: c.mlsNumber, reasons: c.reasons, flexmls: links.flexmls, curbview: links.curbview } }; };
+  const reachOf = (c: DealCandidate) => { const links = mlsLinks(c); const full = c.address.includes(",") ? c.address : `${c.address}, ${c.city}`; return { id: c.id, address: full, mlsNumber: c.mlsNumber, dial: { address: full, mlsNumber: c.mlsNumber, reasons: c.reasons, flexmls: links.flexmls, curbview: links.curbview } }; };
   const rule70Count = candidates.filter((item) => item.listToArvPct != null && item.listToArvPct <= threshold).length;
   const highPriorityCount = candidates.filter((item) => ["Target now", "High"].includes(item.priority)).length;
   const ratios = candidates.map((item) => item.listToArvPct).filter((value): value is number => value != null);
