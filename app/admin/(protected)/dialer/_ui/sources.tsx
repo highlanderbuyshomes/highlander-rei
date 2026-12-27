@@ -8,6 +8,7 @@ import { phone as fmtPhone } from "@/lib/hub/format";
 import {
   COLUMN_FIELDS,
   FIELD_LABELS,
+  MAX_LIST_ROWS,
   matchColumns,
   parseCsv,
   rowContact,
@@ -19,15 +20,16 @@ import {
   type SmartList,
   type TagRule,
 } from "@/lib/hub/dialer";
-import { btnDanger, btnPrimary, btnSecondary, card, field, fieldLabel, th } from "../../_ui/look";
+import { btnDanger, btnPrimary, btnSecondary, card, field, fieldLabel, pill, th } from "../../_ui/look";
 import { GhlNotice } from "../../pipeline/_ui/ghl-notice";
 import { deleteSmartList, deleteUploadedList, loadGhlTags, loadPipelineSource, loadUploadedList, saveSmartList, saveUploadedList, searchGhlByTags } from "../actions";
-import { Menu, TagPicker } from "./bits";
+import { Menu, Svg, TagPicker } from "./bits";
 
 export type Candidate = { contacts: DialContact[]; label: string; sourceKey: string; note?: string };
 type Report = (c: Candidate | null) => void;
 type Fail = (text: string) => void;
 
+const shortDate = (d: Date | number) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const failed = (e: unknown) => (e instanceof Error ? e.message : "Couldn't reach the server");
 const toolbar = "flex flex-wrap items-center gap-2";
 /** Session controls (skip window, Start dialing): end of the row on desktop, their own line on phones. */
@@ -106,12 +108,14 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
   const [picked, setPicked] = useState<string | null>(null);
   const [file, setFile] = useState<{ name: string; rows: string[][]; map: ColumnMap; listName: string } | null>(() => (seed ? fromText(seed.fileName, seed.text) : null));
   const [busy, start] = useTransition();
+  const [editCols, setEditCols] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const parsed = useMemo(() => (file ? rowsFromCsv(file.rows, file.map) : null), [file]);
 
   function fromText(name: string, text: string) {
     const rows = parseCsv(text);
-    return { name, rows, map: matchColumns(rows[0] ?? []), listName: name.replace(/\.csv$/i, "") };
+    // Grok drops a fresh list every weekday, so the default name carries the day it came in.
+    return { name, rows, map: matchColumns(rows[0] ?? []), listName: `${name.replace(/\.csv$/i, "").slice(0, 68)} · ${shortDate(Date.now())}` };
   }
 
   async function choose(f: File | undefined) {
@@ -162,48 +166,95 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
   }
 
   const current = lists.find((l) => l.id === picked);
+  const matched = file ? COLUMN_FIELDS.filter((f) => file.map[f] != null).length : 0;
+  // No phone column means nothing to dial: open the column editor until one is picked.
+  const colsOpen = editCols || (file != null && file.map.phone == null);
   return (
     <div className="flex flex-col gap-4">
       <div className={toolbar}>
         <Menu
           icon="list"
           title="List"
-          label={file ? file.name : (current?.name ?? (lists.length ? "Pick a list" : "No lists yet"))}
+          label={file ? "New list" : (current?.name ?? (lists.length ? "Pick a list" : "No lists yet"))}
           value={picked ? [picked] : []}
-          options={lists.map((l) => ({ value: l.id, label: l.name }))}
+          options={lists.map((l) => ({ value: l.id, label: l.name, hint: `${l.count.toLocaleString()} · ${shortDate(l.createdAt)}` }))}
           onChange={([id]) => open(id)}
           actions={current ? [{ label: `Delete “${current.name}”`, run: () => remove(current.id) }] : []}
         />
         <button type="button" className={btnSecondary} onClick={() => input.current?.click()}>
+          <Svg className="h-4 w-4 text-muted">
+            <path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </Svg>
           Upload CSV
         </button>
-        <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} onChange={(e) => choose(e.target.files?.[0])} />
+        <input
+          ref={input}
+          type="file"
+          accept=".csv,text/csv"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(e) => {
+            choose(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
         {!file && <div className={toolsSlot}>{tools}</div>}
       </div>
 
       {file && parsed && (
-        <section className={`${card} grid lg:grid-cols-[340px_minmax(0,1fr)]`} aria-label="New list">
-          <div className="flex flex-col gap-3 border-line p-4 max-lg:border-b lg:border-r">
-            <div className="text-sm">
-              <span className="font-semibold text-ink">{parsed.rows.length.toLocaleString()} contacts</span>
-              {(parsed.noPhone > 0 || parsed.dupes > 0 || parsed.truncated > 0) && (
-                <span className="text-muted">
-                  {parsed.noPhone > 0 && ` · ${parsed.noPhone} no valid phone`}
-                  {parsed.dupes > 0 && ` · ${parsed.dupes} duplicate${parsed.dupes === 1 ? "" : "s"}`}
-                  {parsed.truncated > 0 && ` · ${parsed.truncated} over the limit`}
-                </span>
-              )}
-            </div>
-            <label>
-              <span className={fieldLabel}>List name</span>
-              <input className={field} value={file.listName} maxLength={80} onChange={(e) => setFile({ ...file, listName: e.target.value })} />
+        <section className={card} aria-label="New list">
+          <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+            <label className="min-w-0 flex-1 basis-72">
+              <span className="sr-only">List name</span>
+              <input className={`${field} h-10 font-medium`} value={file.listName} maxLength={80} onChange={(e) => setFile({ ...file, listName: e.target.value })} />
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex gap-2">
+              <button type="button" className={btnSecondary} onClick={() => setFile(null)}>
+                Cancel
+              </button>
+              <button type="button" className={btnPrimary} disabled={busy || !parsed.rows.length || !file.listName.trim()} onClick={save}>
+                {busy ? "Saving…" : `Save ${parsed.rows.length.toLocaleString()} contacts`}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
+            <span className={pill(parsed.rows.length ? "green" : "red")}>{parsed.rows.length.toLocaleString()} ready to dial</span>
+            {parsed.noPhone > 0 && (
+              <span className={pill("gray")} title="Rows without a valid US phone are skipped">
+                {parsed.noPhone.toLocaleString()} no phone
+              </span>
+            )}
+            {parsed.dupes > 0 && (
+              <span className={pill("gray")} title="Repeat phone numbers are kept once">
+                {parsed.dupes.toLocaleString()} duplicate{parsed.dupes === 1 ? "" : "s"}
+              </span>
+            )}
+            {parsed.truncated > 0 && (
+              <span className={pill("amber")} title={`A list holds up to ${MAX_LIST_ROWS.toLocaleString()} contacts`}>
+                {parsed.truncated.toLocaleString()} over the {MAX_LIST_ROWS.toLocaleString()} cap
+              </span>
+            )}
+            <button
+              type="button"
+              aria-expanded={colsOpen}
+              onClick={() => setEditCols(!colsOpen)}
+              className="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted transition-colors hover:text-ink"
+            >
+              {matched} of {COLUMN_FIELDS.length} columns matched
+              <Svg className={`h-3.5 w-3.5 transition-transform ${colsOpen ? "rotate-180" : ""}`}>
+                <path d="m6 9 6 6 6-6" />
+              </Svg>
+            </button>
+          </div>
+
+          {colsOpen && (
+            <div className="grid gap-x-5 gap-y-2 border-b border-line bg-canvas/40 px-4 py-3 sm:grid-cols-2 lg:grid-cols-3">
               {COLUMN_FIELDS.map((f) => (
-                <label key={f} className="min-w-0">
-                  <span className={fieldLabel}>{FIELD_LABELS[f]}</span>
+                <label key={f} className="flex min-w-0 items-center gap-2">
+                  <span className={`w-20 shrink-0 text-xs font-medium ${f === "phone" && file.map.phone == null ? "text-red-600" : "text-muted"}`}>{FIELD_LABELS[f]}</span>
                   <select
-                    className={field}
+                    className={`${field} h-8`}
                     value={file.map[f] ?? ""}
                     onChange={(e) => setFile({ ...file, map: { ...file.map, [f]: e.target.value === "" ? null : Number(e.target.value) } })}
                   >
@@ -217,30 +268,24 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
                 </label>
               ))}
             </div>
-            <div className="flex gap-2 pt-1">
-              <button type="button" className={btnPrimary} disabled={busy || !parsed.rows.length || !file.listName.trim()} onClick={save}>
-                {busy ? "Saving…" : "Save list"}
-              </button>
-              <button type="button" className={btnSecondary} onClick={() => setFile(null)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-          <PreviewTable rows={parsed.rows.slice(0, 5)} />
+          )}
+
+          <PreviewTable rows={parsed.rows.slice(0, 8)} total={parsed.rows.length} />
         </section>
       )}
     </div>
   );
 }
 
-function PreviewTable({ rows }: { rows: { name: string; phone: string; email: string | null; city: string | null }[] }) {
+function PreviewTable({ rows, total }: { rows: { name: string; phone: string; email: string | null; address: string | null; city: string | null }[]; total: number }) {
+  if (!rows.length) return <p className="px-4 py-8 text-center text-sm text-muted">No dialable rows. Check the Phone column.</p>;
   return (
     <div className="min-w-0 overflow-x-auto">
-      <table className="w-full min-w-[480px] text-sm">
+      <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr className="border-b border-line text-left">
-            {["Name", "Phone", "Email", "City"].map((h) => (
-              <th key={h} className={`${th} px-4 py-2.5`}>
+            {["Name", "Phone", "Property", "Email"].map((h) => (
+              <th key={h} className={`${th} px-4 py-2`}>
                 {h}
               </th>
             ))}
@@ -249,14 +294,19 @@ function PreviewTable({ rows }: { rows: { name: string; phone: string; email: st
         <tbody className="divide-y divide-line">
           {rows.map((r) => (
             <tr key={r.phone}>
-              <td className="px-4 py-2.5 text-ink">{r.name || "—"}</td>
-              <td className="px-4 py-2.5 tabular-nums">{fmtPhone(r.phone)}</td>
-              <td className="px-4 py-2.5 text-muted">{r.email ?? "—"}</td>
-              <td className="px-4 py-2.5 text-muted">{r.city ?? "—"}</td>
+              <td className="max-w-[220px] truncate px-4 py-2 font-medium text-ink">{r.name || "—"}</td>
+              <td className="whitespace-nowrap px-4 py-2 tabular-nums">{fmtPhone(r.phone)}</td>
+              <td className="max-w-[320px] truncate px-4 py-2 text-muted">{[r.address, r.city].filter(Boolean).join(", ") || "—"}</td>
+              <td className="max-w-[240px] truncate px-4 py-2 text-muted">{r.email ?? "—"}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {total > rows.length && (
+        <p className="border-t border-line px-4 py-2 text-xs text-muted">
+          Showing {rows.length} of {total.toLocaleString()}
+        </p>
+      )}
     </div>
   );
 }
