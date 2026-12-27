@@ -11,6 +11,7 @@ import InvestorComps from "./InvestorComps";
 import BuyerPay from "./BuyerPay";
 import ListingExtrasPanel from "./ListingExtras";
 import { RowReach } from "./AgentReach";
+import { Toaster } from "./toast";
 import styles from "./search.module.css";
 import { Building2, Eye } from "lucide-react";
 
@@ -292,6 +293,7 @@ export default function MlsSearchWorkspace({ initial }: { initial: SearchRespons
         </section>
       </div>
       <DealIntelligence candidates={rows} threshold={arvThreshold} onThresholdChange={setArvThreshold} />
+      <Toaster />
     </main>
   );
 }
@@ -496,7 +498,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
               <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
               <td><div className={styles.reasonList}>{candidate.reasons.length ? candidate.reasons.map((reason) => <span key={reason}>{reason}</span>) : <span>Needs more data</span>}</div></td>
-              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><RowReach listing={{ id: candidate.id, address: `${candidate.address}, ${candidate.city}`, mlsNumber: candidate.mlsNumber }} /><MlsSiteLinks listing={candidate} iconOnly /></div></td>
+              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={{ id: candidate.id, address: `${candidate.address}, ${candidate.city}`, mlsNumber: candidate.mlsNumber }} /><MlsSiteLinks listing={candidate} iconOnly /></div></div></td>
             </tr>;
           })}</tbody>
         </table>

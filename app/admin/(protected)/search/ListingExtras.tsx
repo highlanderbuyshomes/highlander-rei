@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { ListingExtras } from "@/lib/search/listing-extras";
-import { CallChooserHost, fmtNumber } from "../pipeline/_ui/call-chooser";
-import { AgentButtons } from "./AgentReach";
+import { CallChooserHost } from "../pipeline/_ui/call-chooser";
+import { AgentRow, loadAgents, type ReachListing } from "./AgentReach";
 
-/** Listing agents (Call / Text / Email) under a Deal Search listing. */
-type Listing = { id: string; address: string; mlsNumber: string };
-
-export default function ListingExtrasPanel({ listing, compact = false }: { listing: Listing; compact?: boolean }) {
+/** Listing agents (Call / Text / Email) on a Deal Search listing: the Detail view and the map card. */
+export default function ListingExtrasPanel({ listing, compact = false }: { listing: ReachListing; compact?: boolean }) {
   return (
     <CallChooserHost>
       <Panel listing={listing} compact={compact} />
@@ -16,47 +14,37 @@ export default function ListingExtrasPanel({ listing, compact = false }: { listi
   );
 }
 
-function Panel({ listing, compact }: { listing: Listing; compact: boolean }) {
-  const listingId = listing.id;
-  const [data, setData] = useState<ListingExtras | null | "error">(null);
+function Panel({ listing, compact }: { listing: ReachListing; compact: boolean }) {
+  const [data, setData] = useState<ListingExtras | null | undefined>(undefined);
   useEffect(() => {
-    const ctrl = new AbortController();
-    fetch(`/api/admin/search/listing-extras?id=${encodeURIComponent(listingId)}`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : "error"))
-      .then(setData)
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, [listingId]);
+    let live = true;
+    void loadAgents(listing.id).then((d) => live && setData(d));
+    return () => {
+      live = false;
+    };
+  }, [listing.id]);
 
-  const box = compact ? "rounded-lg border border-line bg-white p-2.5" : "rounded-xl border border-line bg-white p-4";
-  const label = "text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80";
-  if (data === null) return <div className={`${box} ${compact ? "my-2 text-xs" : "my-3 text-sm"} text-muted`}>Loading listing agents…</div>;
-  if (data === "error") return <div className={`${box} ${compact ? "my-2 text-xs" : "my-3 text-sm"} text-muted`}>Couldn&apos;t load listing agents.</div>;
-  const btn = "inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-navy/40 hover:text-navy";
-
+  const agents = data?.agents ?? [];
   return (
-    <div className={compact ? "my-2 text-left" : "my-3"}>
-      <section className={box}>
-        <div className={label}>Listing agents</div>
-        {data.agents.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{data.mlsError ? "MLS lookup failed. Try again in a moment." : "No listing agent on this record."}</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-line">
-            {data.agents.map((a) => (
-              <li key={a.role} className="py-2 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                  <span className="text-sm font-semibold text-ink">{a.name}</span>
-                  <span className="text-[11px] text-muted">{a.role}</span>
-                </div>
-                {(a.office || a.phone) && <div className="truncate text-xs text-muted">{[a.office, a.phone && fmtNumber(a.phone)].filter(Boolean).join(" · ")}</div>}
-                <div className="mt-1.5">
-                  <AgentButtons agent={a} listing={listing} btn={btn} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+    <section className={`${compact ? "my-2 rounded-xl p-3" : "my-4 rounded-2xl p-4"} border border-line bg-white text-left`}>
+      <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">{agents.length > 1 ? "Listing agents" : "Listing agent"}</div>
+      {data === undefined ? (
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-3">
+            <span className="h-9 w-9 animate-pulse rounded-full bg-canvas" />
+            <span className="h-3.5 flex-1 animate-pulse rounded bg-canvas" />
+          </div>
+          <div className="h-9 animate-pulse rounded-lg bg-canvas" />
+        </div>
+      ) : !agents.length ? (
+        <p className="text-sm text-muted">{data?.mlsError ? "MLS lookup failed. Try again in a moment." : data ? "No listing agent on this record." : "Couldn't load the listing agent."}</p>
+      ) : (
+        <div className={`${compact ? "" : "grid gap-4 sm:grid-cols-2"} divide-line [&>*]:min-w-0 ${compact ? "divide-y [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0" : ""}`}>
+          {agents.map((a) => (
+            <AgentRow key={a.role} agent={a} listing={listing} showEmail={!compact} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
