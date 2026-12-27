@@ -37,7 +37,7 @@ import { coldContacts, coldEmailLog, signups } from "../_fixtures/marketing";
 import { arvRun, arvSamples, hubSettings, settingsTeam } from "../_fixtures/settings";
 import { DialerDemo } from "../_ui/dialer-demo";
 import { DialerView, type DialerSeed } from "@/app/admin/(protected)/dialer/_ui/dialer-view";
-import { dialerLists, dialerOutcomes, ghlSeed, pipelineSeed, sessionSeed, smartLists as dialerSmartLists, uploadSeed } from "../_fixtures/dialer";
+import { dialerLists, dialerOutcomes, ghlSeed, pipelineSeed, smartLists as dialerSmartLists, uploadSeed } from "../_fixtures/dialer";
 import { Shell } from "../_ui/shell";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -148,9 +148,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
         );
       const src = q("source");
       const seed: DialerSeed =
-        q("session") === "1"
-          ? { session: sessionSeed(now) }
-          : src === "upload"
+        src === "upload"
             ? { source: "upload", upload: q("preview") === "0" ? undefined : uploadSeed() }
             : src === "ghl"
               ? { source: "ghl", ghl: ghlSeed(now) }

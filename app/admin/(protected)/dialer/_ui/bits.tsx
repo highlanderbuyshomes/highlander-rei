@@ -40,7 +40,7 @@ export const ICONS = {
   ),
 };
 
-export type MenuOption = { value: string; label: string };
+export type MenuOption = { value: string; label: string; hint?: string };
 
 /**
  * Toolbar dropdown in the Dashboard "Everyone" picker's look: icon + label trigger, rounded panel, option
@@ -111,6 +111,7 @@ export function Menu({
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${on ? "bg-ink/[0.05] font-medium" : "hover:bg-canvas"}`}
               >
                 <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                {o.hint && <span className="shrink-0 text-xs tabular-nums text-muted">{o.hint}</span>}
                 {on && (
                   <Svg className="h-4 w-4 shrink-0 text-navy">
                     <path d="m5 12.5 4.5 4.5L19 7.5" />

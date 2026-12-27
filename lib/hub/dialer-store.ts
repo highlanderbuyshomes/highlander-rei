@@ -59,14 +59,24 @@ export async function listIndex(): Promise<ListInfo[]> {
 }
 
 /** Save a new list; only the MAX_LISTS newest are kept (older rows are deleted too). */
-export async function saveList(name: string, rows: ListRow[]): Promise<ListInfo> {
-  const info: ListInfo = { id: crypto.randomUUID(), name, createdAt: Date.now(), count: rows.length };
+export async function saveList(name: string, rows: ListRow[], board?: BoardKey): Promise<ListInfo> {
+  const info: ListInfo = { id: crypto.randomUUID(), name, createdAt: Date.now(), count: rows.length, ...(board ? { board } : {}) };
   await kvSet(KV.list(info.id), rows.slice(0, MAX_LIST_ROWS));
   const all = [info, ...(await listIndex())];
   await kvSet(KV.lists, all.slice(0, MAX_LISTS));
   const gone = all.slice(MAX_LISTS).map((l) => KV.list(l.id));
   if (gone.length) await sql`DELETE FROM hub_kv WHERE key = ANY(${gone})`;
   return info;
+}
+
+/** Change who a saved list is (Sellers, Buyers, Investors, Agent Outreach). */
+export async function setListBoard(id: string, board: BoardKey): Promise<ListInfo | null> {
+  const all = await listIndex();
+  const i = all.findIndex((l) => l.id === id);
+  if (i === -1) return null;
+  all[i] = { ...all[i], board };
+  await kvSet(KV.lists, all);
+  return all[i];
 }
 
 export async function deleteList(id: string) {
@@ -89,6 +99,25 @@ async function patchRow(listId: string, i: number, patch: Partial<ListRow>) {
 // ---- call history (hub_buyer_calls; buyer_id = "dialer:<contact key>")
 
 const callId = (key: string) => `dialer:${key}`;
+
+/**
+ * An uploaded row dialed in the Single Line Dialer (record id "dialer:row:<list>:<n>") → its GHL contact,
+ * made on first need (a call, note, tag or text) and kept on the row. Null when the id isn't an uploaded row.
+ */
+export async function rowGhlContact(recordId: string): Promise<string | null> {
+  const m = /^dialer:row:([0-9a-f-]{36}):(\d{1,5})$/.exec(recordId);
+  if (!m) return null;
+  const cfg = ghlConfig();
+  if (!cfg) throw new Error("GHL isn't connected");
+  const i = Number(m[2]);
+  const row = (await listRows(m[1]))?.[i];
+  if (!row) throw new Error("That list row is gone");
+  if (row.contactId) return row.contactId;
+  const res = await ghl<{ contact: { id: string } }>("/contacts/upsert", { method: "POST", body: upsertPayload(row, cfg.locationId) });
+  await addTags(res.contact.id, uploadTags([]));
+  await patchRow(m[1], i, { contactId: res.contact.id });
+  return res.contact.id;
+}
 
 /** Latest dialer call per contact key. */
 export async function lastCalls(keys: string[]): Promise<Map<string, { at: number; outcome: string }>> {

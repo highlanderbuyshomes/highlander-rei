@@ -38,7 +38,7 @@ export async function loadPipelineSource(board: string): Promise<Err | { stages:
   }
 }
 
-export async function saveUploadedList(name: string, rows: unknown): Promise<Err | { list: ListInfo }> {
+export async function saveUploadedList(name: string, rows: unknown, board?: unknown): Promise<Err | { list: ListInfo }> {
   await requireHubAdmin();
   const n = typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, 80) : "";
   if (!n) return { error: "Name the list" };
@@ -46,8 +46,19 @@ export async function saveUploadedList(name: string, rows: unknown): Promise<Err
   if (!clean) return { error: `A list holds ${MAX_LIST_ROWS.toLocaleString()} rows at most` };
   if (!clean.length) return { error: "No rows with a valid US phone" };
   try {
-    const list = await store.saveList(n, clean);
+    const list = await store.saveList(n, clean, isBoardKey(board) ? board : undefined);
     return { list };
+  } catch (e) {
+    return { error: message(e) };
+  }
+}
+
+export async function setUploadedListBoard(id: string, board: unknown): Promise<Err | { list: ListInfo }> {
+  await requireHubAdmin();
+  if (typeof id !== "string" || !LIST_ID_RE.test(id) || !isBoardKey(board)) return { error: "Unknown list" };
+  try {
+    const list = await store.setListBoard(id, board);
+    return list ? { list } : { error: "That list is gone" };
   } catch (e) {
     return { error: message(e) };
   }
