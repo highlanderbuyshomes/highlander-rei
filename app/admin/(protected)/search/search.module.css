@@ -537,3 +537,6 @@
 .dealActions .iconRow a, .dealActions .iconRow button { width: 30px; min-width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; border: 1px solid #e8e7e2; border-radius: 6px; background: #fff; color: #6b6b66; }
 .dealActions .iconRow a:hover, .dealActions .iconRow button:hover { border-color: #cfcec8; background: #f8f7f4; color: #0f1d16; }
 .dealActions .iconRow button[aria-expanded="true"] { border-color: #047c43; color: #047c43; }
+
+/* MLS / CurbView logos in the icon row. */
+.siteIcon { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; }
