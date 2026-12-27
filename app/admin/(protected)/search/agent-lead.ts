@@ -92,16 +92,19 @@ async function agentsOf(listings: BulkListing[]) {
  * Selected Deal Search listings → their listing agents as Agent Outreach leads, ready for Highlander's Single
  * Line Dialer (the Agent Outreach board's). Returns the GHL contact ids to dial, in listing order.
  */
-export async function queueAgentsForDialer(listings: BulkListing[]): Promise<{ contactIds: string[]; skipped: number; contactBase: string | null } | { error: string }> {
+export async function queueAgentsForDialer(listings: BulkListing[]): Promise<{ contactIds: string[]; byListing: { listingId: string; contactId: string }[]; skipped: number; contactBase: string | null } | { error: string }> {
   await requireHubAdmin();
   if (!ghlConfig()) return { error: "GHL isn't connected." };
   const found = await agentsOf(listings.slice(0, 50));
   const ids: string[] = [];
+  const byListing: { listingId: string; contactId: string }[] = [];
   for (const { listing, agent } of found) {
     const r = await ensureAgentLead({ ...agent, listing, how: null });
-    if (!("error" in r) && !ids.includes(r.contactId)) ids.push(r.contactId);
+    if ("error" in r) continue;
+    byListing.push({ listingId: listing.id, contactId: r.contactId });
+    if (!ids.includes(r.contactId)) ids.push(r.contactId);
   }
-  return { contactIds: ids, skipped: listings.length - found.length, contactBase: ghlContactUrl("") };
+  return { contactIds: ids, byListing, skipped: listings.length - found.length, contactBase: ghlContactUrl("") };
 }
 
 /** Texts each selected listing's agent the template (their name and address filled in) from the chosen number. */
