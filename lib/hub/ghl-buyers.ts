@@ -42,22 +42,24 @@ export async function pipelineNames(): Promise<PipelineNames> {
   return (await kvGet<PipelineNames>("board_pipelines").catch(() => null)) ?? {};
 }
 
-const pipelineCache = new Map<BoardKey, { at: number; p: RawPipeline | null }>();
 /**
  * The board's pipeline, by name (lib/hub/boards.ts, or its kv `board_pipelines` override); null when GHL
- * has no such pipeline. Cached a few minutes: stages rarely change.
+ * has no such pipeline. GHL's pipeline list is cached (and saved, so new server instances skip the call):
+ * stages rarely change.
  */
 export async function buyersPipeline(board: BoardKey = "buyers"): Promise<RawPipeline | null> {
-  const hit = pipelineCache.get(board);
-  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.p;
   const cfg = ghlConfig()!;
-  const [{ pipelines }, names] = await Promise.all([
-    ghl<{ pipelines: RawPipeline[] }>(`/opportunities/pipelines?locationId=${cfg.locationId}`),
+  const [{ value: pipelines }, names] = await Promise.all([
+    swr(
+      "pipelines",
+      5 * 60_000,
+      30 * 60_000,
+      async () => (await ghl<{ pipelines: RawPipeline[] }>(`/opportunities/pipelines?locationId=${cfg.locationId}`)).pipelines,
+      { persistMs: 24 * 3600_000 },
+    ),
     pipelineNames(),
   ]);
-  const p = pickPipeline(pipelines, board, names);
-  pipelineCache.set(board, { at: Date.now(), p });
-  return p;
+  return pickPipeline(pipelines, board, names);
 }
 
 /** Every card in the Buyers pipeline (all statuses), with the contact basics GHL embeds. */
@@ -90,6 +92,9 @@ const time = (v?: string | null) => (v ? new Date(v).getTime() || 0 : 0);
  * 30s old, so pages don't wait on paging through GHL every time), with stage / status changes saved here
  * since that fetch laid on top so a card someone just moved shows where it went.
  */
+/** New server instances show the last saved board (up to 6h old) at once and refresh it behind the page. */
+const SAVED = { persistMs: 6 * 3600_000 };
+
 export async function boardOpps(board: BoardKey = "buyers"): Promise<{ pipeline: RawPipeline | null; raw: RawOpp[]; complete: boolean }> {
   const load = async () => {
     const res = await fetchBuyerOpps(board);
@@ -97,7 +102,7 @@ export async function boardOpps(board: BoardKey = "buyers"): Promise<{ pipeline:
     if (res.pipeline) await mirrorOpps(res.raw, res.complete, board).catch((e) => console.error("mirrorOpps", e));
     return res;
   };
-  const { at, value } = await swr(`opps:${board}`, 30_000, 15 * 60_000, load);
+  const { at, value } = await swr(`opps:${board}`, 30_000, 15 * 60_000, load, SAVED);
   const changed = (await sql`SELECT opp FROM ${tbl(board)} WHERE updated_at > ${at} AND opp IS NOT NULL`.catch(() => [])) as {
     opp: { id?: string; stageId?: string; status?: OppStatus; tags?: string[] };
   }[];
@@ -107,7 +112,7 @@ export async function boardOpps(board: BoardKey = "buyers"): Promise<{ pipeline:
   const known = new Set(value.raw.map((o) => o.id));
   if ([...patch.keys()].some((id) => !known.has(id))) {
     forget(`opps:${board}`);
-    return (await swr(`opps:${board}`, 30_000, 15 * 60_000, load)).value;
+    return (await swr(`opps:${board}`, 30_000, 15 * 60_000, load, SAVED)).value;
   }
   return {
     ...value,

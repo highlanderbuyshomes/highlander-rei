@@ -124,7 +124,7 @@ export type ConvRow = { contactId: string; lastMessageDate?: number | null; last
 /** Every GHL conversation's latest-message facts, newest first; cached 2 minutes (the board refreshes every 60s). */
 export async function conversations(): Promise<ConvRow[]> {
   // Fresh for 2 minutes; up to 15 minutes old it's served at once and refreshed in the background.
-  return (await swr("conversations", 120_000, 15 * 60_000, fetchConversations)).value;
+  return (await swr("conversations", 120_000, 15 * 60_000, fetchConversations, { persistMs: 6 * 3600_000 })).value;
 }
 
 async function fetchConversations(): Promise<ConvRow[]> {
