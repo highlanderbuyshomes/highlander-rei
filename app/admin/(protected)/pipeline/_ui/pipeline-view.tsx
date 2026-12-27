@@ -757,7 +757,7 @@ export function DealCard({
             <Panel title="Contact">
               <div className="mb-3 flex gap-2">
                 {o.phone && (
-                  <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} className={quick}>
+                  <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags, name: o.contactName })} onClick={onCall} className={quick}>
                     <Svg>{P.call}</Svg>
                     Call
                   </a>
@@ -1145,7 +1145,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
             </button>
             <div className="flex shrink-0 items-center gap-0.5">
               {o.phone && (
-                <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} title="Call" aria-label="Call" className={action}>
+                <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags, name: o.contactName })} onClick={onCall} title="Call" aria-label="Call" className={action}>
                   <Svg className="h-[18px] w-[18px]">{P.call}</Svg>
                 </a>
               )}
@@ -1233,7 +1233,7 @@ function ActionBar({ o, onOpen, onCall }: { o: Opp; onOpen: (f: Focus) => void; 
   return (
     <div className="mt-2 flex items-center gap-0.5 border-t border-black/[0.07] pt-1.5" onClick={(e) => e.stopPropagation()}>
       {o.phone ? (
-        <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags })} onClick={onCall} title={waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={btn}>
+        <a {...callLink({ phone: o.phone, contactId: o.contactId, tags: o.tags, name: o.contactName })} onClick={onCall} title={waiting.call ? "Call back — they called and we haven't returned it" : "Call"} aria-label="Call" className={btn}>
           {icon(
             <>
               {P.call}
