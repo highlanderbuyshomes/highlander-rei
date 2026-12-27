@@ -14,7 +14,8 @@ import { RowReach } from "./AgentReach";
 import { BulkReachBar } from "./BulkReach";
 import { Toaster } from "./toast";
 import styles from "./search.module.css";
-import { Building2, Eye } from "lucide-react";
+import Image from "next/image";
+import { ReasonInfo } from "./ReasonInfo";
 
 type WorkspaceView = "map" | "list" | "detail";
 
@@ -389,8 +390,8 @@ function MlsSiteLinks({ listing, className, iconOnly }: { listing: ListingRecord
   const links = mlsLinks(listing);
   const copy = (text: string) => { navigator.clipboard?.writeText(text).catch(() => {}); };
   if (iconOnly) return <>
-    <a className={styles.iconLink} href={links.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${links.flexmls.copy})`} aria-label="Open in Flexmls" onClick={() => copy(links.flexmls.copy)}><Building2 size={15} aria-hidden /></a>
-    <a className={styles.iconLink} href={links.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${links.curbview.copy} in CurbView`} aria-label="Open in CurbView"><Eye size={15} aria-hidden /></a>
+    <a className={styles.iconLink} href={links.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${links.flexmls.copy})`} aria-label="Open in Flexmls" onClick={() => copy(links.flexmls.copy)}><Image src="/brand/sites/mls.png" alt="" width={20} height={20} className={styles.siteIcon} /></a>
+    <a className={styles.iconLink} href={links.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${links.curbview.copy} in CurbView`} aria-label="Open in CurbView"><Image src="/brand/sites/curbview.png" alt="" width={20} height={20} className={styles.siteIcon} /></a>
   </>;
   const anchors = <>
     <a href={links.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${links.flexmls.copy})`} onClick={() => copy(links.flexmls.copy)}>Flexmls ↗</a>
@@ -497,7 +498,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
       {pickedRows.length > 0 && <BulkReachBar selected={pickedRows.map(reachOf)} onClear={() => setPicked(new Set())} />}
       <div className={styles.dealTableWrap}>
         <table className={styles.dealTable}>
-          <thead><tr><th className="w-10"><input type="checkbox" aria-label="Select all" checked={shownRows.length > 0 && shownRows.every((c) => picked.has(c.id))} ref={(el) => { if (el) el.indeterminate = pickedRows.length > 0 && !shownRows.every((c) => picked.has(c.id)); }} onChange={(e) => setPicked(e.target.checked ? new Set(shownRows.map((c) => c.id)) : new Set())} /></th><th>Priority</th><th>Property</th><th>Deal score</th><th>% of ARV</th><th>Why it surfaced</th><th>Action</th></tr></thead>
+          <thead><tr><th className="w-10"><input type="checkbox" aria-label="Select all" checked={shownRows.length > 0 && shownRows.every((c) => picked.has(c.id))} ref={(el) => { if (el) el.indeterminate = pickedRows.length > 0 && !shownRows.every((c) => picked.has(c.id)); }} onChange={(e) => setPicked(e.target.checked ? new Set(shownRows.map((c) => c.id)) : new Set())} /></th><th>Priority</th><th>Property</th><th>Deal score</th><th>% of ARV</th><th>Why</th><th>Action</th></tr></thead>
           <tbody>{shownRows.map((candidate) => {
             return <tr key={candidate.id}>
               <td><input type="checkbox" aria-label={`Select ${candidate.address}`} checked={picked.has(candidate.id)} onChange={() => setPicked((cur) => { const next = new Set(cur); if (next.has(candidate.id)) next.delete(candidate.id); else next.add(candidate.id); return next; })} /></td>
@@ -505,7 +506,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
               <td><div className={styles.propertyAddress}><a className={styles.linkButton} href={mlsLinks(candidate).rpr.href} target="_blank" rel="noopener noreferrer" title={`Underwrite MLS # ${candidate.mlsNumber} in RPR`}><strong>{candidate.address}</strong></a><CopyAddress listing={candidate} /></div><small>{candidate.city}, {candidate.zip} · MLS {candidate.mlsNumber}</small></td>
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
               <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
-              <td><div className={styles.reasonList}>{candidate.reasons.length ? candidate.reasons.map((reason) => <span key={reason}>{reason}</span>) : <span>Needs more data</span>}</div></td>
+              <td><ReasonInfo reasons={candidate.reasons} /></td>
               <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={reachOf(candidate)} /><MlsSiteLinks listing={candidate} iconOnly /></div></div></td>
             </tr>;
           })}</tbody>
