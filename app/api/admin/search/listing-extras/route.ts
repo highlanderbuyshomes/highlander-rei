@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/session";
 import { loadListingExtras } from "@/lib/search/listing-extras";
 
-/** Listing agents (live from the MLS) and the mortgage estimate for one Deal Search listing. */
+/** Listing agents (live from the MLS) for one Deal Search listing. */
 export async function GET(req: NextRequest) {
   if (!(await requireAdminApi())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const id = req.nextUrl.searchParams.get("id");
