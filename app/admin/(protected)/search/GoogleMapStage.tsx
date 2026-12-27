@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import ListingExtrasPanel from "./ListingExtras";
 import { bindDrawingGesture, rectangleBounds } from "@/lib/search/drawing-gesture";
 import { bindPolygonDrawing, type Pixel } from "@/lib/search/polygon-drawing";
 import { loadGoogleMaps } from "./load-google-maps";
@@ -67,6 +68,7 @@ export default function GoogleMapStage({
   onShapeChange,
   hasArea,
   loading,
+  onOpenDetail,
 }: {
   pins: Pin[];
   selected: ListingRecord | null;
@@ -75,6 +77,8 @@ export default function GoogleMapStage({
   onShapeChange: (shape: DrawnShape | null, showMatches?: boolean) => void;
   hasArea: boolean;
   loading: boolean;
+  /** Opens the selected listing's Detail view. */
+  onOpenDetail?: (id: string) => void;
 }) {
   const mapNode = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
@@ -348,6 +352,6 @@ export default function GoogleMapStage({
     <div className={styles.manualZoomControls} aria-label="Map zoom controls"><button type="button" onClick={() => map.current?.setZoom(Math.min(21, (map.current.getZoom() ?? 10) + 1))} disabled={drawingMode !== "pan"} aria-label="Zoom in">+</button><button type="button" onClick={() => map.current?.setZoom(Math.max(3, (map.current.getZoom() ?? 10) - 1))} disabled={drawingMode !== "pan"} aria-label="Zoom out">−</button></div>
     <div className={styles.pocketPrompt}><strong>{loading ? "Searching area…" : shapeActive ? `${total.toLocaleString()} properties in area` : drawingMode === "pan" ? "Draw a search area" : "Drawing area"}</strong><span>{drawingText}</span>{drawingError && <span role="alert">{drawingError}</span>}<div>{drawingMode === "polygon" && <><button type="button" onClick={() => polygonControls.current?.undo()} disabled={!drawPoints}>Undo</button><button type="button" onClick={() => polygonControls.current?.finish()} disabled={drawPoints < 3}>Finish shape</button></>}{drawingMode !== "pan" && <button type="button" onClick={() => clearShape()}>Cancel</button>}{drawingMode === "pan" && <button type="button" disabled={!mapReady || loading} onClick={searchVisibleArea}>Search this area</button>}</div></div>
     <div className={styles.mapLegend}><span><i className={styles.standardDot} />{!hasArea ? "Choose an area to show listings" : loading ? "Updating listings…" : `${pins.length.toLocaleString()} mapped · ${total.toLocaleString()} matches`}</span></div>
-    {selected && hasArea && !loading && pins.some((pin) => pin.id === selected.id) && <article className={styles.mapCard}><button type="button" onClick={() => onSelect("")} aria-label="Close listing card">×</button><span>{normalizeStatus(selected.status)} · MLS #{selected.mlsNumber}</span><h2>{selected.address}</h2><p>{selected.city}, AZ {selected.zip}</p><div><strong>{money(selected.listPrice)}</strong><span>{selected.beds ?? "—"} bd · {selected.baths ?? "—"} ba · {selected.sqft?.toLocaleString() ?? "—"} sq ft</span></div><small>{selected.dwellingType} · {selected.pool === true ? "Private pool" : selected.pool === false ? "No private pool" : "Pool unknown"} · {selected.interiorLevels ?? "—"} level{selected.interiorLevels === 1 ? "" : "s"}</small></article>}
+    {selected && hasArea && !loading && pins.some((pin) => pin.id === selected.id) && <article className={styles.mapCard}><button type="button" onClick={() => onSelect("")} aria-label="Close listing card">×</button><span>{normalizeStatus(selected.status)} · MLS #{selected.mlsNumber}</span><h2>{selected.address}</h2><p>{selected.city}, AZ {selected.zip}</p><div><strong>{money(selected.listPrice)}</strong><span>{selected.beds ?? "—"} bd · {selected.baths ?? "—"} ba · {selected.sqft?.toLocaleString() ?? "—"} sq ft</span></div><small>{selected.dwellingType} · {selected.pool === true ? "Private pool" : selected.pool === false ? "No private pool" : "Pool unknown"} · {selected.interiorLevels ?? "—"} level{selected.interiorLevels === 1 ? "" : "s"}</small><section>{!selected.mlsNumber.startsWith("PR-") && <ListingExtrasPanel key={`m-${selected.id}`} compact listing={{ id: selected.id, address: `${selected.address}, ${selected.city}`, mlsNumber: selected.mlsNumber }} />}{onOpenDetail && <button type="button" className="text-xs font-semibold text-navy hover:underline" onClick={() => onOpenDetail(selected.id)}>Open details →</button>}</section></article>}
   </div>;
 }
