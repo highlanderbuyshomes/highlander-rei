@@ -1,0 +1,25 @@
+name: Deal Search prepared views
+
+# Run by hand: builds (or rebuilds) Deal Search's prepared views on production, then times a search.
+# After the first run, the RESO live sync keeps them fresh after every sync.
+on:
+  workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Build the prepared views
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 330 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://highlanderrei.com/api/cron/search-prepare" | python3 -m json.tool
+      - name: Time Deal Search after
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          sleep 130 # each server re-checks the views every 2 minutes
+          curl -fsS --max-time 320 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://highlanderrei.com/api/cron/search-diagnostics" | python3 -m json.tool
