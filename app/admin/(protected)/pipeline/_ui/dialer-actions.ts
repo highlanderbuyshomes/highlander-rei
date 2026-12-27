@@ -2,6 +2,7 @@
 
 // Copied from the THC admin's src/app/admin/buyer-list/dialer-actions.ts (deal emails left behind).
 
+import { rowGhlContact } from "@/lib/hub/dialer-store";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { ensureSchema, sql } from "@/lib/hub/db";
 import { addContactNote, addTags, cleanTags, getContact, getNotes, ghlConfig, removeTags, sendSms, setDnd, updateContact, upsertContact, type GhlContact, type GhlNote } from "@/lib/hub/ghl";
@@ -91,6 +92,9 @@ export async function dialerContext(board: BoardKey = "buyers"): Promise<{
 /** The contact's GHL contact id: texts and notes go there. Made from the record when missing. */
 async function contactFor(buyerId: string, contactId: string | null, board: BoardKey = "buyers") {
   if (contactId) return contactId;
+  // A row of an uploaded Dialer list: its contact is made from the row.
+  const fromRow = await rowGhlContact(buyerId);
+  if (fromRow) return fromRow;
   const b = await buyerRecord(buyerId, board);
   if (!b) throw new Error("Buyer not found");
   return ensureGhlContact(b);

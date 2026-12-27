@@ -97,8 +97,25 @@ type Phase = "brief" | "call" | "result" | "done";
  * `single`: one buyer called straight from their card (the Call button), not a dialer session.
  * Opens on the call itself, in a smaller window that leaves the page in view.
  */
-/** `listings`: by GHL contact id, the listings each contact is being called about (Deal Search). */
-export function BuyerDialer({ buyers, onClose, sampleTexts, single, listings }: { buyers: DirectoryBuyer[]; onClose: () => void; sampleTexts?: GhlText[]; single?: boolean; listings?: Record<string, DialListing[]> }) {
+/**
+ * `listings`: by record id or GHL contact id, what each contact is being called about (Deal Search listings,
+ * an uploaded row's property). `recentDays`: skip anyone called within that many days (0: nobody skipped).
+ */
+export function BuyerDialer({
+  buyers,
+  onClose,
+  sampleTexts,
+  single,
+  listings,
+  recentDays = DEFAULT_OPTIONS.recentDays,
+}: {
+  buyers: DirectoryBuyer[];
+  onClose: () => void;
+  sampleTexts?: GhlText[];
+  single?: boolean;
+  listings?: Record<string, DialListing[]>;
+  recentDays?: number;
+}) {
   const board = useBoard();
   const ref = useRef<HTMLDialogElement>(null);
   const [history, setHistory] = useState<Record<string, CallLog[]> | null>(null);
@@ -113,8 +130,8 @@ export function BuyerDialer({ buyers, onClose, sampleTexts, single, listings }: 
   }, [buyers, board.key]);
 
   const pick = useMemo(
-    () => (history ? eligible(buyers, history, { recentDays: ignoreRecent ? 0 : DEFAULT_OPTIONS.recentDays }, now0) : null),
-    [buyers, history, ignoreRecent, now0],
+    () => (history ? eligible(buyers, history, { recentDays: ignoreRecent ? 0 : recentDays }, now0) : null),
+    [buyers, history, ignoreRecent, now0, recentDays],
   );
   const skipped = pick ? pick.noPhone + pick.recent + pick.blocked : 0;
 
@@ -135,7 +152,7 @@ export function BuyerDialer({ buyers, onClose, sampleTexts, single, listings }: 
           <div className="max-w-sm p-6 text-center">
             <h2 className="text-lg font-semibold">Nobody to call</h2>
             <p className="mt-2 text-sm text-muted">
-              {[pick.recent && `${pick.recent} called in the last ${DEFAULT_OPTIONS.recentDays} days`, pick.noPhone && `${pick.noPhone} with no phone`, pick.blocked && `${pick.blocked} marked wrong number or do not call`]
+              {[pick.recent && `${pick.recent} called in the last ${recentDays} day${recentDays === 1 ? "" : "s"}`, pick.noPhone && `${pick.noPhone} with no phone`, pick.blocked && `${pick.blocked} marked wrong number or do not call`]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -271,7 +288,7 @@ function Session({
           b={b}
           contactId={contactId}
           calls={history[b.id] ?? []}
-          about={b.contactId ? listings?.[b.contactId] : undefined}
+          about={listings?.[b.id] ?? (b.contactId ? listings?.[b.contactId] : undefined)}
           onSaved={(nb, cid) => {
             setEdited((e) => ({ ...e, [b.id]: nb }));
             setContacts((c) => ({ ...c, [b.id]: cid }));
@@ -363,7 +380,7 @@ function Session({
           b={b}
           contactId={contactId}
           outcomes={ctx?.outcomes}
-          about={b.contactId ? listings?.[b.contactId] : undefined}
+          about={listings?.[b.id] ?? (b.contactId ? listings?.[b.contactId] : undefined)}
           calendar={!!ctx?.calendar}
           isLast={at + 1 >= queue.length}
           redial={call}
@@ -404,18 +421,22 @@ function ListingCards({ items }: { items?: DialListing[] }) {
     <Card title={`Calling about${items.length > 1 ? ` · ${items.length} listings` : ""}`}>
       <div className="grid gap-3 divide-y divide-line">
         {items.map((l) => (
-          <div key={l.mlsNumber} className="pt-3 first:pt-0">
+          <div key={l.mlsNumber ?? l.address} className="pt-3 first:pt-0">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold leading-snug text-ink">{l.address}</div>
-                <div className="text-[11px] tabular-nums text-muted">MLS #{l.mlsNumber}</div>
+                {l.mlsNumber && <div className="text-[11px] tabular-nums text-muted">MLS #{l.mlsNumber}</div>}
               </div>
-              <a href={l.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${l.flexmls.copy})`} aria-label="Open in Flexmls" onClick={() => void navigator.clipboard?.writeText(l.flexmls.copy).catch(() => {})} className={icon}>
-                <Image src="/brand/sites/mls.png" alt="" width={20} height={20} className="rounded" />
-              </a>
-              <a href={l.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${l.mlsNumber} in CurbView`} aria-label="Open in CurbView" className={icon}>
-                <Image src="/brand/sites/curbview.png" alt="" width={20} height={20} className="rounded" />
-              </a>
+              {l.flexmls && (
+                <a href={l.flexmls.href} target="_blank" rel="noopener noreferrer" title={`Open in Flexmls (copies MLS # ${l.flexmls.copy})`} aria-label="Open in Flexmls" onClick={() => void navigator.clipboard?.writeText(l.flexmls!.copy).catch(() => {})} className={icon}>
+                  <Image src="/brand/sites/mls.png" alt="" width={20} height={20} className="rounded" />
+                </a>
+              )}
+              {l.curbview && (
+                <a href={l.curbview.href} target="_blank" rel="noopener noreferrer" title={`Open MLS # ${l.mlsNumber} in CurbView`} aria-label="Open in CurbView" className={icon}>
+                  <Image src="/brand/sites/curbview.png" alt="" width={20} height={20} className="rounded" />
+                </a>
+              )}
             </div>
             {l.reasons.length > 0 && (
               <ul className="mt-2 grid gap-1 border-t border-line pt-2">
@@ -1291,7 +1312,14 @@ function CallResult({
         note,
         board.key,
         booking && when ? { at: new Date(when).getTime(), mode: kind === "appointment" ? mode : null, address: kind === "walkthrough" ? address : null } : null,
-        about?.length ? { name: headline(b, board.key), about: `About ${about.map((l) => `${l.address} (MLS #${l.mlsNumber})`).join("; ")}, from Deal Search` } : null,
+        about?.length
+          ? {
+              name: headline(b, board.key),
+              about: about.some((l) => l.mlsNumber)
+                ? `About ${about.map((l) => (l.mlsNumber ? `${l.address} (MLS #${l.mlsNumber})` : l.address)).join("; ")}, from Deal Search`
+                : `About ${about.map((l) => l.address).join("; ")}`,
+            }
+          : null,
       );
       if (!res.log) return setError(res.error ?? "Couldn't save");
       if (res.contactId) onContact(res.contactId);

@@ -1,17 +1,22 @@
 "use client";
 
-// The Highlander Dialer page: a source toggle (Pipeline · Upload list · GHL contacts), the call queue, and the
-// dialing session. Outcomes save in the background (optimistic, retried); the session never waits on GHL.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// The Highlander Dialer page: a source toggle (Pipeline · Upload list · GHL contacts) and the call queue.
+// Start dialing opens Highlander's Single Line Dialer (the boards' one) on the board the list is for.
+import { useCallback, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { boardOf, type BoardKey } from "@/lib/hub/boards";
+import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
+import type { DialListing } from "@/lib/hub/dial-listing";
 import { ago, phone as fmtPhone } from "@/lib/hub/format";
-import { buildQueue, resumeIndex, type DialContact, type ListInfo, type Outcome, type SmartList } from "@/lib/hub/dialer";
-import type { GhlNote } from "@/lib/hub/ghl";
+import { buildQueue, type DialContact, type ListInfo, type Outcome, type SmartList } from "@/lib/hub/dialer";
 import { PageHeader } from "../../hub-nav";
 import { btnPrimary, btnSecondary, card, cardTitle, pageWide, subTab, th } from "../../_ui/look";
-import { loadPosition, recordOutcome, savePosition } from "../actions";
+import { BoardProvider } from "../../pipeline/_ui/board-context";
+import { dialerBuyers } from "../../pipeline/_ui/dialer-actions";
 import { Menu, Toasts, type Toast } from "./bits";
-import { DialSession, type Job } from "./session";
 import { GhlPanel, PipelinePanel, UploadPanel, type Candidate, type GhlSeed, type PipelineSeed, type UploadSeed } from "./sources";
+
+const BuyerDialer = dynamic(() => import("../../pipeline/_ui/buyer-dialer").then((m) => m.BuyerDialer), { ssr: false });
 
 export type SourceKind = "pipeline" | "upload" | "ghl";
 const SOURCES: { key: SourceKind; label: string }[] = [
@@ -22,22 +27,32 @@ const SOURCES: { key: SourceKind; label: string }[] = [
 const SKIP_DAYS = [0, 1, 3, 7, 30];
 const SKIP_LABEL = (d: number) => `${d} day${d === 1 ? "" : "s"}`;
 
-/** Playground seeds: a source already loaded, an upload mid-preview, or a session mid-call. */
+/** Playground seeds: a source already loaded, or an upload mid-preview. */
 export type DialerSeed = {
   source?: SourceKind;
   pipeline?: PipelineSeed;
   upload?: UploadSeed;
   ghl?: GhlSeed;
-  session?: { sourceKey: string; label: string; queue: DialContact[]; index: number; done: string[]; notes?: Record<string, GhlNote[]> };
 };
 
-type Session = { sourceKey: string; label: string; queue: DialContact[]; index: number; done: string[] };
+type Open = { board: BoardKey; buyers: DirectoryBuyer[]; listings: Record<string, DialListing[]>; recentDays: number };
+
+/** A queue contact who has no record on the board yet: calls, notes and tags still go to (or make) their GHL contact. */
+function dialRecord(c: DialContact): DirectoryBuyer {
+  return {
+    id: `dialer:${c.key}`, contactId: c.contactId, name: c.name, company: null, contact: c.name, vip: false, phone: c.phone, email: c.email,
+    states: [], counties: [], cities: [], tags: c.tags, funding: null, closeTime: null, titleCompany: null, minBeds: null, minBaths: null,
+    minSqft: null, maxSqft: null, minYear: null, notes: "", deals: [], dealsLastYear: null, proofOfFunds: null, strategies: [], propertyTypes: [],
+    priceRanges: [], createdAt: Date.now(),
+  };
+}
 
 export function DialerView({
   outcomes,
   lists,
   smartLists,
   ghlConnected,
+  contactBase = null,
   now: serverNow,
   seed,
 }: {
@@ -45,6 +60,8 @@ export function DialerView({
   lists: ListInfo[];
   smartLists: SmartList[];
   ghlConnected: boolean;
+  /** GHL contact URL prefix: Call opens the contact in LeadConnector. */
+  contactBase?: string | null;
   now?: number;
   seed?: DialerSeed;
 }) {
@@ -52,14 +69,12 @@ export function DialerView({
   const [source, setSource] = useState<SourceKind>(seed?.source ?? "pipeline");
   const [candidates, setCandidates] = useState<Partial<Record<SourceKind, Candidate | null>>>({});
   const [skipDays, setSkipDays] = useState(1);
-  const [session, setSession] = useState<Session | null>(seed?.session ?? null);
-  const [paused, setPaused] = useState<Session | null>(null);
-  const [saved, setSaved] = useState<{ key: string; done: string[] } | null>(null);
-  const [jobs, setJobs] = useState<Job[]>([]);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [opening, setOpening] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const jobId = useRef(0);
+  const toastSeq = useRef(0);
 
-  const toast = useCallback((text: string, tone: Toast["tone"] = "err", action?: Toast["action"]) => setToasts((t) => [...t.slice(-2), { id: ++jobId.current, text, tone, action }]), []);
+  const toast = useCallback((text: string, tone: Toast["tone"] = "err") => setToasts((t) => [...t.slice(-2), { id: ++toastSeq.current, text, tone }]), []);
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
 
   const report = useMemo(
@@ -75,89 +90,26 @@ export function DialerView({
   const cand = candidates[source] ?? null;
   const q = useMemo(() => (cand ? buildQueue(cand.contacts, { skipDays, now, outcomes }) : null), [cand, skipDays, now, outcomes]);
 
-  // Where this source left off last time.
-  useEffect(() => {
-    if (!cand) return;
-    const key = cand.sourceKey;
-    let live = true;
-    loadPosition(key)
-      .then((r) => live && "done" in r && setSaved({ key, done: r.done }))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [cand]);
-  const resumeAt = q && cand && saved?.key === cand.sourceKey ? resumeIndex(q.queue, saved.done) : 0;
-  const pausedHere = paused && cand && paused.sourceKey === cand.sourceKey ? paused : null;
-
-  function start(fresh: boolean) {
-    if (!q || !cand) return;
-    if (pausedHere && !fresh) {
-      setSession(pausedHere);
-      setPaused(null);
-      return;
+  /** The queue as Single Line Dialer records: their board record when they have one, else a record made from the row. */
+  async function start() {
+    if (!q?.queue.length || !cand?.board) return;
+    const board = cand.board;
+    setOpening(true);
+    const ids = [...new Set(q.queue.map((c) => c.contactId).filter((x): x is string => !!x))];
+    const onBoard = new Map((await dialerBuyers(ids, board).catch(() => [] as DirectoryBuyer[])).map((b) => [b.contactId, b]));
+    const buyers: DirectoryBuyer[] = [];
+    const listings: Record<string, DialListing[]> = {};
+    const seen = new Set<string>();
+    for (const c of q.queue) {
+      const b = (c.contactId && onBoard.get(c.contactId)) || dialRecord(c);
+      if (seen.has(b.id)) continue;
+      seen.add(b.id);
+      buyers.push(b);
+      if (c.address) listings[b.id] = [{ address: c.address, reasons: [] }];
     }
-    const done = fresh ? [] : saved?.key === cand.sourceKey ? saved.done : [];
-    if (fresh) savePosition(cand.sourceKey, []).catch(() => {});
-    setPaused(null);
-    setSession({ sourceKey: cand.sourceKey, label: cand.label, queue: q.queue, index: fresh ? 0 : resumeIndex(q.queue, done), done });
+    setOpening(false);
+    setOpen({ board, buyers, listings, recentDays: skipDays });
   }
-
-  /** Move past the current contact and remember it as done for this source. */
-  const advance = useCallback((s: Session) => {
-    const cur = s.queue[s.index];
-    const done = cur && !s.done.includes(cur.key) ? [...s.done, cur.key] : s.done;
-    const next = { ...s, done, index: Math.min(s.index + 1, s.queue.length) };
-    setSession(next);
-    setSaved({ key: s.sourceKey, done });
-    savePosition(s.sourceKey, done).catch(() => {});
-    return next;
-  }, []);
-
-  /** Save one outcome; two quiet retries, then it waits in "not synced" for a Retry. */
-  const run = useCallback(
-    async (job: Job): Promise<void> => {
-      let error = "";
-      for (let attempt = 0; attempt < 3; attempt++) {
-        if (attempt) await new Promise((res) => setTimeout(res, 2000 * attempt));
-        const r = await recordOutcome({ key: job.contact.key, contactId: job.contact.contactId, outcomeId: job.outcomeId, note: job.note }).catch((e: unknown) => ({
-          error: e instanceof Error ? e.message : "Couldn't reach the server",
-        }));
-        if (!("error" in r)) {
-          setJobs((js) => js.filter((j) => j.id !== job.id));
-          // An uploaded row now has a GHL contact: the session keeps it.
-          if (r.contactId && r.contactId !== job.contact.contactId)
-            setSession((s) => s && { ...s, queue: s.queue.map((c) => (c.key === job.contact.key ? { ...c, contactId: r.contactId } : c)) });
-          return;
-        }
-        error = r.error;
-      }
-      setJobs((js) => js.map((j) => (j.id === job.id ? { ...j, state: "failed", error } : j)));
-      toast(`${job.contact.name}: ${error}`);
-    },
-    [toast],
-  );
-
-  const retry = useCallback(() => {
-    const again = jobs.filter((j) => j.state === "failed").map((j) => ({ ...j, state: "saving" as const, error: undefined }));
-    if (!again.length) return;
-    setJobs((js) => js.map((j) => again.find((a) => a.id === j.id) ?? j));
-    again.forEach((j) => run(j));
-  }, [jobs, run]);
-
-  const onOutcome = useCallback(
-    (outcomeId: string, note: string) => {
-      if (!session) return;
-      const contact = session.queue[session.index];
-      if (!contact) return;
-      const job: Job = { id: ++jobId.current, contact, outcomeId, note, state: "saving" };
-      setJobs((js) => [...js, job]);
-      advance(session);
-      run(job);
-    },
-    [session, advance, run],
-  );
-  const onSkip = useCallback(() => session && advance(session), [session, advance]);
 
   const header = (
     <PageHeader
@@ -169,54 +121,20 @@ export function DialerView({
         </a>
       }
       tabs={
-        !session && (
-          <div className="px-4 sm:px-6 lg:px-8">
-            <nav aria-label="Call list source" className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]">
-              {SOURCES.map((s) => (
-                <button key={s.key} type="button" aria-current={source === s.key ? "page" : undefined} onClick={() => setSource(s.key)} className={subTab(source === s.key)}>
-                  {s.label}
-                </button>
-              ))}
-            </nav>
-          </div>
-        )
+        <div className="px-4 sm:px-6 lg:px-8">
+          <nav aria-label="Call list source" className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]">
+            {SOURCES.map((s) => (
+              <button key={s.key} type="button" aria-current={source === s.key ? "page" : undefined} onClick={() => setSource(s.key)} className={subTab(source === s.key)}>
+                {s.label}
+              </button>
+            ))}
+          </nav>
+        </div>
       }
     />
   );
 
-  if (session)
-    return (
-      <>
-        {header}
-        <DialSession
-          label={session.label}
-          queue={session.queue}
-          index={session.index}
-          doneCount={session.done.length}
-          outcomes={outcomes}
-          canSave={ghlConnected}
-          now={now}
-          jobs={jobs}
-          seedNotes={seed?.session?.notes}
-          onOutcome={onOutcome}
-          onSkip={onSkip}
-          onPause={() => {
-            setPaused(session);
-            setSession(null);
-          }}
-          onEnd={() => {
-            if (session.done.length && !window.confirm("End this session? Next time this list starts from the top.")) return;
-            savePosition(session.sourceKey, []).catch(() => {});
-            setSaved({ key: session.sourceKey, done: [] });
-            setPaused(null);
-            setSession(null);
-          }}
-          onRetry={retry}
-        />
-        <Toasts toasts={toasts} dismiss={dismiss} />
-      </>
-    );
-
+  const needsBoard = !!cand && !cand.board;
   const tools = (
     <>
       <Menu
@@ -229,20 +147,15 @@ export function DialerView({
         align="right"
         className="max-sm:flex-1"
       />
-      {q && q.queue.length > 0 && (pausedHere || resumeAt > 0) ? (
-        <>
-          <button type="button" className={btnSecondary} onClick={() => start(true)}>
-            Start over
-          </button>
-          <button type="button" className={btnPrimary} onClick={() => start(false)}>
-            Resume
-          </button>
-        </>
-      ) : (
-        <button type="button" className={btnPrimary} disabled={!q?.queue.length} onClick={() => start(false)}>
-          Start dialing
-        </button>
-      )}
+      <button
+        type="button"
+        className={btnPrimary}
+        disabled={!q?.queue.length || needsBoard || opening}
+        title={needsBoard ? "Pick who's on this list first" : undefined}
+        onClick={start}
+      >
+        {opening ? "Opening…" : needsBoard ? "Pick who you're calling" : "Start dialing"}
+      </button>
     </>
   );
 
@@ -263,7 +176,9 @@ export function DialerView({
         {q && cand && (
           <section className={card} aria-label="Queue">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line px-4 py-3">
-              <h2 className={cardTitle}>{q.queue.length.toLocaleString()} to call</h2>
+              <h2 className={cardTitle}>
+                {q.queue.length.toLocaleString()} to call{cand.board ? ` · ${boardOf(cand.board).label}` : ""}
+              </h2>
               <p className="min-w-0 truncate text-xs text-muted">
                 {[
                   cand.note,
@@ -280,6 +195,11 @@ export function DialerView({
           </section>
         )}
       </main>
+      {open && (
+        <BoardProvider board={open.board} contactBase={contactBase}>
+          <BuyerDialer buyers={open.buyers} listings={open.listings} recentDays={open.recentDays} onClose={() => setOpen(null)} />
+        </BoardProvider>
+      )}
       <Toasts toasts={toasts} dismiss={dismiss} />
     </>
   );

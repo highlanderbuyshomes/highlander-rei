@@ -20,18 +20,36 @@ import {
   type SmartList,
   type TagRule,
 } from "@/lib/hub/dialer";
-import { btnDanger, btnPrimary, btnSecondary, card, field, fieldLabel, pill, th } from "../../_ui/look";
+import { btnDanger, btnPrimary, btnSecondary, card, field, fieldLabel, pill, seg, segItem, th } from "../../_ui/look";
 import { GhlNotice } from "../../pipeline/_ui/ghl-notice";
-import { deleteSmartList, deleteUploadedList, loadGhlTags, loadPipelineSource, loadUploadedList, saveSmartList, saveUploadedList, searchGhlByTags } from "../actions";
+import { deleteSmartList, deleteUploadedList, loadGhlTags, loadPipelineSource, loadUploadedList, saveSmartList, saveUploadedList, searchGhlByTags, setUploadedListBoard } from "../actions";
 import { Menu, Svg, TagPicker } from "./bits";
 
-export type Candidate = { contacts: DialContact[]; label: string; sourceKey: string; note?: string };
+/** `board`: who's on the list, so the Single Line Dialer opens on that board (unset: ask first). */
+export type Candidate = { contacts: DialContact[]; label: string; sourceKey: string; note?: string; board?: BoardKey };
 type Report = (c: Candidate | null) => void;
 type Fail = (text: string) => void;
 
 const shortDate = (d: Date | number) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const failed = (e: unknown) => (e instanceof Error ? e.message : "Couldn't reach the server");
 const toolbar = "flex flex-wrap items-center gap-2";
+const DIAL_BOARDS: BoardKey[] = ["sellers", "buyers", "investors", "agents"];
+const boardOptions = DIAL_BOARDS.map((k) => ({ value: k, label: boardOf(k).label }));
+
+/** "Who's on this list?": Sellers, Buyers, Investors or Agent Outreach; picks the board the dialer works on. */
+function WhoMenu({ value, onChange }: { value: BoardKey | null | undefined; onChange: (b: BoardKey) => void }) {
+  return (
+    <Menu
+      icon="board"
+      title="Who's on this list"
+      label={value ? `Calling ${boardOf(value).label}` : "Who's on this list?"}
+      value={value ? [value] : []}
+      options={boardOptions}
+      onChange={([b]) => onChange(b as BoardKey)}
+      className={value ? "" : "[&>button]:border-amber-400 [&>button]:bg-amber-50"}
+    />
+  );
+}
 /** Session controls (skip window, Start dialing): end of the row on desktop, their own line on phones. */
 const toolsSlot = "flex items-center gap-2 max-sm:w-full sm:ml-auto";
 
@@ -61,7 +79,7 @@ export function PipelinePanel({ seed, onLoaded, onError, tools }: { seed?: Pipel
     if (!ready) return onLoaded(null);
     const contacts = picked.length ? ready.contacts.filter((c) => c.stageId && picked.includes(c.stageId)) : ready.contacts;
     const names = ready.stages.filter((s) => picked.includes(s.id)).map((s) => s.name);
-    onLoaded({ contacts, label: [boardOf(board).label, names.length ? names.join(", ") : "All stages"].join(" · "), sourceKey: sourceKey.pipeline(board, picked) });
+    onLoaded({ contacts, label: [boardOf(board).label, names.length ? names.join(", ") : "All stages"].join(" · "), sourceKey: sourceKey.pipeline(board, picked), board });
   }, [ready, picked, board, onLoaded]);
 
   const stages = ready?.stages ?? [];
@@ -106,7 +124,9 @@ export type UploadSeed = { fileName: string; text: string };
 export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tools }: { lists: ListInfo[]; seed?: UploadSeed; onLoaded: Report; onError: Fail; tools: React.ReactNode }) {
   const [lists, setLists] = useState(initialLists);
   const [picked, setPicked] = useState<string | null>(null);
-  const [file, setFile] = useState<{ name: string; rows: string[][]; map: ColumnMap; listName: string } | null>(() => (seed ? fromText(seed.fileName, seed.text) : null));
+  const [file, setFile] = useState<{ name: string; rows: string[][]; map: ColumnMap; listName: string; board?: BoardKey } | null>(() => (seed ? fromText(seed.fileName, seed.text) : null));
+  // The loaded list's contacts, so changing who's on it re-reports them with the new board.
+  const [loaded, setLoaded] = useState<Candidate | null>(null);
   const [busy, start] = useTransition();
   const [editCols, setEditCols] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -137,20 +157,36 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
     start(async () => {
       const r = await loadUploadedList(l.id).catch((e) => ({ error: failed(e) }));
       if ("error" in r) return onError(r.error);
-      onLoaded({ contacts: r.contacts, label: l.name, sourceKey: sourceKey.list(l.id) });
+      const c = { contacts: r.contacts, label: l.name, sourceKey: sourceKey.list(l.id), board: l.board };
+      setLoaded(c);
+      onLoaded(c);
     });
   }
 
   function save() {
     if (!file || !parsed?.rows.length) return;
     start(async () => {
-      const r = await saveUploadedList(file.listName, parsed.rows).catch((e) => ({ error: failed(e) }));
+      const r = await saveUploadedList(file.listName, parsed.rows, file.board).catch((e) => ({ error: failed(e) }));
       if ("error" in r) return onError(r.error);
       setLists((ls) => [r.list, ...ls].slice(0, 20));
       setPicked(r.list.id);
       setFile(null);
-      onLoaded({ contacts: parsed.rows.map((row, i) => rowContact(r.list.id, row, i)), label: r.list.name, sourceKey: sourceKey.list(r.list.id) });
+      const c = { contacts: parsed.rows.map((row, i) => rowContact(r.list.id, row, i)), label: r.list.name, sourceKey: sourceKey.list(r.list.id), board: r.list.board };
+      setLoaded(c);
+      onLoaded(c);
     });
+  }
+
+  function setWho(l: ListInfo, board: BoardKey) {
+    setLists((ls) => ls.map((x) => (x.id === l.id ? { ...x, board } : x)));
+    if (loaded?.sourceKey === sourceKey.list(l.id)) {
+      const c = { ...loaded, board };
+      setLoaded(c);
+      onLoaded(c);
+    }
+    setUploadedListBoard(l.id, board)
+      .then((r) => "error" in r && onError(r.error))
+      .catch((e) => onError(failed(e)));
   }
 
   function remove(id: string) {
@@ -181,6 +217,7 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
           onChange={([id]) => open(id)}
           actions={current ? [{ label: `Delete “${current.name}”`, run: () => remove(current.id) }] : []}
         />
+        {current && !file && <WhoMenu value={current.board} onChange={(b) => setWho(current, b)} />}
         <button type="button" className={btnSecondary} onClick={() => input.current?.click()}>
           <Svg className="h-4 w-4 text-muted">
             <path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
@@ -212,9 +249,26 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
               <button type="button" className={btnSecondary} onClick={() => setFile(null)}>
                 Cancel
               </button>
-              <button type="button" className={btnPrimary} disabled={busy || !parsed.rows.length || !file.listName.trim()} onClick={save}>
+              <button
+                type="button"
+                className={btnPrimary}
+                disabled={busy || !parsed.rows.length || !file.listName.trim() || !file.board}
+                title={file.board ? undefined : "Pick who's on this list"}
+                onClick={save}
+              >
                 {busy ? "Saving…" : `Save ${parsed.rows.length.toLocaleString()} contacts`}
               </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
+            <span className={`text-xs font-medium ${file.board ? "text-muted" : "text-amber-700"}`}>Who&apos;s on this list?</span>
+            <div className={seg} role="radiogroup" aria-label="Who's on this list">
+              {DIAL_BOARDS.map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={file.board === k} className={segItem(file.board === k)} onClick={() => setFile({ ...file, board: k })}>
+                  {boardOf(k).label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -339,6 +393,8 @@ export function GhlPanel({
   const [name, setName] = useState(seeded?.name ?? "");
   const [editing, setEditing] = useState(!initial.length);
   const [busy, start] = useTransition();
+  const [who, setWho] = useState<BoardKey | null>(null);
+  const [loaded, setLoaded] = useState<Candidate | null>(null);
 
   useEffect(() => {
     if (!connected || tags) return;
@@ -356,16 +412,20 @@ export function GhlPanel({
   if (!connected) return <GhlNotice status={{ connected: false, error: null }} what="GHL contacts" />;
 
   function load(r: TagRule, label: string, key: string) {
+    setLoaded(null);
     onLoaded(null);
     start(async () => {
       const res = await searchGhlByTags(r).catch((e) => ({ error: failed(e) }));
       if ("error" in res) return onError(res.error);
-      onLoaded({
+      const c: Candidate = {
         contacts: res.contacts,
         label,
         sourceKey: key,
         note: res.capped ? `first ${res.contacts.length.toLocaleString()} of ${res.total.toLocaleString()} in GHL` : `${res.total.toLocaleString()} in GHL`,
-      });
+        board: who ?? undefined,
+      };
+      setLoaded(c);
+      onLoaded(c);
     });
   }
 
@@ -384,6 +444,7 @@ export function GhlPanel({
     setRule(EMPTY);
     setName("");
     setEditing(true);
+    setLoaded(null);
     onLoaded(null);
   }
 
@@ -427,6 +488,17 @@ export function GhlPanel({
             Edit
           </button>
         )}
+        <WhoMenu
+          value={who}
+          onChange={(b) => {
+            setWho(b);
+            if (loaded) {
+              const c = { ...loaded, board: b };
+              setLoaded(c);
+              onLoaded(c);
+            }
+          }}
+        />
         <div className={toolsSlot}>{tools}</div>
       </div>
 

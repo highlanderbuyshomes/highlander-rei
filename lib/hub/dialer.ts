@@ -150,7 +150,7 @@ export const MAX_LIST_ROWS = 2000;
 export const MAX_LISTS = 20;
 
 export type ListRow = { name: string; phone: string; email: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; contactId?: string; dnc?: boolean };
-export type ListInfo = { id: string; name: string; createdAt: number; count: number };
+export type ListInfo = { id: string; name: string; createdAt: number; count: number; /** Who's on it: the board its Single Line Dialer session uses. */ board?: BoardKey };
 
 /** Plain RFC 4180 CSV: quoted fields (commas, quotes "", newlines), CRLF or LF, a leading BOM. Blank lines dropped. */
 export function parseCsv(text: string): string[][] {
