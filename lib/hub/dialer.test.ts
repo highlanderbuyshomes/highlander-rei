@@ -12,6 +12,8 @@ import {
   parseOutcomeTags,
   resumeIndex,
   rowsFromCsv,
+  matchPhoneColumns,
+  cleanListRows,
   tagSearchFilters,
   upsertPayload,
   uploadTags,
@@ -211,4 +213,18 @@ test("bumpActivity: one more call, latest outbound is the call, first outbound k
   assert.deepEqual(bumpActivity(undefined, at), { calls: 1, texts: 0, firstOut: at, lastOut: { at, kind: "call" }, lastIn: null, firstIn: null });
   const prev = { calls: 3, texts: 2, firstOut: 500, lastOut: { at: 3_000, kind: "text" as const }, lastIn: null, firstIn: 400 };
   assert.deepEqual(bumpActivity(prev, at), { ...prev, calls: 4, lastOut: { at: 3_000, kind: "text" } });
+});
+
+test("rowsFromCsv: several phone columns: first good number is called, the rest ride along", () => {
+  const head = ["First Name", "Last Name", "Phone 1", "Phone 1 Type", "Phone 2", "Mobile 3"];
+  const rows = [head, ["A", "One", "", "Mobile", "6025550101", "(480) 555-0102"], ["B", "Two", "bad", "", "", ""], ["C", "Three", "6025550103", "", "6025550103", "6235550104"]];
+  const map = matchColumns(head);
+  const extra = matchPhoneColumns(head).filter((i) => i !== map.phone);
+  assert.deepEqual(extra, [4, 5]);
+  const r = rowsFromCsv(rows, map, extra);
+  assert.equal(r.noPhone, 1);
+  assert.equal(r.rows[0].phone, "+16025550101");
+  assert.deepEqual(r.rows[0].phones, ["+14805550102"]);
+  assert.deepEqual(r.rows[1].phones, ["+16235550104"]);
+  assert.deepEqual(cleanListRows(r.rows)?.[0].phones, ["+14805550102"]);
 });

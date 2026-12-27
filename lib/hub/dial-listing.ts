@@ -8,4 +8,6 @@ export type DialListing = {
   reasons: string[];
   flexmls?: { href: string; copy: string };
   curbview?: { href: string };
+  /** Other numbers on file to try when the main one doesn't answer (uploaded rows with several phone columns). */
+  phones?: string[];
 };

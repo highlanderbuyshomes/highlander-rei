@@ -418,13 +418,13 @@ function ListingCards({ items }: { items?: DialListing[] }) {
   if (!items?.length) return null;
   const icon = "grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-white hover:border-navy/40";
   return (
-    <Card title={`Calling about${items.length > 1 ? ` · ${items.length} listings` : ""}`}>
+    <Card title={items.some((l) => l.address) ? `Calling about${items.length > 1 ? ` · ${items.length} listings` : ""}` : "Numbers on file"}>
       <div className="grid gap-3 divide-y divide-line">
         {items.map((l) => (
           <div key={l.mlsNumber ?? l.address} className="pt-3 first:pt-0">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold leading-snug text-ink">{l.address}</div>
+                {l.address && <div className="text-sm font-semibold leading-snug text-ink">{l.address}</div>}
                 {l.mlsNumber && <div className="text-[11px] tabular-nums text-muted">MLS #{l.mlsNumber}</div>}
               </div>
               {l.flexmls && (
@@ -438,6 +438,7 @@ function ListingCards({ items }: { items?: DialListing[] }) {
                 </a>
               )}
             </div>
+            {l.phones?.length ? <OtherNumbers phones={l.phones} /> : null}
             {l.reasons.length > 0 && (
               <ul className="mt-2 grid gap-1 border-t border-line pt-2">
                 {l.reasons.map((r) => (
@@ -452,6 +453,26 @@ function ListingCards({ items }: { items?: DialListing[] }) {
         ))}
       </div>
     </Card>
+  );
+}
+
+/** Backup numbers from an uploaded list: each one calls straight to that number. */
+function OtherNumbers({ phones }: { phones: string[] }) {
+  const callLink = useCallLink();
+  return (
+    <div className="mt-2 border-t border-line pt-2">
+      <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted">Other numbers</div>
+      <ul className="grid gap-1">
+        {phones.map((p) => (
+          <li key={p} className="flex items-center justify-between gap-2">
+            <span className="text-sm tabular-nums text-ink">{fmtPhone(p)}</span>
+            <a {...callLink({ phone: p })} title={`Call ${fmtPhone(p)}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-white px-2 text-xs font-medium text-ink hover:border-navy/40 hover:text-navy">
+              Call
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

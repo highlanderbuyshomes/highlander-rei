@@ -59,7 +59,7 @@ export function Menu({
   align = "left",
   className = "",
 }: {
-  icon: keyof typeof ICONS;
+  icon?: keyof typeof ICONS;
   label: string;
   title: string;
   options: MenuOption[];
@@ -80,7 +80,7 @@ export function Menu({
         aria-label={`${title}: ${label}`}
         className={`flex h-9 w-full items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:bg-canvas ${open ? "ring-2 ring-ink/10" : ""}`}
       >
-        <Svg className="h-4 w-4 shrink-0 text-muted">{ICONS[icon]}</Svg>
+        {icon && <Svg className="h-4 w-4 shrink-0 text-muted">{ICONS[icon]}</Svg>}
         <span className="min-w-0 max-w-[220px] flex-1 truncate text-left">{label}</span>
         <Svg className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}>
           <path d="m6 9 6 6 6-6" />
