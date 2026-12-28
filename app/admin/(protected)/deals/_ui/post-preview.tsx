@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- listing photos and brand logos are remote, any host */
-import { BRAND, bedBath, money, placeLine, type FbDeal } from "@/lib/fb-deals/model";
+import { BRAND, bedBath, courtesyLine, money, placeLine, type FbDeal } from "@/lib/fb-deals/model";
 
-export type PostFields = Pick<FbDeal, "style" | "tag" | "headline" | "caption" | "cover" | "city" | "area" | "address" | "hideAddress" | "price" | "arv" | "beds" | "baths" | "sqft">;
+export type PostFields = Pick<FbDeal, "style" | "tag" | "headline" | "caption" | "cover" | "city" | "area" | "address" | "hideAddress" | "price" | "arv" | "beds" | "baths" | "sqft"> & Partial<Pick<FbDeal, "listingAgent" | "permission">>;
 
 const SERIF = "var(--font-hl-serif), 'Cormorant Garamond', Georgia, serif";
 const CYAN = "#4bb9d4";
@@ -17,6 +17,7 @@ export function FbGraphic({ post, width }: { post: PostFields; width: number }) 
   const ink = light ? "#1a1a1a" : "#fff";
   const soft = light ? "#777" : "rgba(255,255,255,.62)";
   const fade = light ? "250,250,248" : "10,14,26";
+  const courtesy = courtesyLine({ listingAgent: post.listingAgent ?? null, permission: post.permission ?? null });
   const stats: [string, string][] = [
     ["Price", money(post.price)],
     ["ARV", money(post.arv)],
@@ -58,6 +59,11 @@ export function FbGraphic({ post, width }: { post: PostFields; width: number }) 
           </span>
           <span>{BRAND.brokerage}</span>
         </div>
+        {courtesy && (
+          <div className="truncate" style={{ marginTop: 6 * s, fontSize: 9.5 * s, color: soft }}>
+            {courtesy}
+          </div>
+        )}
       </div>
     </div>
   );
