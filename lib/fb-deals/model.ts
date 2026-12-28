@@ -172,9 +172,17 @@ export type FbDeal = {
   postUrl: string | null;
   reach: number | null;
   postedAt: string | null;
+  /** Each Facebook group (or the Page) it went to, logged from the deal panel or by Grok. */
+  groupPosts?: GroupPost[];
   createdAt: string;
   updatedAt: string;
 };
+
+/** A Facebook group you post deals in (Deals page → Post to groups). */
+export type FbGroup = { id: string; name: string; url: string | null };
+export type GroupPost = { group: string; url: string | null; at: string; by: "you" | "grok" };
+
+export const cleanUrl = (v: unknown) => (typeof v === "string" && /^https:\/\/\S+$/.test(v.trim()) ? v.trim().slice(0, 500) : null);
 
 export type InquiryStatus = "new" | "replied" | "ghl";
 export const INQUIRY_LABEL: Record<InquiryStatus, string> = { new: "New", replied: "Grok replied", ghl: "In GHL" };
@@ -244,17 +252,17 @@ export function newId(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** What Grok gets for a queued post: everything it needs to publish without opening Highlander. */
-export function grokPayload(d: FbDeal, origin: string) {
+/** What Grok gets for a queued post: everything it needs to publish without opening Highlander. `sig` signs the graphic link. */
+export function grokPayload(d: FbDeal, origin: string, sig: string | null = null) {
   return {
     id: d.id,
     status: d.status,
-    graphicUrl: `${origin}/api/fb-deals/graphic?id=${encodeURIComponent(d.id)}`,
+    graphicUrl: `${origin}/api/fb-deals/graphic?id=${encodeURIComponent(d.id)}${sig ? `&sig=${sig}` : ""}`,
     caption: d.caption,
     headline: d.headline,
     where: d.where,
     when: d.when,
     deal: { city: d.city, area: d.area, price: d.price, arv: d.arv, beds: d.beds, baths: d.baths, sqft: d.sqft, mlsNumber: d.mlsNumber },
-    replyGuide: `Reply fast and friendly as ${BRAND.name}. Give the area (${d.area}), never the street address, and ask for their phone number so Steven can text the address, photos and numbers. Report every comment and message to POST /api/grok/inquiries.`,
+    replyGuide: `Reply fast and friendly as ${BRAND.name}. Give the area (${d.area}), never the street address, and ask them to text ${BRAND.phone} (or leave their number) so Steven can send the address, photos and numbers. Report every comment and message back to Highlander.`,
   };
 }

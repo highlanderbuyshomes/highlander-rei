@@ -1,5 +1,5 @@
 import { kvGet, kvSet } from "@/lib/hub/db";
-import type { FbDeal, FbInquiry, PermissionRecord } from "./model";
+import type { FbDeal, FbGroup, FbInquiry, PermissionRecord } from "./model";
 
 // Kept in hub_kv as two JSON lists: posts are a handful a week, so a table isn't worth a migration yet.
 const DEALS_KEY = "fb_deals";
@@ -56,12 +56,12 @@ export async function updateInquiry(id: string, patch: Partial<FbInquiry>) {
   return next;
 }
 
-export type FbSettings = { autoQueueOnYes: boolean };
+export type FbSettings = { autoQueueOnYes: boolean; groups: FbGroup[] };
 const SETTINGS_KEY = "fb_settings";
 
 /** Off for now: an agent's yes waits for you to press Send to Grok. On: it goes to Grok by itself. */
 export async function loadFbSettings(): Promise<FbSettings> {
-  return { autoQueueOnYes: false, ...((await kvGet<Partial<FbSettings>>(SETTINGS_KEY)) ?? {}) };
+  return { autoQueueOnYes: false, groups: [], ...((await kvGet<Partial<FbSettings>>(SETTINGS_KEY)) ?? {}) };
 }
 
 export async function saveFbSettings(s: FbSettings) {

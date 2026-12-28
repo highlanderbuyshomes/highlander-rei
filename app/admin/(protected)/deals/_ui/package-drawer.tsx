@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { FB_TAGS, STATUS_LABEL, WHEN_LABEL, cleared, defaultCaption, type FbDeal, type FbWhen } from "@/lib/fb-deals/model";
 import { btnPrimary, btnSecondary, field, fieldLabel, iconBtn, pill, seg, segItem } from "../../_ui/look";
 import { Menu } from "../../dialer/_ui/bits";
-import { openFbPackage, saveFbPackage, type ListingSeed, type PermissionKit } from "../actions";
+import { grokCaption, openFbPackage, saveFbPackage, type ListingSeed, type PermissionKit } from "../actions";
 import { AgentPermission } from "./agent-permission";
 import { FacebookGlyph, FbPost } from "./post-preview";
 import { BuyerView } from "./buyer-view";
@@ -26,6 +26,8 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
   const [buyer, setBuyer] = useState(false);
   const [photoUrl, setPhotoUrl] = useState("");
   const [note, setNote] = useState("");
+  const [writing, setWriting] = useState(false);
+  const [writeError, setWriteError] = useState("");
   const [busy, start] = useTransition();
 
   useEffect(() => {
@@ -176,10 +178,31 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
               <section>
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className={sectionTitle.replace("mb-2.5 ", "")}>Caption</span>
-                  <button type="button" className="text-xs font-medium text-navy hover:underline" onClick={() => set({ caption: defaultCaption(deal) })}>
-                    Rewrite from details
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-navy hover:underline disabled:opacity-50"
+                      disabled={writing}
+                      onClick={async () => {
+                        setWriting(true);
+                        setWriteError("");
+                        const r = await grokCaption(deal).catch(() => ({ error: "Grok didn't answer." }) as { text?: string; error?: string });
+                        setWriting(false);
+                        if (r.text) set({ caption: r.text });
+                        else setWriteError(r.error ?? "Grok didn't answer.");
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5" aria-hidden>
+                        <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" strokeLinecap="round" />
+                      </svg>
+                      {writing ? "Grok is writing…" : "Write with Grok"}
+                    </button>
+                    <button type="button" className="text-xs font-medium text-muted hover:text-ink hover:underline" onClick={() => set({ caption: defaultCaption(deal) })}>
+                      Reset
+                    </button>
+                  </div>
                 </div>
+                {writeError && <p className="mb-2 text-xs text-red-700">{writeError}</p>}
                 <textarea className={`${field} h-auto min-h-[200px] py-2 leading-relaxed`} value={deal.caption} maxLength={2000} onChange={(e) => set({ caption: e.target.value })} />
               </section>
 
@@ -203,8 +226,8 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
                 </div>
                 <div className="w-full max-w-[260px] space-y-3 pt-7">
                   <Note title="Agent first, then Grok">Text the listing agent from a Telnyx number. When they reply yes, Highlander reads it and the deal is ready for Grok. You can also mark their answer yourself.</Note>
-                  <Note title="Grok does the posting">Queue it and Grok posts the graphic and caption where you picked, answers comments and messages, and asks for a number. Everything lands in Deals → Inquiries.</Note>
-                  <Note title="What Grok gets">A 1080×1350 graphic, this caption and where to post. You can edit it after it&apos;s queued.</Note>
+                  <Note title="Grok picks it up">Queued deals show up in Grok through the Highlander connector. Grok logs each post and every buyer who comments or messages; texts to (480) 919-2344 come in on their own. Everything lands in Deals → Inquiries.</Note>
+                  <Note title="Groups">Facebook doesn&apos;t let apps post in groups. Each deal has a Post to groups checklist: copy, download, post, tick it off.</Note>
                 </div>
               </div>
             </div>

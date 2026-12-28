@@ -5,7 +5,9 @@ import { requireAdmin } from "@/lib/session";
 import { addContactNote, addTags, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { listingPhotos } from "@/lib/fb-deals/photos";
 import { dealForListing, findDeal, loadDeals, loadFbSettings, loadInquiries, removeDeal, saveDeal, saveFbSettings, updateDeal, updateInquiry } from "@/lib/fb-deals/store";
-import { FB_DEALS_NUMBER, FB_TAGS, PERMISSION_TEMPLATES, cleared, defaultCaption, defaultHeadline, newId, streetOnly, type FbDeal, type FbStatus, type FbWhen, type InquiryStatus } from "@/lib/fb-deals/model";
+import { BRAND, FB_DEALS_NUMBER, FB_TAGS, PERMISSION_TEMPLATES, cleanUrl, cleared, defaultCaption, defaultHeadline, money, newId, streetOnly, type FbDeal, type FbGroup, type FbStatus, type FbWhen, type InquiryStatus } from "@/lib/fb-deals/model";
+import { markPosted } from "@/lib/fb-deals/grok-ops";
+import { grokWrite } from "@/lib/fb-deals/xai";
 import { applyAnswer, noteOnAgent, recordPermission } from "@/lib/fb-deals/permission";
 import { loadListingExtras } from "@/lib/search/listing-extras";
 import { textLines, telnyxSms } from "@/lib/hub/text-lines";
@@ -236,4 +238,96 @@ export async function inquiryToGhl(id: string): Promise<{ ok: boolean; error?: s
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message.slice(0, 160) : "GHL didn't take it." };
   }
+}
+
+// ---- Grok writing (xAI API) and Facebook groups ----
+
+const CAPTION_RULES = `You write Facebook posts for ${BRAND.name}, a Phoenix-area agent with ${BRAND.brokerage}, sharing a discounted home with buyers in Facebook groups.
+Rules: open with "Discounted Home Opportunity". Plain, warm, confident; no hype words like "steal" or "won't last". No hashtags.
+Never give the street address or MLS number: say the area and city. Give beds, baths, square feet and price when known.
+End by asking buyers to text ${BRAND.phone} for the address, photos and numbers. At most 4 emojis. Under 900 characters.
+Reply with the post text only.`;
+
+const ARV_NOTE = "ARV is the estimated value after repairs: mention it only as 'est. ARV'.";
+
+/** Grok writes the caption from the deal's details. */
+export async function grokCaption(d: Pick<FbDeal, "city" | "area" | "beds" | "baths" | "sqft" | "price" | "arv" | "tag" | "caption">): Promise<{ text?: string; error?: string }> {
+  await requireAdmin();
+  const facts = [
+    `City: ${d.city}`,
+    `Area: ${d.area}`,
+    d.beds ? `Beds: ${d.beds}` : null,
+    d.baths ? `Baths: ${d.baths}` : null,
+    d.sqft ? `Sq ft: ${d.sqft}` : null,
+    d.price ? `Price: $${Math.round(d.price).toLocaleString("en-US")}` : null,
+    d.arv ? `Est. ARV: $${Math.round(d.arv).toLocaleString("en-US")} (${ARV_NOTE})` : null,
+    `Tag on the graphic: ${d.tag}`,
+  ].filter(Boolean);
+  try {
+    const text = await grokWrite(CAPTION_RULES, `${facts.join("\n")}\n\nThe current caption, for tone:\n${d.caption}`);
+    return { text: text.slice(0, 2000) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Grok didn't answer." };
+  }
+}
+
+/** Grok drafts a reply to a buyer's comment, message or text. Nothing is sent: you copy it. */
+export async function grokReply(inquiryId: string): Promise<{ text?: string; error?: string }> {
+  await requireAdmin();
+  const inq = (await loadInquiries()).find((i) => i.id === inquiryId);
+  if (!inq) return { error: "That inquiry is gone." };
+  const deal = inq.dealId ? await findDeal(inq.dealId) : null;
+  const where = inq.kind === "text" ? "a text message" : inq.kind === "message" ? "a Facebook message" : "a public Facebook comment";
+  const system = `You reply for ${BRAND.name} (${BRAND.brokerage}) to a buyer asking about a home he shared on Facebook. Reply in ${where}: short (under 300 characters), friendly, human.
+${inq.kind === "comment" ? `It's public: never give the street address; ask them to text ${BRAND.phone} or DM.` : "It's private: you may offer to send the address, photos and numbers, and ask for the best time to talk."}
+Don't promise anything about the price or the seller. Reply with the message only.`;
+  const about = deal ? `The home: ${[deal.beds && `${deal.beds} bd`, deal.baths && `${deal.baths} ba`, deal.sqft && `${deal.sqft} sq ft`].filter(Boolean).join(", ")} in ${deal.area}, ${deal.city}, listed at ${money(deal.price)}.` : "Which home they mean isn't known.";
+  try {
+    return { text: (await grokWrite(system, `${about}\n\n${inq.name} wrote: "${inq.text}"`, 300)).slice(0, 1000) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Grok didn't answer." };
+  }
+}
+
+const GROUP_MAX = 40;
+
+/** Your Facebook groups list (Deals → Post to groups). */
+export async function saveFbGroup(name: string, url: string): Promise<{ groups?: FbGroup[]; error?: string }> {
+  await requireAdmin();
+  const n = name.replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!n) return { error: "Give the group a name." };
+  const link = url.trim() ? cleanUrl(url) : null;
+  if (url.trim() && !link) return { error: "The link should start with https://" };
+  const s = await loadFbSettings();
+  if (s.groups.some((g) => g.name.toLowerCase() === n.toLowerCase())) return { error: "That group is already on the list." };
+  if (s.groups.length >= GROUP_MAX) return { error: `Up to ${GROUP_MAX} groups.` };
+  const groups = [...s.groups, { id: newId("grp"), name: n, url: link }];
+  await saveFbSettings({ ...s, groups });
+  revalidatePath("/admin/deals");
+  return { groups };
+}
+
+export async function removeFbGroup(id: string): Promise<FbGroup[]> {
+  await requireAdmin();
+  const s = await loadFbSettings();
+  const groups = s.groups.filter((g) => g.id !== id);
+  await saveFbSettings({ ...s, groups });
+  revalidatePath("/admin/deals");
+  return groups;
+}
+
+/** You posted a deal in a group yourself (or took it back off the list). */
+export async function setGroupPosted(dealId: string, group: string, posted: boolean): Promise<{ deal?: FbDeal; error?: string }> {
+  await requireAdmin();
+  if (posted) {
+    const r = await markPosted(dealId, { group }, "you");
+    if ("error" in r) return { error: r.error === "no such deal" ? "That deal is gone." : "The listing agent hasn't okayed this deal yet." };
+    revalidatePath("/admin/deals");
+    return { deal: r.deal };
+  }
+  const cur = await findDeal(dealId);
+  if (!cur) return { error: "That deal is gone." };
+  const deal = await updateDeal(dealId, { groupPosts: (cur.groupPosts ?? []).filter((g) => g.group !== group) });
+  revalidatePath("/admin/deals");
+  return { deal: deal ?? undefined };
 }

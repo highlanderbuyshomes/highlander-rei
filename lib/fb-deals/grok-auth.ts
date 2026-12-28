@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /** Grok calls Highlander with `Authorization: Bearer <GROK_API_SECRET>`. Null means allowed; else the error response. */
 export function grokAuth(req: Request): Response | null {
@@ -15,4 +15,27 @@ export function originOf(req: Request) {
   const host = req.headers.get("x-forwarded-host") ?? u.host;
   const proto = req.headers.get("x-forwarded-proto") ?? u.protocol.replace(":", "");
   return `${proto}://${host}`;
+}
+
+const same = (a: string, b: string) => {
+  const x = createHash("sha256").update(a).digest();
+  const y = createHash("sha256").update(b).digest();
+  return timingSafeEqual(x, y);
+};
+
+/** The Grok connector's URL carries the secret: /api/mcp/<GROK_API_SECRET>. */
+export function grokKeyOk(key: string | null | undefined) {
+  const secret = process.env.GROK_API_SECRET;
+  return !!secret && !!key && same(key, secret);
+}
+
+/** A signature for one deal's graphic, so a link Grok was handed opens without a login. Null without a secret. */
+export function graphicSig(id: string) {
+  const secret = process.env.GROK_API_SECRET;
+  return secret ? createHmac("sha256", secret).update(`fb-graphic:${id}`).digest("hex").slice(0, 32) : null;
+}
+
+export function graphicSigOk(id: string, sig: string | null) {
+  const want = graphicSig(id);
+  return !!want && !!sig && same(sig, want);
 }

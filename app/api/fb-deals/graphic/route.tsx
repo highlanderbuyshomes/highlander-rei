@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Satori renders plain <img>, next/image does not apply */
 import { ImageResponse } from "next/og";
 import { requireAdminApi } from "@/lib/session";
-import { grokAuth } from "@/lib/fb-deals/grok-auth";
+import { grokAuth, graphicSigOk } from "@/lib/fb-deals/grok-auth";
 import { BRAND, bedBath, money, placeLine } from "@/lib/fb-deals/model";
 import { findDeal } from "@/lib/fb-deals/store";
 
@@ -36,8 +36,9 @@ async function googleFont(family: string, weight: number) {
 }
 
 export async function GET(req: Request) {
-  if (!(await requireAdminApi()) && grokAuth(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
   const params = new URL(req.url).searchParams;
+  // A signed link (from Grok's queue) opens without a login, so Grok can attach the picture to a post.
+  if (!graphicSigOk(params.get("id") ?? "", params.get("sig")) && !(await requireAdminApi()) && grokAuth(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
   const deal = await findDeal(params.get("id") ?? "");
   if (!deal) return Response.json({ error: "no such deal" }, { status: 404 });
 

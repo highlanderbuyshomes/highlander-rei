@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { PermissionRecords } from "./permission-records";
-import { INQUIRY_KIND_LABEL, INQUIRY_LABEL, STATUS_LABEL, STATUS_STEP, cleared, money, whereLabel, type FbDeal, type FbInquiry, type FbStatus, type InquiryStatus, type PermissionRecord } from "@/lib/fb-deals/model";
+import { INQUIRY_KIND_LABEL, INQUIRY_LABEL, STATUS_LABEL, STATUS_STEP, cleared, money, whereLabel, type FbDeal, type FbGroup, type FbInquiry, type FbStatus, type InquiryStatus, type PermissionRecord } from "@/lib/fb-deals/model";
 import { avatar, btnDanger, btnPrimary, btnSecondary, card, chip, errBox, iconBtn, pageWide, pill, statLabel, statValue, subTab, subTabRow, th, type Tone } from "../../_ui/look";
-import { deleteFbDeal, inquiryToGhl, repostFbDeal, setAutoQueueOnYes, setInquiryStatus, type ListingSeed } from "../actions";
+import { deleteFbDeal, grokReply, inquiryToGhl, repostFbDeal, setAutoQueueOnYes, setInquiryStatus, type ListingSeed } from "../actions";
+import { GroupPosts } from "./group-posts";
+import { GrokConnector } from "./grok-connector";
 import { AgentPermission } from "./agent-permission";
 import { PackageDrawer } from "./package-drawer";
 import { FacebookGlyph } from "./post-preview";
@@ -36,7 +38,25 @@ const initials = (name: string) =>
 
 const seedOf = (d: FbDeal): ListingSeed => ({ listingId: d.listingId, mlsNumber: d.mlsNumber, address: d.address, city: d.city, zip: d.zip, subdivision: null, price: d.price, arv: d.arv, beds: d.beds, baths: d.baths, sqft: d.sqft, reasons: d.reasons });
 
-export function DealsView({ deals, inquiries, records, tab, grokReady, autoQueue }: { deals: FbDeal[]; inquiries: FbInquiry[]; records: PermissionRecord[]; tab: "deals" | "inquiries" | "permissions"; grokReady: boolean; autoQueue: boolean }) {
+export function DealsView({
+  deals,
+  inquiries,
+  records,
+  tab,
+  autoQueue,
+  groups,
+  connectorUrl,
+  xaiReady,
+}: {
+  deals: FbDeal[];
+  inquiries: FbInquiry[];
+  records: PermissionRecord[];
+  tab: "deals" | "inquiries" | "permissions";
+  autoQueue: boolean;
+  groups: FbGroup[];
+  connectorUrl: string | null;
+  xaiReady: boolean;
+}) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<FbDeal | null>(null);
@@ -74,13 +94,8 @@ export function DealsView({ deals, inquiries, records, tab, grokReady, autoQueue
       </nav>
 
       <div className={`${pageWide} space-y-4`}>
-        {!grokReady && (
-          <div className="rounded-lg border border-amber-600/20 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-800">
-            Grok isn&apos;t connected yet. Packages save and queue here, but nothing posts until Grok is set up with Highlander&apos;s key (GROK_API_SECRET).
-          </div>
-        )}
-
         <AutoQueue on={autoQueue} onChanged={() => router.refresh()} />
+        <GrokConnector url={connectorUrl} xaiReady={xaiReady} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map(([label, value, hint]) => (
@@ -230,7 +245,7 @@ export function DealsView({ deals, inquiries, records, tab, grokReady, autoQueue
         )}
       </div>
 
-      {open && <DealPanel deal={open} inquiries={byDeal.get(open.id) ?? []} onClose={() => setOpenId(null)} onEdit={() => setEditing(open)} onChanged={() => router.refresh()} />}
+      {open && <DealPanel deal={open} groups={groups} inquiries={byDeal.get(open.id) ?? []} onClose={() => setOpenId(null)} onEdit={() => setEditing(open)} onChanged={() => router.refresh()} />}
       {editing && (
         <PackageDrawer
           seed={seedOf(editing)}
@@ -242,7 +257,7 @@ export function DealsView({ deals, inquiries, records, tab, grokReady, autoQueue
   );
 }
 
-function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDeal; inquiries: FbInquiry[]; onClose: () => void; onEdit: () => void; onChanged: () => void }) {
+function DealPanel({ deal, groups, inquiries, onClose, onEdit, onChanged }: { deal: FbDeal; groups: FbGroup[]; inquiries: FbInquiry[]; onClose: () => void; onEdit: () => void; onChanged: () => void }) {
   const [busy, start] = useTransition();
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
@@ -289,6 +304,10 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
           <div className="border-b border-line py-4">
             <div className={`${th} mb-2.5`}>Listing agent&apos;s okay</div>
             <AgentPermission deal={deal} kit={null} onDeal={() => onChanged()} />
+          </div>
+          <div className="border-b border-line py-4">
+            <div className={`${th} mb-2.5`}>Post to groups</div>
+            <GroupPosts key={deal.id} deal={deal} groups={groups} onChanged={onChanged} />
           </div>
           <div className="flex items-center justify-between py-3">
             <span className={th}>Inquiries · {inquiries.length}</span>
@@ -382,6 +401,7 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
 function InquiryActions({ inq, postUrl, compact = false, onDone }: { inq: FbInquiry; postUrl: string | null; compact?: boolean; onDone: () => void }) {
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
+  const [draft, setDraft] = useState("");
   const small = "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink transition-colors hover:bg-canvas disabled:opacity-50";
   return (
     <div className={compact ? "flex flex-wrap justify-end gap-1.5" : "flex flex-wrap gap-1.5"}>
@@ -422,10 +442,38 @@ function InquiryActions({ inq, postUrl, compact = false, onDone }: { inq: FbInqu
           Mark handled
         </button>
       )}
+      <button
+        type="button"
+        className={small}
+        disabled={busy}
+        title="Grok drafts a reply for you to copy. Nothing is sent."
+        onClick={() =>
+          start(async () => {
+            const r = await grokReply(inq.id);
+            setError(r.error ?? "");
+            setDraft(r.text ?? "");
+          })
+        }
+      >
+        {busy ? "…" : "Draft reply"}
+      </button>
       {!compact && postUrl && (
         <a className={small} href={postUrl} target="_blank" rel="noopener noreferrer">
           Reply in Facebook ↗
         </a>
+      )}
+      {draft && (
+        <div className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-left text-xs text-ink">
+          <p className="whitespace-pre-wrap">{draft}</p>
+          <div className="mt-1.5 flex gap-3">
+            <button type="button" className="font-medium text-navy hover:underline" onClick={() => navigator.clipboard?.writeText(draft).catch(() => {})}>
+              Copy
+            </button>
+            <button type="button" className="text-muted hover:text-ink" onClick={() => setDraft("")}>
+              Dismiss
+            </button>
+          </div>
+        </div>
       )}
       {error && <div className={`${errBox} w-full !px-3 !py-2 text-xs`}>{error}</div>}
     </div>
