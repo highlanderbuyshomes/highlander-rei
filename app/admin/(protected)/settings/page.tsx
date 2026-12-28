@@ -40,6 +40,7 @@ export default async function SettingsPage({
   const hubSettings = activeTab === "boards" ? await loadHubSettings() : null;
   const dialerOutcomes = activeTab === "dialer" ? await loadOutcomes() : null;
   const lines = activeTab === "numbers" ? await textLines().catch(() => []) : null;
+  const myCell = activeTab === "numbers" ? ((await prisma.adminUser.findUnique({ where: { id: me.userId }, select: { forwardingPhone: true } }))?.forwardingPhone ?? null) : null;
   const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
   return (
@@ -53,6 +54,7 @@ export default async function SettingsPage({
       hubSettings={hubSettings}
       dialerOutcomes={dialerOutcomes}
       textLines={lines}
+      myCell={myCell}
       arvRun={arvRun && { createdAt: arvRun.createdAt, summary: arvRun.summary as unknown as ArvAccuracySummary }}
       arvSamples={arvSamples}
       dialerConfigured={dialerConfigured}

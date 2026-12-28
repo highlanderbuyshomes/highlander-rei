@@ -7,6 +7,7 @@
 
 import { usePathname } from "next/navigation";
 import { useBoard, useCallLink, type CallLink } from "./board-context";
+import { CallFromSelect, useCallFrom } from "./call-chooser";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import type { DialListing } from "@/lib/hub/dial-listing";
@@ -122,6 +123,14 @@ export function BuyerDialer({
   const [ctx, setCtx] = useState<Ctx | null>(null);
   const [ignoreRecent, setIgnoreRecent] = useState(!!single);
   const [now0] = useState(() => Date.now());
+  // Call from: picked on a start screen (defaulted to this board's number), then every Call goes straight out on it.
+  const { numbers, setAuto } = useCallFrom();
+  const [started, setStarted] = useState(!!single);
+  const askFrom = !started && !!numbers?.some((n) => n.via === "telnyx");
+  useEffect(() => {
+    if (started && !single) setAuto(true);
+    return () => setAuto(false);
+  }, [started, single, setAuto]);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -165,6 +174,26 @@ export function BuyerDialer({
                   Call them anyway
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      ) : askFrom ? (
+        <div className="grid h-full place-items-center p-6">
+          <div className="w-full max-w-sm p-6">
+            <h2 className="text-lg font-semibold">Ready to dial</h2>
+            <p className="mt-1 text-sm text-muted">
+              {pick.queue.length.toLocaleString()} {pick.queue.length === 1 ? board.noun : board.nounPlural} to call. Pick the number they&apos;ll see.
+            </p>
+            <div className="mt-5">
+              <CallFromSelect />
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button onClick={() => ref.current?.close()} className={`${btn} text-muted hover:bg-canvas`}>
+                Cancel
+              </button>
+              <button onClick={() => setStarted(true)} className={`${btn} bg-navy text-white hover:bg-navy-deep`}>
+                Start dialing
+              </button>
             </div>
           </div>
         </div>
@@ -272,7 +301,12 @@ function Session({
             {skipped ? ` · ${skipped} skipped` : ""}
           </span>
         )}
-        <button onClick={onExit} aria-label="Close" title="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink">
+        {!single && (
+          <div className="ml-auto max-sm:hidden">
+            <CallFromSelect compact />
+          </div>
+        )}
+        <button onClick={onExit} aria-label="Close" title="Close" className={`${single ? "ml-auto" : "ml-2 max-sm:ml-auto"} grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink`}>
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
         </button>
         {!single && (

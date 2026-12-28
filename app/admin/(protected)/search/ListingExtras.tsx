@@ -8,7 +8,7 @@ import { AgentRow, loadAgents, type ReachListing } from "./AgentReach";
 /** Listing agents (Call / Text / Email) on a Deal Search listing: the Detail view and the map card. */
 export default function ListingExtrasPanel({ listing, compact = false }: { listing: ReachListing; compact?: boolean }) {
   return (
-    <CallChooserHost>
+    <CallChooserHost prefer="agents">
       <Panel listing={listing} compact={compact} />
     </CallChooserHost>
   );

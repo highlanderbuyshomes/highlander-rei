@@ -45,3 +45,25 @@ export function replyNote(m: InboundText): string {
   const head = m.to ? `Text reply to Telnyx ${m.to}:` : "Text reply (Telnyx):";
   return [head, m.text, ...m.media.map((u) => `Picture: ${u}`)].filter(Boolean).join("\n");
 }
+
+/** What we ask Telnyx to hand back on every event of a call Highlander placed: who to ring once they answer. */
+export type CallState = { k: "hlr"; cell: string; from: string };
+
+export const encodeCallState = (s: CallState) => Buffer.from(JSON.stringify(s)).toString("base64");
+
+export function decodeCallState(v: unknown): CallState | null {
+  if (typeof v !== "string" || !v) return null;
+  try {
+    const s = JSON.parse(Buffer.from(v, "base64").toString("utf8")) as Partial<CallState>;
+    return s.k === "hlr" && typeof s.cell === "string" && typeof s.from === "string" ? { k: "hlr", cell: s.cell, from: s.from } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A Call Control event for one of Highlander's calls: the event, the call's id and our state. */
+export function callEvent(body: unknown): { type: string; callControlId: string; state: CallState | null } | null {
+  const data = (body as { data?: { event_type?: string; payload?: { call_control_id?: string; client_state?: string } } } | null)?.data;
+  if (!data?.event_type || !data.payload?.call_control_id) return null;
+  return { type: data.event_type, callControlId: data.payload.call_control_id, state: decodeCallState(data.payload.client_state) };
+}

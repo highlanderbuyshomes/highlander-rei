@@ -1,54 +1,63 @@
 "use server";
 
+import { headers } from "next/headers";
 import { requireUser } from "@/lib/session";
-import { ghl, ghlConfig } from "@/lib/hub/ghl";
-import { myDialer, myDialerConfigured } from "@/lib/hub/my-dialer";
-import { swr } from "@/lib/hub/swr";
+import { prisma } from "@/lib/prisma";
+import { textLines } from "@/lib/hub/text-lines";
+import { numberKey, type NumberRole } from "@/lib/hub/number-roles";
+import { hangupCall, startCall, telnyxVoiceReady } from "@/lib/hub/telnyx-calls";
 
-export type CallLines = {
-  /** The GHL sub-account's phone number (calls placed in LeadConnector ring from it). */
-  ghl: string | null;
-  /** The Telnyx number My Dialer calls from; null when My Dialer isn't connected. */
-  telnyx: { number: string | null; cellReady: boolean; error?: string } | null;
+/** A number a call can go out on: a GHL number (opens the contact in GHL) or a Telnyx number (Highlander places the call). */
+export type CallNumber = { id: string; via: "ghl" | "telnyx"; number: string; label: string; role: NumberRole | null; blocked?: string };
+export type CallLines = { numbers: CallNumber[]; cell: string | null };
+
+const e164 = (v: string) => {
+  const d = v.replace(/\D/g, "");
+  return d.length === 10 ? `+1${d}` : d.length === 11 && d.startsWith("1") ? `+${d}` : v.startsWith("+") && d.length >= 10 ? `+${d}` : null;
 };
 
-async function ghlNumber(): Promise<string | null> {
-  const cfg = ghlConfig();
-  if (!cfg) return null;
-  const { value } = await swr(
-    "ghl-location-phone",
-    3600_000,
-    24 * 3600_000,
-    async () => (await ghl<{ location?: { phone?: string | null } }>(`/locations/${cfg.locationId}`)).location?.phone || null,
-  );
-  return value;
-}
-
-/** The two numbers a call can go out on, for the "Call from" picker. */
+/** Every number to call from, with why a Telnyx one can't be used yet. */
 export async function callLines(): Promise<CallLines> {
   const { userId } = await requireUser();
-  const [ghlNum, me] = await Promise.all([
-    ghlNumber().catch(() => null),
-    myDialerConfigured()
-      ? myDialer<{ hasForwardingPhone: boolean; fromNumber: string | null }>(userId, "/api/users/me").catch((e: Error) => ({ error: e.message }))
-      : Promise.resolve(null),
-  ]);
+  const [lines, me] = await Promise.all([textLines().catch(() => []), prisma.adminUser.findUnique({ where: { id: userId }, select: { forwardingPhone: true } })]);
+  const cell = me?.forwardingPhone ?? null;
+  const voice = telnyxVoiceReady();
   return {
-    ghl: ghlNum,
-    telnyx: !me ? null : "error" in me ? { number: null, cellReady: false, error: me.error } : { number: me.fromNumber, cellReady: me.hasForwardingPhone },
+    cell,
+    numbers: lines.map((l) => ({
+      id: l.id,
+      via: l.via,
+      number: l.number,
+      label: l.label,
+      role: l.role,
+      ...(l.via === "telnyx" && !voice
+        ? { blocked: "Add TELNYX_CONNECTION_ID to Highlander's Vercel settings to call from Telnyx." }
+        : l.via === "telnyx" && !cell
+          ? { blocked: "Add your cell in Settings → Phone Numbers: Telnyx rings it once they answer." }
+          : {}),
+    })),
   };
 }
 
-/** Calls `to` from this user's Telnyx number; once they answer, Telnyx rings the user's cell and bridges. */
-export async function telnyxCall(to: string): Promise<{ callId: string } | { error: string }> {
+/** Calls `to` from one of our Telnyx numbers; once they answer, Telnyx rings this user's cell and bridges. */
+export async function telnyxCall(to: string, from: string): Promise<{ callId: string } | { error: string }> {
   const { userId } = await requireUser();
-  if (!myDialerConfigured()) return { error: "My Dialer isn't connected." };
-  const res = await myDialer<{ callId: string }>(userId, "/api/calls/adhoc", { method: "POST", body: { to } }).catch((e: Error) => ({ error: e.message }));
-  return "error" in res ? { error: res.error } : { callId: res.callId };
+  const dest = e164(to);
+  if (!dest) return { error: "No valid phone number for this contact." };
+  const [lines, me] = await Promise.all([textLines().catch(() => []), prisma.adminUser.findUnique({ where: { id: userId }, select: { forwardingPhone: true } })]);
+  const line = lines.find((l) => l.via === "telnyx" && numberKey(l.number) === numberKey(from));
+  if (!line) return { error: "That number isn't on Highlander's Telnyx account." };
+  const cell = me?.forwardingPhone && e164(me.forwardingPhone);
+  if (!cell) return { error: "Add your cell in Settings → Phone Numbers first." };
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return { error: "Couldn't work out Highlander's address." };
+  const r = await startCall({ to: dest, from: line.number, cell, webhookUrl: `https://${host}/api/telnyx/call-webhook` });
+  return r.ok ? { callId: r.callControlId } : { error: r.error };
 }
 
 export async function telnyxHangup(callId: string): Promise<{ ok: true } | { error: string }> {
-  const { userId } = await requireUser();
-  const res = await myDialer<{ ok: true }>(userId, `/api/calls/adhoc/${encodeURIComponent(callId)}/hangup`, { method: "POST" }).catch((e: Error) => ({ error: e.message }));
-  return "error" in res ? { error: res.error } : { ok: true };
+  await requireUser();
+  const r = await hangupCall(callId);
+  return r.ok ? { ok: true } : { error: r.error };
 }

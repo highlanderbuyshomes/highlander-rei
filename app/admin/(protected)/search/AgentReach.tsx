@@ -220,7 +220,7 @@ export function AgentRow({ agent, listing, onAction, showEmail = false }: { agen
 /** One icon in the Deal Intelligence row; opens a floating card with the listing agents to call or text. */
 export function RowReach({ listing, className }: { listing: ReachListing; className?: string }) {
   return (
-    <CallChooserHost>
+    <CallChooserHost prefer="agents">
       <RowReachInner listing={listing} className={className} />
     </CallChooserHost>
   );
