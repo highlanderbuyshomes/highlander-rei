@@ -4,8 +4,13 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/session";
 import { addContactNote, addTags, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { listingPhotos } from "@/lib/fb-deals/photos";
-import { dealForListing, findDeal, loadDeals, loadInquiries, removeDeal, saveDeal, updateDeal, updateInquiry } from "@/lib/fb-deals/store";
-import { FB_TAGS, defaultCaption, defaultHeadline, newId, streetOnly, type FbDeal, type FbStatus, type FbWhen, type InquiryStatus } from "@/lib/fb-deals/model";
+import { dealForListing, findDeal, loadDeals, loadFbSettings, loadInquiries, removeDeal, saveDeal, saveFbSettings, updateDeal, updateInquiry } from "@/lib/fb-deals/store";
+import { FB_DEALS_NUMBER, FB_TAGS, PERMISSION_TEMPLATES, cleared, defaultCaption, defaultHeadline, newId, streetOnly, type FbDeal, type FbStatus, type FbWhen, type InquiryStatus } from "@/lib/fb-deals/model";
+import { applyAnswer, noteOnAgent, recordPermission } from "@/lib/fb-deals/permission";
+import { loadListingExtras } from "@/lib/search/listing-extras";
+import { textLines, telnyxSms } from "@/lib/hub/text-lines";
+import { pickDefault } from "@/lib/hub/number-roles";
+import { senderFirstName } from "../search/agent-lead";
 
 export type ListingSeed = {
   listingId: string;
@@ -31,15 +36,34 @@ export async function packagedListings(): Promise<Record<string, FbStatus>> {
 const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 /** The listing's saved package, or a fresh one built from the listing; plus its MLS photos. */
-export async function openFbPackage(seed: ListingSeed): Promise<{ deal: FbDeal; saved: boolean }> {
+export type PermissionKit = {
+  /** The listing's agents with a phone. */
+  agents: { name: string; phone: string; role: string }[];
+  /** Telnyx numbers the permission text can go from (replies come back to Highlander). */
+  lines: { number: string; label: string }[];
+  defaultFrom: string | null;
+  me: string;
+  problem: string | null;
+};
+
+async function permissionKit(listingId: string): Promise<PermissionKit> {
+  const [extras, lines, me] = await Promise.all([loadListingExtras(listingId).catch(() => null), textLines().catch(() => []), senderFirstName().catch(() => "Steven")]);
+  const tel = lines.filter((l) => l.via === "telnyx" && !l.disabled);
+  const agents = (extras?.agents ?? []).filter((a) => a.phone).map((a) => ({ name: a.name, phone: a.phone!, role: a.role }));
+  const problem = !tel.length ? "No Telnyx number can text yet. Permission texts go from Telnyx so the agent's reply comes back here." : !agents.length ? (extras?.mlsError ? "The MLS lookup for the listing agent failed. Try again in a moment." : "No phone number for the listing agent on this record.") : null;
+  return { agents, lines: tel.map((l) => ({ number: l.number, label: l.label })), defaultFrom: tel.find((l) => l.number.replace(/\D/g, "").endsWith(FB_DEALS_NUMBER.slice(-10)))?.number ?? pickDefault(tel, "agents", null)?.number ?? null, me, problem };
+}
+
+export async function openFbPackage(seed: ListingSeed): Promise<{ deal: FbDeal; saved: boolean; kit: PermissionKit }> {
   await requireAdmin();
-  const [existing, photos] = await Promise.all([dealForListing(seed.listingId), listingPhotos(seed.mlsNumber)]);
-  if (existing) return { deal: { ...existing, photos: existing.photos.length ? existing.photos : photos }, saved: true };
+  const [existing, photos, kit] = await Promise.all([dealForListing(seed.listingId), listingPhotos(seed.mlsNumber), permissionKit(seed.listingId)]);
+  if (existing) return { deal: { ...existing, permission: existing.permission ?? null, photos: existing.photos.length ? existing.photos : photos }, saved: true, kit };
   const area = seed.subdivision ? titleCase(seed.subdivision) : streetOnly(seed.address);
   const base = { ...seed, area, reasons: seed.reasons.slice(0, 3) };
   const now = new Date().toISOString();
   return {
     saved: false,
+    kit,
     deal: {
       id: newId("fb"),
       ...base,
@@ -53,6 +77,7 @@ export async function openFbPackage(seed: ListingSeed): Promise<{ deal: FbDeal; 
       where: { page: true, groups: true, marketplace: false },
       when: "next",
       status: "draft",
+      permission: null,
       postUrl: null,
       reach: null,
       postedAt: null,
@@ -66,12 +91,20 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const url = (v: unknown) => (typeof v === "string" && /^https:\/\/\S+$/.test(v) ? v.slice(0, 1000) : null);
 
-/** Save the package; `queue` hands it to Grok. A posted package stays posted when edited. */
+/** Save the package; `queue` hands it to Grok, which needs the listing agent's yes first. */
 export async function saveFbPackage(input: FbDeal, queue: boolean): Promise<FbDeal> {
   await requireAdmin();
   const prev = await findDeal(input.id);
+  if (queue && !(prev && cleared(prev.status))) throw new Error("The listing agent hasn't said yes yet.");
+  const deal = cleanDeal(input, prev, queue);
+  await saveDeal(deal);
+  revalidatePath("/admin/deals");
+  return deal;
+}
+
+function cleanDeal(input: FbDeal, prev: FbDeal | null, queue: boolean): FbDeal {
   const photos = (Array.isArray(input.photos) ? input.photos : []).map(url).filter((u): u is string => !!u).slice(0, 20);
-  const deal: FbDeal = {
+  return {
     id: prev?.id ?? (/^fb_[a-z0-9]+$/.test(input.id) ? input.id : newId("fb")),
     listingId: str(input.listingId, 120),
     mlsNumber: str(input.mlsNumber, 40),
@@ -95,19 +128,77 @@ export async function saveFbPackage(input: FbDeal, queue: boolean): Promise<FbDe
     where: { page: !!input.where?.page, groups: !!input.where?.groups, marketplace: !!input.where?.marketplace },
     when: (["next", "evening", "morning"] as FbWhen[]).includes(input.when) ? input.when : "next",
     status: prev?.status === "posted" ? "posted" : queue ? "queued" : (prev?.status ?? "draft"),
+    permission: prev?.permission ?? null,
     postUrl: prev?.postUrl ?? null,
     reach: prev?.reach ?? null,
     postedAt: prev?.postedAt ?? null,
     createdAt: prev?.createdAt ?? new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
+}
+
+/** Text the listing agent for permission (from a Telnyx number) and save the package as waiting on them. */
+export async function askAgentPermission(input: FbDeal, ask: { agentName: string; agentPhone: string; from: string; template: string; text: string }): Promise<{ deal: FbDeal } | { error: string }> {
+  await requireAdmin();
+  const text = ask.text.trim().slice(0, 640);
+  if (!text) return { error: "Write the message first." };
+  if (!/\d{10}/.test(ask.agentPhone.replace(/\D/g, ""))) return { error: "That agent phone number doesn't look right." };
+  const kit = await permissionKit(str(input.listingId, 120));
+  if (!kit.lines.some((l) => l.number === ask.from)) return { error: "Pick one of Highlander's Telnyx numbers to text from." };
+  try {
+    await telnyxSms(ask.from, ask.agentPhone, text);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message.slice(0, 200) : "Telnyx didn't send it." };
+  }
+  const prev = await findDeal(input.id);
+  const base = cleanDeal(input, prev, false);
+  const deal: FbDeal = {
+    ...base,
+    status: base.status === "posted" || base.status === "queued" ? base.status : "asking",
+    permission: {
+      agentName: str(ask.agentName, 80),
+      agentPhone: str(ask.agentPhone, 30),
+      from: ask.from,
+      template: PERMISSION_TEMPLATES.some((t) => t.id === ask.template) ? ask.template : "custom",
+      text,
+      sentAt: new Date().toISOString(),
+      reply: null,
+      replyAt: null,
+      answer: null,
+      answeredBy: null,
+    },
+  };
   await saveDeal(deal);
+  await recordPermission(deal, { kind: "asked", from: ask.from, to: deal.permission!.agentPhone, text, answer: null });
+  await noteOnAgent({ name: deal.permission!.agentName, phone: deal.permission!.agentPhone }, deal, text);
   revalidatePath("/admin/deals");
-  return deal;
+  return { deal };
+}
+
+/** The agent answered some other way (call, email): mark it yourself. */
+export async function markAgentAnswer(id: string, answer: "yes" | "no"): Promise<FbDeal | null> {
+  await requireAdmin();
+  const deal = await findDeal(id);
+  if (!deal) return null;
+  const withAsk: FbDeal = deal.permission
+    ? deal
+    : { ...deal, permission: { agentName: "Listing agent", agentPhone: "", from: "", template: "manual", text: "", sentAt: new Date().toISOString(), reply: null, replyAt: null, answer: null, answeredBy: null } };
+  if (!deal.permission) await updateDeal(id, { permission: withAsk.permission });
+  const next = await applyAnswer(withAsk, answer, "manual", null, await senderFirstName().catch(() => null));
+  revalidatePath("/admin/deals");
+  return next;
+}
+
+export async function setAutoQueueOnYes(on: boolean) {
+  await requireAdmin();
+  await saveFbSettings({ ...(await loadFbSettings()), autoQueueOnYes: on });
+  revalidatePath("/admin/deals");
 }
 
 export async function repostFbDeal(id: string) {
   await requireAdmin();
+  const deal = await findDeal(id);
+  if (!deal || !cleared(deal.status)) throw new Error("The listing agent hasn't said yes yet.");
   await updateDeal(id, { status: "queued" });
   revalidatePath("/admin/deals");
 }

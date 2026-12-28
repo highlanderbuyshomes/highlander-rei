@@ -3,10 +3,11 @@
 /* eslint-disable @next/next/no-img-element -- listing photos are remote MLS media */
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { FB_TAGS, STATUS_LABEL, WHEN_LABEL, defaultCaption, type FbDeal, type FbWhen } from "@/lib/fb-deals/model";
+import { FB_TAGS, STATUS_LABEL, WHEN_LABEL, cleared, defaultCaption, type FbDeal, type FbWhen } from "@/lib/fb-deals/model";
 import { btnPrimary, btnSecondary, field, fieldLabel, iconBtn, pill, seg, segItem } from "../../_ui/look";
 import { Menu } from "../../dialer/_ui/bits";
-import { openFbPackage, saveFbPackage, type ListingSeed } from "../actions";
+import { openFbPackage, saveFbPackage, type ListingSeed, type PermissionKit } from "../actions";
+import { AgentPermission } from "./agent-permission";
 import { FacebookGlyph, FbPost } from "./post-preview";
 import { BuyerView } from "./buyer-view";
 
@@ -19,6 +20,7 @@ const sectionTitle = "mb-2.5 text-[11px] font-semibold uppercase tracking-[0.08e
 export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: ListingSeed; onClose: () => void; onSaved?: (d: FbDeal) => void }) {
   const [seed] = useState(seedProp);
   const [deal, setDeal] = useState<FbDeal | null>(null);
+  const [kit, setKit] = useState<PermissionKit | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [buyer, setBuyer] = useState(false);
@@ -29,7 +31,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
   useEffect(() => {
     let live = true;
     openFbPackage(seed).then(
-      (r) => live && (setDeal(r.deal), setSaved(r.saved)),
+      (r) => live && (setDeal(r.deal), setSaved(r.saved), setKit(r.kit)),
       () => live && setError("Couldn't load this listing. Try again."),
     );
     return () => {
@@ -58,8 +60,8 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
         onSaved?.(next);
         if (queue) onClose();
         else flash("Saved");
-      } catch {
-        flash("Couldn't save. Try again.");
+      } catch (e) {
+        flash(e instanceof Error && e.message ? e.message : "Couldn't save. Try again.");
       }
     });
 
@@ -92,6 +94,21 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[360px_1fr]">
             <div className="min-h-0 space-y-6 overflow-y-auto border-r border-line bg-white px-5 py-5">
+              <section>
+                <div className={sectionTitle}>1 · Listing agent&apos;s okay</div>
+                <AgentPermission
+                  deal={deal}
+                  kit={kit}
+                  onDeal={(d) => {
+                    setDeal((cur) => (cur ? { ...cur, status: d.status, permission: d.permission, id: d.id } : d));
+                    setSaved(true);
+                    onSaved?.(d);
+                  }}
+                />
+              </section>
+
+              <div className="border-t border-line pt-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">2 · The post</div>
+
               <section>
                 <div className={sectionTitle}>Look</div>
                 <div className={`${seg} w-full`}>
@@ -185,9 +202,9 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
                   <FbPost post={deal} width={380} className="rounded-xl border border-line shadow-[0_1px_2px_rgba(17,17,16,0.04)]" />
                 </div>
                 <div className="w-full max-w-[260px] space-y-3 pt-7">
+                  <Note title="Agent first, then Grok">Text the listing agent from a Telnyx number. When they reply yes, Highlander reads it and the deal is ready for Grok. You can also mark their answer yourself.</Note>
                   <Note title="Grok does the posting">Queue it and Grok posts the graphic and caption where you picked, answers comments and messages, and asks for a number. Everything lands in Deals → Inquiries.</Note>
                   <Note title="What Grok gets">A 1080×1350 graphic, this caption and where to post. You can edit it after it&apos;s queued.</Note>
-                  <Note title="Before it goes out">Keep the eXp Realty line on, and get the listing agent&apos;s okay before advertising someone else&apos;s listing.</Note>
                 </div>
               </div>
             </div>
@@ -196,7 +213,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
 
         <footer className="flex items-center gap-2 border-t border-line bg-white px-5 py-3">
           <span className="mr-auto text-sm text-muted" aria-live="polite">
-            {note}
+            {note || (deal && !cleared(deal.status) ? (deal.status === "declined" ? "The agent said no, so this one stays off Facebook." : "Send to Grok unlocks when the listing agent says yes.") : "")}
           </span>
           {deal && (
             <>
@@ -221,7 +238,13 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
               <button type="button" className={btnSecondary} disabled={busy} onClick={() => save(false)}>
                 Save
               </button>
-              <button type="button" className={btnPrimary} disabled={busy || (!deal.where.page && !deal.where.groups && !deal.where.marketplace)} onClick={() => save(true)}>
+              <button
+                type="button"
+                className={btnPrimary}
+                title={cleared(deal.status) ? undefined : "Grok gets it once the listing agent says yes"}
+                disabled={busy || !cleared(deal.status) || (!deal.where.page && !deal.where.groups && !deal.where.marketplace)}
+                onClick={() => save(true)}
+              >
                 <FacebookGlyph className="h-3.5 w-3.5" />
                 {deal.status === "posted" ? "Save changes" : deal.status === "queued" ? "Update Grok queue" : "Send to Grok"}
               </button>

@@ -38,3 +38,31 @@ describe("photosFrom", () => {
     expect(photosFrom({ Media: "nope" })).toEqual([]);
   });
 });
+
+import { fillPermission, readAgentReply, PERMISSION_TEMPLATES, cleared } from "./model";
+import { statusAfter } from "./permission";
+
+describe("listing agent permission", () => {
+  it("reads yes", () => {
+    for (const t of ["Yes", "sure go ahead", "No problem!", "That's fine with me", "ok", "I don't mind at all", "👍", "Yeah feel free"]) expect(readAgentReply(t), t).toBe("yes");
+  });
+  it("reads no", () => {
+    for (const t of ["No", "Please don't", "Seller doesn't want it advertised", "I'd rather you didn't", "nope", "Can't, sorry"]) expect(readAgentReply(t), t).toBe("no");
+  });
+  it("leaves questions and mixed replies for you", () => {
+    for (const t of ["Who are your buyers?", "Call me", "Yes but not on marketplace", "ok?", ""]) expect(readAgentReply(t), t).toBe("unclear");
+  });
+  it("fills the templates with the agent's first name and the street", () => {
+    const t = fillPermission(PERMISSION_TEMPLATES[0].text, { agentName: "Jane Smith", me: "Steven", address: "1907 W Cheery Lynn Rd, Phoenix", city: "Phoenix" });
+    expect(t).toMatch(/^Hi Jane, it's Steven with eXp Realty\. I came across 1907 W Cheery Lynn Rd /);
+    expect(t).not.toMatch(/[{}]/);
+  });
+  it("gates Grok on the agent's yes", () => {
+    expect(statusAfter("yes", false)).toBe("agent_ok");
+    expect(statusAfter("yes", true)).toBe("queued");
+    expect(statusAfter("no", true)).toBe("declined");
+    expect(statusAfter("unclear", true)).toBeNull();
+    expect(cleared("asking")).toBe(false);
+    expect(cleared("agent_ok")).toBe(true);
+  });
+});

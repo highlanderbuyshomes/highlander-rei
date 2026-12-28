@@ -5,15 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { INQUIRY_LABEL, STATUS_LABEL, money, whereLabel, type FbDeal, type FbInquiry, type FbStatus, type InquiryStatus } from "@/lib/fb-deals/model";
+import { PermissionRecords } from "./permission-records";
+import { INQUIRY_LABEL, STATUS_LABEL, STATUS_STEP, cleared, money, whereLabel, type FbDeal, type FbInquiry, type FbStatus, type InquiryStatus, type PermissionRecord } from "@/lib/fb-deals/model";
 import { avatar, btnDanger, btnPrimary, btnSecondary, card, chip, errBox, iconBtn, pageWide, pill, statLabel, statValue, subTab, subTabRow, th, type Tone } from "../../_ui/look";
-import { deleteFbDeal, inquiryToGhl, repostFbDeal, setInquiryStatus, type ListingSeed } from "../actions";
+import { deleteFbDeal, inquiryToGhl, repostFbDeal, setAutoQueueOnYes, setInquiryStatus, type ListingSeed } from "../actions";
+import { AgentPermission } from "./agent-permission";
 import { PackageDrawer } from "./package-drawer";
 import { FacebookGlyph } from "./post-preview";
 
-const STATUS_TONE: Record<FbStatus, Tone> = { draft: "gray", queued: "navy", posted: "green" };
+const STATUS_TONE: Record<FbStatus, Tone> = { draft: "gray", asking: "amber", agent_ok: "green", declined: "red", queued: "navy", posted: "green" };
 const INQ_TONE: Record<InquiryStatus, Tone> = { new: "amber", replied: "navy", ghl: "green" };
-const STEP: Record<FbStatus, number> = { draft: 1, queued: 2, posted: 3 };
 
 function ago(iso: string | null) {
   if (!iso) return "";
@@ -35,7 +36,7 @@ const initials = (name: string) =>
 
 const seedOf = (d: FbDeal): ListingSeed => ({ listingId: d.listingId, mlsNumber: d.mlsNumber, address: d.address, city: d.city, zip: d.zip, subdivision: null, price: d.price, arv: d.arv, beds: d.beds, baths: d.baths, sqft: d.sqft, reasons: d.reasons });
 
-export function DealsView({ deals, inquiries, tab, grokReady }: { deals: FbDeal[]; inquiries: FbInquiry[]; tab: "deals" | "inquiries"; grokReady: boolean }) {
+export function DealsView({ deals, inquiries, records, tab, grokReady, autoQueue }: { deals: FbDeal[]; inquiries: FbInquiry[]; records: PermissionRecord[]; tab: "deals" | "inquiries" | "permissions"; grokReady: boolean; autoQueue: boolean }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<FbDeal | null>(null);
@@ -50,7 +51,7 @@ export function DealsView({ deals, inquiries, tab, grokReady }: { deals: FbDeal[
   const open = openId ? dealOf(openId) : undefined;
 
   const tiles: [string, string | number, string][] = [
-    ["Packaged", deals.length, `${deals.filter((d) => d.status === "draft").length} not sent yet`],
+    ["Waiting on agents", deals.filter((d) => d.status === "asking").length, `${deals.filter((d) => d.status === "agent_ok").length} said yes, ready for Grok`],
     ["Posted by Grok", deals.filter((d) => d.status === "posted").length, `${deals.filter((d) => d.status === "queued").length} waiting in the queue`],
     ["Inquiries", inquiries.length, `${newCount} new`],
     ["Added to GHL", inquiries.filter((i) => i.status === "ghl").length, "as buyers"],
@@ -67,6 +68,9 @@ export function DealsView({ deals, inquiries, tab, grokReady }: { deals: FbDeal[
           Inquiries
           {newCount > 0 && <span className="rounded-full bg-[#1877f2] px-1.5 text-[11px] font-semibold leading-[18px] text-white">{newCount}</span>}
         </Link>
+        <Link href="/admin/deals?tab=permissions" className={subTab(tab === "permissions")} aria-current={tab === "permissions" ? "page" : undefined}>
+          Permission records
+        </Link>
       </nav>
 
       <div className={`${pageWide} space-y-4`}>
@@ -75,6 +79,8 @@ export function DealsView({ deals, inquiries, tab, grokReady }: { deals: FbDeal[
             Grok isn&apos;t connected yet. Packages save and queue here, but nothing posts until Grok is set up with Highlander&apos;s key (GROK_API_SECRET).
           </div>
         )}
+
+        <AutoQueue on={autoQueue} onChanged={() => router.refresh()} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map(([label, value, hint]) => (
@@ -86,7 +92,9 @@ export function DealsView({ deals, inquiries, tab, grokReady }: { deals: FbDeal[
           ))}
         </div>
 
-        {tab === "deals" ? (
+        {tab === "permissions" ? (
+          <PermissionRecords records={records} />
+        ) : tab === "deals" ? (
           <div className={`${card} overflow-x-auto`}>
             {deals.length === 0 ? (
               <Empty title="No deals packaged yet" detail="Open Deal Search and click the Facebook icon on a listing to package it." action={{ href: "/admin/search", label: "Go to Deal Search" }} />
@@ -122,7 +130,7 @@ export function DealsView({ deals, inquiries, tab, grokReady }: { deals: FbDeal[
                         </td>
                         <td className="px-4 py-3">
                           <span className={pill(STATUS_TONE[d.status])}>{STATUS_LABEL[d.status]}</span>
-                          <Steps n={STEP[d.status]} />
+                          <Steps n={STATUS_STEP[d.status]} />
                         </td>
                         <td className="px-4 py-3 text-ink/80">{d.status === "posted" ? whereLabel(d.where) : <span className="text-muted">Not posted yet</span>}</td>
                         <td className="px-4 py-3 tabular-nums text-ink/80">{d.reach != null ? `${d.reach.toLocaleString("en-US")} people` : <span className="text-muted">—</span>}</td>
@@ -237,8 +245,9 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
   const steps: [string, string][] = [
-    ["Packaged", ago(deal.createdAt)],
-    ["Queued", deal.status === "draft" ? "Not sent" : "With Grok"],
+    ["Agent asked", deal.permission?.sentAt ? ago(deal.permission.sentAt) : "Not yet"],
+    ["Agent okay", deal.status === "declined" ? "Said no" : deal.permission?.answer === "yes" ? "Said yes" : "Waiting"],
+    ["Queued", STATUS_STEP[deal.status] >= 3 ? "With Grok" : "—"],
     ["Posted", deal.postedAt ? ago(deal.postedAt) : "—"],
   ];
   return createPortal(
@@ -262,15 +271,19 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
             </svg>
           </button>
         </header>
-        <div className="grid grid-cols-3 gap-3 border-b border-line px-5 py-3.5">
+        <div className="grid grid-cols-4 gap-3 border-b border-line px-5 py-3.5">
           {steps.map(([t, sub], k) => (
-            <div key={t} className={`border-t-[3px] pt-1.5 text-xs ${STEP[deal.status] > k ? "border-navy font-semibold text-ink" : "border-line text-muted"}`}>
+            <div key={t} className={`border-t-[3px] pt-1.5 text-xs ${STATUS_STEP[deal.status] > k ? "border-navy font-semibold text-ink" : "border-line text-muted"}`}>
               {t}
               <span className="block font-normal text-muted">{sub}</span>
             </div>
           ))}
         </div>
         <div className="flex-1 overflow-y-auto px-5">
+          <div className="border-b border-line py-4">
+            <div className={`${th} mb-2.5`}>Listing agent&apos;s okay</div>
+            <AgentPermission deal={deal} kit={null} onDeal={() => onChanged()} />
+          </div>
           <div className="flex items-center justify-between py-3">
             <span className={th}>Inquiries · {inquiries.length}</span>
             {deal.postUrl && (
@@ -340,7 +353,8 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
               <button
                 type="button"
                 className={btnPrimary}
-                disabled={busy || deal.status === "queued"}
+                disabled={busy || deal.status === "queued" || !cleared(deal.status)}
+                title={cleared(deal.status) ? undefined : "Grok gets it once the listing agent says yes"}
                 onClick={() =>
                   start(async () => {
                     await repostFbDeal(deal.id);
@@ -348,7 +362,7 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
                   })
                 }
               >
-                {deal.status === "queued" ? "In Grok's queue" : deal.status === "posted" ? "Ask Grok to repost" : "Send to Grok"}
+                {deal.status === "queued" ? "In Grok's queue" : deal.status === "posted" ? "Ask Grok to repost" : deal.status === "declined" ? "Agent said no" : "Send to Grok"}
               </button>
             </>
           )}
@@ -412,6 +426,33 @@ function InquiryActions({ inq, postUrl, compact = false, onDone }: { inq: FbInqu
   );
 }
 
+function AutoQueue({ on, onChanged }: { on: boolean; onChanged: () => void }) {
+  const [busy, start] = useTransition();
+  return (
+    <div className={`${card} flex items-center gap-3 px-4 py-3`}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={busy}
+        onClick={() =>
+          start(async () => {
+            await setAutoQueueOnYes(!on);
+            onChanged();
+          })
+        }
+        className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-50 ${on ? "bg-navy" : "bg-ink/15"}`}
+      >
+        <span className={`h-4 w-4 rounded-full bg-white shadow transition-transform ${on ? "translate-x-4" : ""}`} />
+      </button>
+      <div className="min-w-0">
+        <div className="text-sm font-medium text-ink">Send to Grok as soon as the agent says yes</div>
+        <div className="text-xs text-muted">{on ? "On: a clear yes goes straight to Grok's queue. Unclear replies still wait for you." : "Off: a yes waits for you to press Send to Grok."}</div>
+      </div>
+    </div>
+  );
+}
+
 function Thumb({ src }: { src: string | null }) {
   return src ? <img src={src} alt="" className="h-11 w-16 shrink-0 rounded-lg object-cover" /> : <span className="grid h-11 w-16 shrink-0 place-items-center rounded-lg bg-canvas text-[#1877f2]"><FacebookGlyph /></span>;
 }
@@ -419,7 +460,7 @@ function Thumb({ src }: { src: string | null }) {
 function Steps({ n }: { n: number }) {
   return (
     <div className="mt-1.5 flex gap-1">
-      {[1, 2, 3].map((k) => (
+      {[1, 2, 3, 4].map((k) => (
         <i key={k} className={`h-[3px] w-5 rounded-full ${n >= k ? "bg-navy" : "bg-line"}`} />
       ))}
     </div>
