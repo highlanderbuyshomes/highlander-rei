@@ -19,9 +19,14 @@ export default function SmsTermsPage() {
 
       <H>How you opt in</H>
       <P>
-        You agree to receive texts when you check the text-message box on one of our forms on highlanderrei.com, when you text us first, or when you tell us by phone
-        that we may text you. Agreeing to texts is never a condition of any purchase or sale.
+        You agree to receive texts when you check a text-message box on one of our forms on highlanderrei.com (Contact Us, Find a Home, Investment Property), when
+        you text us first, or when you tell us by phone that we may text you. There are two separate boxes: one for texts about your inquiry (property details,
+        offers, appointments, follow-ups) and one for marketing texts (new properties, deals and promotions), which may be sent using automated technology. Both
+        are optional, and agreeing is never a condition of any purchase or sale.
       </P>
+
+      <H>Who sends them</H>
+      <P>Texts come from Highlander REI LLC, including from (480) 919-2344, (480) 791-2957 and (480) 790-4067.</P>
 
       <H>Frequency and cost</H>
       <P>Message frequency varies with your inquiry. Message and data rates may apply. Carriers are not liable for delayed or undelivered messages.</P>

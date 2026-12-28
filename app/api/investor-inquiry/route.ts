@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validateLeadRequest } from "@/lib/leadGuard";
+import { consentRecord, readConsent } from "@/lib/site/consent";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,9 +12,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: validation.message }, { status: validation.status });
     }
 
-    const { firstName, lastName, email, phone, message, smsConsent } = data;
-    // Proof of text opt-in for 10DLC: the box is unchecked by default.
-    const consent = smsConsent === "yes" ? `SMS consent: yes (${new Date().toISOString()}, web form)` : null;
+    const { firstName, lastName, email, phone, message } = data;
+    // Proof of text opt-in for 10DLC (both boxes start unchecked).
+    const consent = consentRecord(readConsent(data), req, "/buy/investment-property");
 
     await prisma.lead.create({
       data: {

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
+import SmsConsent from "@/components/SmsConsent";
 
 const t = {
   en: {
@@ -50,7 +51,6 @@ const t = {
     submit: "Join the Deal List →",
     submitting: "Submitting…",
     footer: "No fees · No commitment · We respond within 24 hours",
-    smsConsent: "Yes, Highlander REI may text me about properties and my inquiry. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.",
     successTitle: "You're on the List",
     successBody: "We'll reach out within 24 hours and start sending you deals that match your buy box as they come through our pipeline.",
   },
@@ -101,7 +101,6 @@ const t = {
     submit: "Unirse a la Lista de Tratos →",
     submitting: "Enviando…",
     footer: "Sin tarifas · Sin compromiso · Respondemos dentro de 24 horas",
-    smsConsent: "Sí, Highlander REI puede enviarme mensajes de texto sobre propiedades y mi consulta. La frecuencia varía. Pueden aplicarse tarifas de mensajes y datos. Responde STOP para cancelar, HELP para ayuda. El consentimiento no es condición de compra.",
     successTitle: "Estás en la Lista",
     successBody: "Nos comunicaremos dentro de 24 horas y comenzaremos a enviarte tratos que coincidan con tus criterios a medida que lleguen a nuestra cartera.",
   },
@@ -249,14 +248,7 @@ export default function InvestorForm() {
         <textarea id="notes" name="notes" rows={3} className="form-input" placeholder={c.notesPlaceholder} style={{ resize: "vertical" }} />
       </div>
 
-      <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontSize: "12px", lineHeight: 1.6, color: "var(--mid)", marginBottom: "20px", cursor: "pointer" }}>
-        <input type="checkbox" name="smsConsent" value="yes" style={{ marginTop: "3px", flexShrink: 0 }} />
-        <span>
-          {c.smsConsent}{" "}
-          <a href="/sms-terms" target="_blank" style={{ color: "var(--blue)" }}>SMS Terms</a> ·{" "}
-          <a href="/privacy" target="_blank" style={{ color: "var(--blue)" }}>Privacy</a>
-        </span>
-      </label>
+      <SmsConsent lang={lang} />
 
       <button type="submit" disabled={loading} className="btn-blue btn-blue-lg" style={{ width: "100%", justifyContent: "center" }}>
         {loading ? c.submitting : c.submit}
