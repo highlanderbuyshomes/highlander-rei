@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numberKey, parseNumberSettings, pickDefault, resolveSetting, suggestSetting } from "./number-roles";
+import { manualNumber, numberKey, parseNumberSettings, pickDefault, resolveSetting, suggestSetting } from "./number-roles";
 
 describe("number roles", () => {
   it("keys numbers by their last 10 digits", () => expect(numberKey("+1 (480) 791-2957")).toBe("4807912957"));
@@ -21,6 +21,12 @@ describe("number roles", () => {
   it("reads the settings form", () => {
     const form: Record<string, string> = { "label:4807912957": "  Telnyx   Seller ", "role:4807912957": "sellers", "label:4807904067": "", "role:4807904067": "nope" };
     expect(parseNumberSettings(["+14807912957", "+14807904067"], (k) => form[k] ?? null)).toEqual({ "4807912957": { label: "Telnyx Seller", role: "sellers" } });
+  });
+
+  it("keeps hand-added numbers even when blank, and reads typed numbers", () => {
+    expect(parseNumberSettings(["4805550100"], () => "", { "4805550100": { label: "x", role: null, manual: true } })).toEqual({ "4805550100": { label: "", role: null, manual: true } });
+    expect(manualNumber("+1 (480) 555-0100")).toBe("4805550100");
+    expect(manualNumber("555-0100")).toBeNull();
   });
 
   it("starts on the number for the audience", () => {

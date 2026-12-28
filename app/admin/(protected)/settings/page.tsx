@@ -6,7 +6,7 @@ import { SettingsView, type SettingsTab } from "./settings-view";
 import type { ArvAccuracySummary } from "@/lib/search/backtest";
 import { loadHubSettings } from "@/lib/hub/settings";
 import { loadOutcomes } from "@/lib/hub/dialer-store";
-import { textLines } from "@/lib/hub/text-lines";
+import { ghlNumbersProblem, textLines } from "@/lib/hub/text-lines";
 import { ghlConfig, locationUsers } from "@/lib/hub/ghl";
 import { hiddenTeamIds, shownInTeam } from "@/lib/hub/team";
 
@@ -40,6 +40,7 @@ export default async function SettingsPage({
   const hubSettings = activeTab === "boards" ? await loadHubSettings() : null;
   const dialerOutcomes = activeTab === "dialer" ? await loadOutcomes() : null;
   const lines = activeTab === "numbers" ? await textLines().catch(() => []) : null;
+  const ghlProblem = activeTab === "numbers" ? await ghlNumbersProblem() : null;
   const myCell = activeTab === "numbers" ? ((await prisma.adminUser.findUnique({ where: { id: me.userId }, select: { forwardingPhone: true } }))?.forwardingPhone ?? null) : null;
   const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
@@ -55,6 +56,7 @@ export default async function SettingsPage({
       dialerOutcomes={dialerOutcomes}
       textLines={lines}
       myCell={myCell}
+      ghlProblem={ghlProblem}
       arvRun={arvRun && { createdAt: arvRun.createdAt, summary: arvRun.summary as unknown as ArvAccuracySummary }}
       arvSamples={arvSamples}
       dialerConfigured={dialerConfigured}

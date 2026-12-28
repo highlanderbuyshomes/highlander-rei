@@ -1,7 +1,7 @@
-import { ghl, ghlConfig } from "./ghl";
+import { ghl, ghlConfig, GhlError } from "./ghl";
 import { swr } from "./swr";
 import { kvGet } from "./db";
-import { resolveSetting, type NumberRole, type NumberSettings } from "./number-roles";
+import { numberKey, resolveSetting, type NumberRole, type NumberSettings } from "./number-roles";
 
 /** A number we can text from: one of the GHL sub-account's numbers, or a Telnyx number. */
 export type TextLine = {
@@ -14,6 +14,8 @@ export type TextLine = {
   role: NumberRole | null;
   /** The number's own name in GHL, when it has one. */
   sourceName?: string | null;
+  /** Typed in on Settings (GHL's API didn't list it). */
+  manual?: boolean;
   disabled?: string;
 };
 
@@ -38,18 +40,30 @@ export function numbersIn(v: unknown, out = new Map<string, string | null>()): M
   return out;
 }
 
-async function ghlNumbers(): Promise<Owned[]> {
+type GhlList = { owned: Owned[]; problem: string | null };
+
+/** The sub-account's numbers; when GHL won't list them, just its main number and why (for Settings). */
+async function ghlNumbers(): Promise<GhlList> {
   const cfg = ghlConfig();
-  if (!cfg) return [];
-  const { value } = await swr("ghl-text-numbers-v2", 3600_000, 24 * 3600_000, async (): Promise<Owned[]> => {
+  if (!cfg) return { owned: [], problem: null };
+  const { value } = await swr("ghl-text-numbers-v3", 3600_000, 24 * 3600_000, async (): Promise<GhlList> => {
+    let problem: string | null = null;
     const owned = await ghl<unknown>(`/phone-system/numbers/location/${cfg.locationId}`)
       .then((r) => [...numbersIn(r)].map(([number, name]) => ({ number, name })))
-      .catch(() => [] as Owned[]);
-    if (owned.length) return owned;
+      .catch((e: unknown) => {
+        problem = e instanceof GhlError ? e.message : "GHL didn't answer.";
+        return [] as Owned[];
+      });
+    if (owned.length) return { owned, problem: null };
     const phone = await ghl<{ location?: { phone?: string | null } }>(`/locations/${cfg.locationId}`).then((r) => r.location?.phone ?? null).catch(() => null);
-    return phone ? [{ number: phone, name: null }] : [];
+    return { owned: phone ? [{ number: phone, name: null }] : [], problem: problem ?? "GHL returned no phone numbers for this sub-account." };
   });
   return value;
+}
+
+/** Why GHL only gave its main number, or null when it listed them all. */
+export async function ghlNumbersProblem(): Promise<string | null> {
+  return (await ghlNumbers().catch(() => ({ problem: "GHL didn't answer." }))).problem;
 }
 
 async function telnyxNumbers(): Promise<string[]> {
@@ -66,11 +80,17 @@ async function telnyxNumbers(): Promise<string[]> {
 /** Every number we can text from. `fallbackTelnyx`: My Dialer's number, shown (greyed out) when Highlander has no Telnyx key. */
 export async function textLines(fallbackTelnyx: string | null = null): Promise<TextLine[]> {
   const [g, t, saved] = await Promise.all([
-    ghlNumbers().catch(() => [] as Owned[]),
+    ghlNumbers().then((r) => r.owned).catch(() => [] as Owned[]),
     telnyxNumbers().catch(() => []),
     kvGet<NumberSettings>(NUMBER_SETTINGS_KEY).catch(() => null),
   ]);
   const lines: TextLine[] = g.map((o) => ({ id: `ghl:${o.number}`, via: "ghl" as const, number: o.number, sourceName: o.name, ...resolveSetting("ghl", o.number, saved, o.name) }));
+  // GHL numbers typed in on Settings that GHL's API didn't list.
+  const listed = new Set(g.map((o) => numberKey(o.number)));
+  for (const [key, s] of Object.entries(saved ?? {})) {
+    if (!s.manual || listed.has(key)) continue;
+    lines.push({ id: `ghl:+1${key}`, via: "ghl", number: `+1${key}`, manual: true, ...resolveSetting("ghl", key, saved) });
+  }
   const ready = telnyxTextingReady();
   const tel = t.length ? t : fallbackTelnyx ? [fallbackTelnyx] : [];
   for (const n of tel) {
