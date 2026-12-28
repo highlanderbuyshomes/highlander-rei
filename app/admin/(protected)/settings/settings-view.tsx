@@ -50,6 +50,7 @@ export function SettingsView(p: {
   hubSettings: HubSettings | null;
   dialerOutcomes?: Outcome[] | null;
   textLines?: TextLine[] | null;
+  myCell?: string | null;
   arvRun: ArvProps["run"];
   arvSamples: ArvProps["samples"];
   dialerConfigured: boolean;
@@ -204,7 +205,7 @@ export function SettingsView(p: {
 
         {tab === "dialer" && p.dialerOutcomes && <DialerOutcomesPanel outcomes={p.dialerOutcomes} ok={success} err={error} />}
 
-        {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} ok={success} err={error} />}
+        {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} cell={p.myCell ?? null} ok={success} err={error} />}
 
         {tab === "arv" && (
           <>

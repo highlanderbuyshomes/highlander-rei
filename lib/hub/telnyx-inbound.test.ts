@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { inboundText, replyNote, verifyTelnyx } from "./telnyx-inbound";
+import { callEvent, encodeCallState, inboundText, replyNote, verifyTelnyx } from "./telnyx-inbound";
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const rawPub = publicKey.export({ format: "der", type: "spki" }).subarray(12).toString("base64");
@@ -27,5 +27,21 @@ describe("inboundText", () => {
     expect(inboundText(event({ from: { phone_number: "+1" }, text: "hi" }, "message.sent"))).toBeNull();
     expect(inboundText(event({ from: { phone_number: "+16025550100" }, text: "  " }))).toBeNull();
     expect(inboundText(null)).toBeNull();
+  });
+});
+
+
+describe("callEvent", () => {
+  it("round-trips our call state", () => {
+    const client_state = encodeCallState({ k: "hlr", cell: "+16025550101", from: "+14807912957" });
+    expect(callEvent({ data: { event_type: "call.answered", payload: { call_control_id: "cc1", client_state } } })).toEqual({
+      type: "call.answered",
+      callControlId: "cc1",
+      state: { k: "hlr", cell: "+16025550101", from: "+14807912957" },
+    });
+  });
+  it("ignores calls that aren't ours", () => {
+    expect(callEvent({ data: { event_type: "call.answered", payload: { call_control_id: "cc1", client_state: "bm9wZQ==" } } })?.state).toBeNull();
+    expect(callEvent({ data: { event_type: "call.answered", payload: {} } })).toBeNull();
   });
 });

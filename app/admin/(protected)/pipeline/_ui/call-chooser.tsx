@@ -1,15 +1,25 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { callLines, telnyxCall, telnyxHangup, type CallLines } from "./call-actions";
+import { pickDefault, type NumberRole } from "@/lib/hub/number-roles";
+import { callLines, telnyxCall, telnyxHangup, type CallLines, type CallNumber } from "./call-actions";
 
 /** A call someone pressed: who, and where the GHL way of calling it goes. */
 export type PendingCall = { phone: string | null | undefined; name?: string; href: string | undefined; target?: string };
 
-const CallContext = createContext<{ lines: CallLines | null; pick: (c: PendingCall) => void } | null>(null);
+type Ctx = {
+  lines: CallLines | null;
+  pick: (c: PendingCall) => void;
+  /** The number calls go out on (Call from), defaulted to the one set up for this board's audience. */
+  fromId: string;
+  setFromId: (id: string) => void;
+  /** On in a running dialer: Call goes straight out on `fromId` instead of asking. */
+  setAuto: (on: boolean) => void;
+};
+const CallContext = createContext<Ctx | null>(null);
 
-// One lookup per page (both numbers), refreshed after 5 minutes.
+// One lookup per page, refreshed after 5 minutes.
 let cached: { at: number; p: Promise<CallLines | null> } | null = null;
 function loadLines() {
   if (!cached || Date.now() - cached.at > 5 * 60_000) cached = { at: Date.now(), p: callLines().catch(() => null) };
@@ -21,29 +31,72 @@ export const fmtNumber = (v: string | null | undefined) => {
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v || "";
 };
 
-/** Is there a choice to make? Only when My Dialer (Telnyx) is connected; otherwise calls go out on GHL as before. */
+const lastKey = (prefer: NumberRole | null) => `hlr-call-from:${prefer ?? "any"}`;
+
+/** Is there a choice to make? Only with a Telnyx number; otherwise calls go out on GHL as before. */
 export function useCallPicker(): ((c: PendingCall) => void) | null {
   const ctx = useContext(CallContext);
-  return ctx?.lines?.telnyx ? ctx.pick : null;
+  return ctx?.lines?.numbers.some((n) => n.via === "telnyx") ? ctx.pick : null;
 }
 
-export function CallChooserHost({ children }: { children: ReactNode }) {
+/** Call from: the numbers, the one picked, and a way to change it. */
+export function useCallFrom() {
+  const ctx = useContext(CallContext);
+  const numbers = ctx?.lines?.numbers ?? null;
+  return { numbers, fromId: ctx?.fromId ?? "", setFromId: ctx?.setFromId ?? (() => {}), setAuto: ctx?.setAuto ?? (() => {}), line: numbers?.find((n) => n.id === ctx?.fromId) ?? null };
+}
+
+/** `prefer`: whose numbers to start on (the board's audience). */
+export function CallChooserHost({ prefer = null, children }: { prefer?: NumberRole | null; children: ReactNode }) {
   const [lines, setLines] = useState<CallLines | null>(null);
-  const [pending, setPending] = useState<PendingCall | null>(null);
+  const [pending, setPending] = useState<{ call: PendingCall; direct: CallNumber | null } | null>(null);
+  const [fromId, setFrom] = useState("");
+  const [auto, setAuto] = useState(false);
   useEffect(() => {
     let live = true;
-    void loadLines().then((l) => live && setLines(l));
+    void loadLines().then((l) => {
+      if (!live) return;
+      setLines(l);
+      const usable = (l?.numbers ?? []).map((n) => ({ ...n, disabled: n.blocked }));
+      setFrom(pickDefault(usable, prefer, window.localStorage.getItem(lastKey(prefer)))?.id ?? "");
+    });
     return () => {
       live = false;
     };
-  }, []);
+  }, [prefer]);
+  const setFromId = useCallback(
+    (id: string) => {
+      setFrom(id);
+      window.localStorage.setItem(lastKey(prefer), id);
+    },
+    [prefer],
+  );
+  const pick = useCallback(
+    (call: PendingCall) => {
+      const from = lines?.numbers.find((n) => n.id === fromId && !n.blocked) ?? null;
+      if (auto && from?.via === "ghl") return openGhl(call);
+      setPending({ call, direct: auto && from?.via === "telnyx" && call.phone ? from : null });
+    },
+    [auto, fromId, lines],
+  );
   return (
-    <CallContext.Provider value={{ lines, pick: setPending }}>
+    <CallContext.Provider value={{ lines, pick, fromId, setFromId, setAuto }}>
       {children}
       {/* Inside an open modal (the Single Line Dialer) when there is one: anything outside it can't be clicked. */}
-      {pending && lines && createPortal(<CallChooser call={pending} lines={lines} onClose={() => setPending(null)} />, document.querySelector("dialog[open]") ?? document.body)}
+      {pending &&
+        lines &&
+        createPortal(
+          <CallChooser call={pending.call} direct={pending.direct} lines={lines} fromId={fromId} onPick={setFromId} onClose={() => setPending(null)} />,
+          document.querySelector("dialog[open]") ?? document.body,
+        )}
     </CallContext.Provider>
   );
+}
+
+function openGhl(call: PendingCall) {
+  if (!call.href) return;
+  if (call.target) window.open(call.href, call.target);
+  else window.location.href = call.href;
 }
 
 const PHONE = (
@@ -52,10 +105,80 @@ const PHONE = (
   </svg>
 );
 
-function CallChooser({ call, lines, onClose }: { call: PendingCall; lines: CallLines; onClose: () => void }) {
-  const [state, setState] = useState<{ kind: "pick" } | { kind: "dialing" } | { kind: "live"; callId: string } | { kind: "error"; msg: string }>({ kind: "pick" });
-  const t = lines.telnyx!;
-  const telnyxBlocked = t.error ? t.error : !t.number ? "No Telnyx number on your My Dialer account yet." : !t.cellReady ? "Add your cell in My Dialer → Settings first: Telnyx rings it once they answer." : !call.phone ? "No phone number on this contact." : null;
+/** The Call from dropdown (dialer start screen and header). */
+export function CallFromSelect({ compact }: { compact?: boolean }) {
+  const { numbers, fromId, setFromId, line } = useCallFrom();
+  if (!numbers?.length) return null;
+  return (
+    <label className={compact ? "flex items-center gap-1.5 text-xs text-muted" : "block"}>
+      <span className={compact ? "shrink-0" : "mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80"}>Call from</span>
+      <select
+        value={fromId}
+        onChange={(e) => setFromId(e.target.value)}
+        className={
+          compact
+            ? "h-8 max-w-[220px] rounded-lg border border-line bg-white px-2 text-xs font-medium text-ink outline-none focus:border-navy/40"
+            : "h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-navy/40"
+        }
+      >
+        {(["telnyx", "ghl"] as const).map((via) => {
+          const group = numbers.filter((n) => n.via === via);
+          if (!group.length) return null;
+          return (
+            <optgroup key={via} label={via === "ghl" ? "GHL (opens the contact in GHL)" : "Telnyx (rings your cell)"}>
+              {group.map((n) => (
+                <option key={n.id} value={n.id} disabled={!!n.blocked}>
+                  {n.label} · {fmtNumber(n.number)}
+                  {n.blocked ? " (not set up)" : ""}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
+      </select>
+      {!compact && line?.via === "ghl" && <span className="mt-1 block text-[11px] leading-snug text-muted">GHL calls open the contact in GHL; pick this number in GHL&apos;s dialer.</span>}
+      {!compact && numbers.find((n) => n.blocked)?.blocked && <span className="mt-1 block text-[11px] leading-snug text-muted">{numbers.find((n) => n.blocked)!.blocked}</span>}
+    </label>
+  );
+}
+
+function CallChooser({
+  call,
+  direct,
+  lines,
+  fromId,
+  onPick,
+  onClose,
+}: {
+  call: PendingCall;
+  direct: CallNumber | null;
+  lines: CallLines;
+  fromId: string;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
+  const [state, setState] = useState<{ kind: "pick" } | { kind: "dialing"; from: CallNumber } | { kind: "live"; callId: string; from: CallNumber } | { kind: "error"; msg: string }>(
+    direct ? { kind: "dialing", from: direct } : { kind: "pick" },
+  );
+
+  const viaTelnyx = useCallback(
+    async (from: CallNumber) => {
+      setState({ kind: "dialing", from });
+      const r = await telnyxCall(call.phone!, from.number);
+      setState("error" in r ? { kind: "error", msg: r.error } : { kind: "live", callId: r.callId, from });
+    },
+    [call.phone],
+  );
+
+  // Straight from a running dialer: no question, the call starts on the number picked.
+  useEffect(() => {
+    if (!direct || !call.phone) return;
+    let live = true;
+    void telnyxCall(call.phone, direct.number).then((r) => live && setState("error" in r ? { kind: "error", msg: r.error } : { kind: "live", callId: r.callId, from: direct }));
+    return () => {
+      live = false;
+    };
+  }, [direct, call.phone]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && state.kind !== "live" && onClose();
@@ -63,33 +186,32 @@ function CallChooser({ call, lines, onClose }: { call: PendingCall; lines: CallL
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, state.kind]);
 
-  const viaGhl = () => {
-    onClose();
-    if (!call.href) return;
-    if (call.target) window.open(call.href, call.target);
-    else window.location.href = call.href;
-  };
-  const viaTelnyx = async () => {
-    setState({ kind: "dialing" });
-    const r = await telnyxCall(call.phone!);
-    setState("error" in r ? { kind: "error", msg: r.error } : { kind: "live", callId: r.callId });
+  const choose = (n: CallNumber) => {
+    onPick(n.id);
+    if (n.via === "ghl") {
+      onClose();
+      openGhl(call);
+    } else void viaTelnyx(n);
   };
   const hangUp = async () => {
     if (state.kind === "live") await telnyxHangup(state.callId);
     onClose();
   };
 
-  const option = "flex w-full items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left transition-colors hover:border-navy/40 hover:bg-navy/[0.03] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:bg-white";
+  const option = (on: boolean) =>
+    `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors hover:border-navy/40 hover:bg-navy/[0.03] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:bg-white ${on ? "border-navy/50 bg-navy/[0.03]" : "border-line bg-white"}`;
+  const ordered = [...lines.numbers].sort((a, b) => Number(b.id === fromId) - Number(a.id === fromId));
+  const firstBlock = lines.numbers.find((n) => n.blocked)?.blocked;
   return (
     <>
-      <div className="fixed inset-0 z-[200] bg-ink/30" onClick={state.kind === "live" ? undefined : onClose} />
-      <div role="dialog" aria-label="Call from" className="fixed left-1/2 top-1/2 z-[201] w-[min(380px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-5 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.35)]">
+      <div className="fixed inset-0 z-[200] bg-ink/30" onClick={state.kind === "live" || state.kind === "dialing" ? undefined : onClose} />
+      <div role="dialog" aria-label="Call from" className="fixed left-1/2 top-1/2 z-[201] w-[min(400px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-5 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.35)]">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-base font-semibold text-ink">Call {call.name || fmtNumber(call.phone)}</div>
             {call.name && call.phone && <div className="text-sm tabular-nums text-muted">{fmtNumber(call.phone)}</div>}
           </div>
-          {state.kind !== "live" && (
+          {state.kind !== "live" && state.kind !== "dialing" && (
             <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-canvas text-ink/60 hover:bg-line hover:text-ink">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden>
                 <path d="M6 6l12 12M18 6 6 18" />
@@ -101,30 +223,35 @@ function CallChooser({ call, lines, onClose }: { call: PendingCall; lines: CallL
         {state.kind === "pick" || state.kind === "error" ? (
           <div className="space-y-2">
             <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">Call from</div>
-            <button type="button" onClick={viaGhl} disabled={!call.href} className={option}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy/10 text-navy">{PHONE}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-ink">GHL number</span>
-                <span className="block text-xs tabular-nums text-muted">{lines.ghl ? fmtNumber(lines.ghl) : "LeadConnector"} · opens the contact in GHL</span>
-              </span>
-            </button>
-            <button type="button" onClick={() => void viaTelnyx()} disabled={!!telnyxBlocked} title={telnyxBlocked ?? undefined} className={option}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">{PHONE}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-ink">Telnyx number</span>
-                <span className="block text-xs tabular-nums text-muted">{t.number ? fmtNumber(t.number) : "Not set up"} · rings your cell to connect</span>
-              </span>
-            </button>
-            {(telnyxBlocked || state.kind === "error") && (
-              <p className="pt-1 text-xs text-red-600">{state.kind === "error" ? state.msg : telnyxBlocked}</p>
-            )}
+            <div className="max-h-[50vh] space-y-2 overflow-y-auto">
+              {ordered.map((n) => {
+                const off = n.via === "ghl" ? !call.href : !!n.blocked || !call.phone;
+                return (
+                  <button key={n.id} type="button" onClick={() => choose(n)} disabled={off} title={n.blocked} className={option(n.id === fromId)}>
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${n.via === "ghl" ? "bg-navy/10 text-navy" : "bg-emerald-50 text-emerald-700"}`}>{PHONE}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">{n.label}</span>
+                      <span className="block text-xs tabular-nums text-muted">
+                        {fmtNumber(n.number)} · {n.via === "ghl" ? "opens the contact in GHL" : "rings your cell to connect"}
+                      </span>
+                    </span>
+                    {n.id === fromId && <span className="shrink-0 text-[11px] font-medium text-navy">Default</span>}
+                  </button>
+                );
+              })}
+            </div>
+            {(state.kind === "error" || firstBlock) && <p className="pt-1 text-xs text-red-600">{state.kind === "error" ? state.msg : firstBlock}</p>}
           </div>
         ) : (
           <div className="space-y-4 text-center">
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-emerald-700">{PHONE}</div>
             <div>
-              <div className="text-sm font-semibold text-ink">{state.kind === "dialing" ? "Starting the call…" : "Calling from " + fmtNumber(t.number)}</div>
-              <div className="mt-1 text-xs text-muted">When they pick up, Telnyx rings your cell and connects you.</div>
+              <div className="text-sm font-semibold text-ink">
+                {state.kind === "dialing" ? "Starting the call…" : `Calling from ${state.from.label}`}
+              </div>
+              <div className="mt-1 text-xs tabular-nums text-muted">
+                {fmtNumber(state.from.number)} · when they pick up, Telnyx rings your cell and connects you.
+              </div>
             </div>
             <div className="flex justify-center gap-2">
               {state.kind === "live" && (

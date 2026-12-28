@@ -1,15 +1,29 @@
 import type { TextLine } from "@/lib/hub/text-lines";
 import { MAX_LABEL, NUMBER_ROLES, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
 import { phone as fmtNumber } from "@/lib/hub/format";
-import { saveNumberSettings } from "./number-actions";
+import { saveMyCell, saveNumberSettings } from "./number-actions";
 import { btnPrimary, card, cardTitle, errBox, field, okBox, th } from "../_ui/look";
 
 /** Settings → Phone Numbers: what Highlander calls each texting number and who it's for. */
-export default function PhoneNumbersPanel({ lines, ok, err }: { lines: TextLine[]; ok?: string; err?: string }) {
+export default function PhoneNumbersPanel({ lines, cell, ok, err }: { lines: TextLine[]; cell: string | null; ok?: string; err?: string }) {
   return (
     <div className="flex flex-col gap-4">
       {ok === "numbers" && <div className={okBox}>Phone numbers saved.</div>}
       {err === "numbers" && <div className={errBox}>Couldn&apos;t save the phone numbers. Try again.</div>}
+      {ok === "cell" && <div className={okBox}>Your cell is saved.</div>}
+      {err === "cell" && <div className={errBox}>Enter a 10-digit US cell number.</div>}
+      <form action={saveMyCell} className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
+        <div>
+          <h2 className={cardTitle}>Your cell</h2>
+          <p className="mt-1 text-xs text-muted">Calls from a Telnyx number ring this phone once the contact answers, then connect you.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input name="cell" type="tel" defaultValue={cell ? fmtNumber(cell) : ""} placeholder="(602) 555-0100" aria-label="Your cell" className={`${field} max-w-[220px]`} />
+          <button type="submit" className={btnPrimary}>
+            Save cell
+          </button>
+        </div>
+      </form>
       <form action={saveNumberSettings} className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
         <div>
           <h2 className={cardTitle}>Texting numbers</h2>

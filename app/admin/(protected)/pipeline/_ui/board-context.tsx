@@ -14,7 +14,7 @@ const BoardContext = createContext<{ board: BoardKey; contactBase: string | null
 export function BoardProvider({ board, contactBase = null, children }: { board: BoardKey; contactBase?: string | null; children: ReactNode }) {
   return (
     <BoardContext.Provider value={{ board, contactBase }}>
-      <CallChooserHost>{children}</CallChooserHost>
+      <CallChooserHost prefer={board}>{children}</CallChooserHost>
     </BoardContext.Provider>
   );
 }
