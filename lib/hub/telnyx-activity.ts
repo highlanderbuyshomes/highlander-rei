@@ -1,6 +1,8 @@
 import "server-only";
 import { kvGet, sql } from "./db";
-import { ghlRowId } from "./ghl-inbox";
+import { ACTIVITY_KEY, ghlRowId } from "./ghl-inbox";
+import { addToNewLead } from "./ghl-pipeline";
+import { mergeActivity, type Activity, type Kind } from "./speed-to-lead";
 import { numberKey, resolveSetting, type NumberRole, type NumberSettings } from "./number-roles";
 import { NUMBER_SETTINGS_KEY } from "./text-lines";
 import type { BoardKey } from "./boards";
@@ -40,8 +42,42 @@ export async function lineBoards(): Promise<Record<string, BoardKey>> {
   return (await kvGet<Record<string, BoardKey>>(LINE_BOARD_KEY).catch(() => null)) ?? {};
 }
 
+/** The Dashboard's per-contact summary (kv ghl_activity): this text or call is their latest, so "Awaiting reply" lists them. */
+async function touchDashboard(contactId: string, kind: Kind, at: number) {
+  const cur = (await kvGet<Record<string, Activity>>(ACTIVITY_KEY).catch(() => null))?.[contactId];
+  const next = mergeActivity(cur, { calls: 0, texts: 0, firstOut: null, lastOut: null, lastIn: { at, kind }, firstIn: at });
+  await sql`
+    INSERT INTO hub_kv (key, value, updated_at) VALUES (${ACTIVITY_KEY}, ${JSON.stringify({ [contactId]: next })}::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET value = hub_kv.value || EXCLUDED.value, updated_at = now()`;
+}
+
+/**
+ * Someone new on a line gets a card at the first stage of that line's board (source "Telnyx · <line>"),
+ * so they show on the Pipeline and the Dashboard. Anyone with an open card there is left alone.
+ */
+async function ensureCard(contactId: string, name: string, phone: string, board: BoardKey, lineName: string) {
+  try {
+    await addToNewLead(contactId, name || pretty(phone), `Telnyx · ${lineName}`, board);
+  } catch (e) {
+    console.error("telnyx activity: couldn't add a pipeline card", e instanceof Error ? e.message : "unknown error");
+  }
+}
+
 /** One inbound item on the contact's thread; it shows unread in the Inbox and the bell until opened. */
-async function addToThread(input: { contactId: string; name: string; phone: string; activityId: string; body: string; at: number; media?: string[]; board: BoardKey }) {
+async function addToThread(input: {
+  contactId: string;
+  name: string;
+  phone: string;
+  activityId: string;
+  body: string;
+  at: number;
+  media?: string[];
+  board: BoardKey;
+  kind: Kind;
+  lineName: string;
+  /** False when the caller already made the card (Facebook buyer texts). */
+  card?: boolean;
+}) {
   const id = ghlRowId(input.contactId);
   await sql`
     INSERT INTO hub_buyers (id, name, phone, last_in, last_touch, source)
@@ -56,10 +92,12 @@ async function addToThread(input: { contactId: string; name: string; phone: stri
   // Unhandle it so a new text or call brings a closed thread back.
   await sql`UPDATE hub_buyer_marks SET handled = false WHERE buyer_id = ${id}`;
   await rememberBoard(input.contactId, input.board);
+  await touchDashboard(input.contactId, input.kind, input.at).catch(() => null);
+  if (input.card !== false) await ensureCard(input.contactId, input.name, input.phone, input.board, input.lineName);
 }
 
 /** A text to one of our Telnyx numbers. */
-export async function logTelnyxText(input: { contactId: string; name: string; from: string; to: string | null; text: string; media: string[]; messageId: string | null; at?: number }) {
+export async function logTelnyxText(input: { contactId: string; name: string; from: string; to: string | null; text: string; media: string[]; messageId: string | null; at?: number; card?: boolean }) {
   const at = input.at ?? Date.now();
   const line = await lineInfo(input.to);
   await addToThread({
@@ -71,6 +109,9 @@ export async function logTelnyxText(input: { contactId: string; name: string; fr
     media: input.media,
     at,
     board: line.board,
+    kind: "text",
+    lineName: line.name,
+    card: input.card,
   });
 }
 
@@ -84,7 +125,7 @@ export async function logMissedCall(input: { contactId: string | null; name: str
     VALUES (${`telnyx:${input.sessionId}`}, ${input.contactId ? ghlRowId(input.contactId) : `telnyx:${numberKey(input.from)}`}, ${input.contactId}, 'missed', null, ${body}, 'Telnyx', ${at})
     ON CONFLICT (id) DO NOTHING`;
   if (input.contactId) {
-    await addToThread({ contactId: input.contactId, name: input.name, phone: input.from, activityId: `telnyx:call:${input.sessionId}`, body, at, board: line.board });
+    await addToThread({ contactId: input.contactId, name: input.name, phone: input.from, activityId: `telnyx:call:${input.sessionId}`, body, at, board: line.board, kind: "call", lineName: line.name });
   }
   return body;
 }

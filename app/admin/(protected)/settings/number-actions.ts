@@ -10,6 +10,7 @@ import { kvGet, kvSet } from "@/lib/hub/db";
 import { isRole, manualNumber, MAX_LABEL, numberKey, parseNumberSettings, type NumberSettings } from "@/lib/hub/number-roles";
 import { NUMBER_SETTINGS_KEY, textLines } from "@/lib/hub/text-lines";
 import { startTestCall } from "@/lib/hub/telnyx-calls";
+import { turnOnTexting } from "@/lib/hub/telnyx-setup";
 
 const BACK = "/admin/settings?tab=numbers";
 const str = (f: FormData, k: string) => {
@@ -83,4 +84,12 @@ export async function testCall(from: string, to: string): Promise<{ ok: true } |
   if (!host) return { error: "Couldn't work out Highlander's address." };
   const r = await startTestCall({ to: `+1${d}`, from: line.number, webhookUrl: `https://${host}/api/telnyx/call-webhook` });
   return r.ok ? { ok: true } : { error: r.error };
+}
+
+/** Settings → Phone Numbers → Turn on texting: one Telnyx number onto Highlander's messaging profile. */
+export async function turnOnTextingAction(formData: FormData) {
+  await requireHubAdmin();
+  const id = str(formData, "tid");
+  const r = id ? await turnOnTexting(id) : { error: "missing" };
+  redirect(`${BACK}&${"ok" in r ? "success" : "error"}=texting`);
 }
