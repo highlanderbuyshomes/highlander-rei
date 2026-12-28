@@ -9,7 +9,8 @@ export const ROLE_LABEL: Record<NumberRole, string> = {
   blast: "Text blasts",
 };
 
-export type NumberSetting = { label: string; role: NumberRole | null };
+/** `manual`: a GHL number typed in on Settings (GHL's API didn't list it). */
+export type NumberSetting = { label: string; role: NumberRole | null; manual?: true };
 /** Saved under hub_kv "text_numbers", keyed by numberKey(). */
 export type NumberSettings = Record<string, NumberSetting>;
 
@@ -37,8 +38,8 @@ export function resolveSetting(via: "ghl" | "telnyx", number: string, saved: Num
   return suggestSetting(via, sourceName) ?? { label: via === "ghl" ? "GHL" : "Telnyx", role: null };
 }
 
-/** Reads the Settings form (label:<key>, role:<key> for each key); blank rows are dropped. */
-export function parseNumberSettings(keys: string[], get: (name: string) => string | null): NumberSettings {
+/** Reads the Settings form (label:<key>, role:<key> for each key); blank rows are dropped unless typed in by hand. */
+export function parseNumberSettings(keys: string[], get: (name: string) => string | null, prev: NumberSettings | null = null): NumberSettings {
   const out: NumberSettings = {};
   for (const raw of keys) {
     const key = numberKey(raw);
@@ -46,9 +47,16 @@ export function parseNumberSettings(keys: string[], get: (name: string) => strin
     const label = (get(`label:${key}`) ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_LABEL);
     const r = get(`role:${key}`);
     const role = isRole(r) ? r : null;
-    if (label || role) out[key] = { label, role };
+    const manual = prev?.[key]?.manual;
+    if (label || role || manual) out[key] = { label, role, ...(manual ? { manual } : {}) };
   }
   return out;
+}
+
+/** A number typed in by hand: 10 digits (or 11 starting with 1), else null. */
+export function manualNumber(v: string): string | null {
+  const d = v.replace(/\D/g, "");
+  return d.length === 10 || (d.length === 11 && d.startsWith("1")) ? d.slice(-10) : null;
 }
 
 /** The number to start on: the one for this audience, else the last one picked, else the first usable one. */
