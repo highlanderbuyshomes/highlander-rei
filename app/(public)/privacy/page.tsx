@@ -67,8 +67,9 @@ export default function PrivacyPage() {
 
       <H>Contact</H>
       <P>
-        Highlander REI LLC ·{" "}
-        <a href="mailto:invest@highlanderrei.com" style={{ color: "var(--blue)" }}>invest@highlanderrei.com</a>
+        Highlander REI LLC · <a href="tel:+14809192344" style={{ color: "var(--blue)" }}>(480) 919-2344</a> ·{" "}
+        <a href="mailto:invest@highlanderrei.com" style={{ color: "var(--blue)" }}>invest@highlanderrei.com</a> ·{" "}
+        <Link href="/contact" style={{ color: "var(--blue)" }}>Contact Us</Link>
       </P>
     </LegalPage>
   );

@@ -98,6 +98,7 @@ p, h1, h2, h3, li, span { transition: color 0.18s; }
   justify-content: center;
 }
 
+.nav-contact-mobile { display: none !important; }
 .nav-right {
   display: flex;
   align-items: center;
@@ -502,6 +503,7 @@ p, h1, h2, h3, li, span { transition: color 0.18s; }
   .site-nav { padding: 0 20px; grid-template-columns: 1fr auto; }
   .nav-center { display: none; }
   .nav-right { display: none; }
+  .nav-contact-mobile { display: inline-flex !important; }
   .mobile-menu-btn { display: block; }
   .section { padding: 56px 20px; }
   .path-grid { grid-template-columns: 1fr; min-height: auto; }

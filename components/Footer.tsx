@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
+import { CONTACT } from "@/lib/site/contact";
 
 const t = {
   en: {
@@ -16,6 +17,8 @@ const t = {
     ],
     brandsLabel: "Brands",
     marketsLabel: "Markets",
+    contactLabel: "Contact",
+    contactUs: "Contact Us",
     copyright: (year: number) => `© ${year} Highlander REI LLC. All rights reserved.`,
     markets: "Phoenix, AZ · Dallas, TX",
     privacy: "Privacy Policy",
@@ -34,6 +37,8 @@ const t = {
     ],
     brandsLabel: "Marcas",
     marketsLabel: "Mercados",
+    contactLabel: "Contacto",
+    contactUs: "Contáctanos",
     copyright: (year: number) => `© ${year} Highlander REI LLC. Todos los derechos reservados.`,
     markets: "Phoenix, AZ · Dallas, TX",
     privacy: "Política de Privacidad",
@@ -84,6 +89,19 @@ export default function Footer() {
             <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.marketsLabel}</div>
             <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", marginBottom: "10px" }}>Phoenix, AZ</div>
             <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)" }}>Dallas, TX</div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.contactLabel}</div>
+            <div style={{ marginBottom: "10px" }}>
+              <a href={CONTACT.phoneHref} style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{CONTACT.phone}</a>
+            </div>
+            <div style={{ marginBottom: "10px" }}>
+              <a href={`mailto:${CONTACT.email}`} style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{CONTACT.email}</a>
+            </div>
+            <div style={{ marginBottom: "10px" }}>
+              <Link href="/contact" style={{ fontSize: "13px", color: "var(--white)", textDecoration: "none", fontWeight: 600 }}>{c.contactUs} →</Link>
+            </div>
           </div>
         </div>
       </div>

@@ -11,6 +11,7 @@ Carriers charge a $15 review fee per campaign submission (resubmissions too), pl
 - Website: https://highlanderrei.com
 - Vertical: Real Estate
 - Support email: invest@highlanderrei.com
+- Support phone: (480) 919-2344
 
 ## 2. Campaign
 
@@ -20,7 +21,7 @@ Carriers charge a $15 review fee per campaign submission (resubmissions too), pl
 > Highlander REI LLC buys, sells and invests in residential real estate in Phoenix, AZ and Dallas, TX. We text people who contacted us (web forms on highlanderrei.com, replies to our Facebook property posts, or texting/calling us first) about properties they asked about, offers on homes they want to sell, showing times and follow-ups. We also text licensed real estate agents about their specific active listings, for example to ask permission to share a listing with our buyers. We do not buy or rent phone lists.
 
 **How people opt in (Message flow / Call to action)**
-> Consumers opt in in one of three ways: (1) checking an unchecked SMS consent box on our web forms at https://highlanderrei.com/buy/find-home and https://highlanderrei.com/buy/investment-property, which reads: "Yes, Highlander REI may text me about properties and my inquiry. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase." with links to our SMS Terms (https://highlanderrei.com/sms-terms) and Privacy Policy (https://highlanderrei.com/privacy); (2) texting one of our numbers first, for example in reply to our Facebook property post, which lists the number; (3) giving verbal consent on a phone call with our team. Real estate agents are texted only about their own publicly advertised listing, and the first message identifies Highlander REI and offers STOP.
+> Consumers opt in in one of three ways: (1) checking optional, unchecked consent boxes on our web forms at https://highlanderrei.com/contact (linked as "Contact Us" at the top of every page), https://highlanderrei.com/buy/find-home and https://highlanderrei.com/buy/investment-property. There are two separate boxes. Box 1: "I agree to receive text messages from Highlander REI LLC at the number I provided about my inquiry, such as property details, offers, appointment reminders and follow-ups. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help." Box 2: "I also agree to receive marketing text messages from Highlander REI LLC, such as new properties, deals and promotions, which may be sent using automated technology." Below them: "Consent is not a condition of any purchase or service," with links to our SMS Terms (https://highlanderrei.com/sms-terms) and Privacy Policy (https://highlanderrei.com/privacy). Each consent is stored with the time, page, wording version and IP address; (2) texting one of our numbers first, for example in reply to our Facebook property post, which lists the number; (3) giving verbal consent on a phone call with our team. Real estate agents are texted only about their own publicly advertised listing, and the first message identifies Highlander REI and offers STOP.
 
 **Privacy policy:** https://highlanderrei.com/privacy
 **Terms:** https://highlanderrei.com/sms-terms

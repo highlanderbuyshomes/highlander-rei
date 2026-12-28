@@ -212,7 +212,15 @@ export default function Nav() {
         {/* Right-side language toggle */}
         <div className="nav-right">
           <LangToggle />
+          <Link href="/contact" className="btn-blue" style={{ padding: "9px 18px", fontSize: "13px" }}>
+            {lang === "es" ? "Contáctanos" : "Contact Us"}
+          </Link>
         </div>
+
+        {/* Phones: Contact Us stays in reach next to the menu button. */}
+        <Link href="/contact" className="btn-blue nav-contact-mobile" style={{ padding: "8px 14px", fontSize: "13px", marginLeft: "auto", marginRight: "12px" }}>
+          {lang === "es" ? "Contáctanos" : "Contact Us"}
+        </Link>
 
         <button className="mobile-menu-btn" onClick={() => setOpen((o) => !o)} aria-label="Toggle menu">
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -264,6 +272,9 @@ export default function Nav() {
               </a>
             </div>
           </div>
+          <Link href="/contact" onClick={() => setOpen(false)} className="btn-blue" style={{ marginTop: "16px", width: "100%", justifyContent: "center" }}>
+            {lang === "es" ? "Contáctanos" : "Contact Us"}
+          </Link>
           <div style={{ marginTop: "16px", display: "flex", justifyContent: "center" }}>
             <LangToggle />
           </div>
