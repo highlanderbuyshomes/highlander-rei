@@ -8,6 +8,7 @@ import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
 import DialerOutcomesPanel from "./DialerOutcomesPanel";
 import PhoneNumbersPanel from "./PhoneNumbersPanel";
+import type { NumberSetup } from "@/lib/hub/telnyx-setup";
 import type { TextLine } from "@/lib/hub/text-lines";
 import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
@@ -50,6 +51,7 @@ export function SettingsView(p: {
   hubSettings: HubSettings | null;
   dialerOutcomes?: Outcome[] | null;
   textLines?: TextLine[] | null;
+  numberSetup?: { numbers: NumberSetup[]; added: string[] } | null;
   myCell?: string | null;
   ghlProblem?: string | null;
   arvRun: ArvProps["run"];
@@ -206,7 +208,7 @@ export function SettingsView(p: {
 
         {tab === "dialer" && p.dialerOutcomes && <DialerOutcomesPanel outcomes={p.dialerOutcomes} ok={success} err={error} />}
 
-        {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} ok={success} err={error} />}
+        {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} setup={p.numberSetup ?? null} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} ok={success} err={error} />}
 
         {tab === "arv" && (
           <>

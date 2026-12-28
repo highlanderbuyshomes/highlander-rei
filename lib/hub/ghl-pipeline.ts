@@ -310,16 +310,16 @@ export async function contactSheet(contactId: string, board: BoardKey = "buyers"
  * A website sign-up's card: at "New Lead" in the Buyers pipeline, unless they already have an open
  * card there (then it's left where the team put it). Returns whether a card was created.
  */
-export async function addToNewLead(contactId: string, name: string, source = "Website sign-up"): Promise<boolean> {
+export async function addToNewLead(contactId: string, name: string, source = "Website sign-up", board: BoardKey = "buyers"): Promise<boolean> {
   const cfg = ghlConfig()!;
-  const p = await buyersPipeline("buyers");
-  if (!p) throw new Error(missingPipelineMessage("buyers", await pipelineNames()));
+  const p = await buyersPipeline(board);
+  if (!p) throw new Error(missingPipelineMessage(board, await pipelineNames()));
   const qs = new URLSearchParams({ location_id: cfg.locationId, pipeline_id: p.id, contact_id: contactId, limit: "20" });
   const { opportunities } = await ghl<{ opportunities: RawOpp[] }>(`/opportunities/search?${qs}`);
   if (opportunities.some((o) => o.status === "open")) return false;
   const stages = [...p.stages].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   const stage = stages.find((s) => /new\s*lead/i.test(s.name)) ?? stages[0];
-  if (!stage) throw new Error("The Buyers pipeline has no stages");
+  if (!stage) throw new Error(`The ${board} pipeline has no stages`);
   await ghl("/opportunities/", {
     method: "POST",
     body: { locationId: cfg.locationId, pipelineId: p.id, pipelineStageId: stage.id, contactId, name, status: "open", source },

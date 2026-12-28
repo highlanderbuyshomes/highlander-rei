@@ -3,17 +3,19 @@ import { MAX_LABEL, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
 import RoleMenu from "./RoleMenu";
 import TestCalls from "./TestCalls";
 import { phone as fmtNumber } from "@/lib/hub/format";
-import { addManualNumber, removeManualNumber, saveMyCell, saveNumberSettings } from "./number-actions";
+import { addManualNumber, removeManualNumber, saveMyCell, saveNumberSettings, turnOnTextingAction } from "./number-actions";
+import type { NumberSetup } from "@/lib/hub/telnyx-setup";
 import { btnPrimary, btnSecondary, card, cardTitle, errBox, field, okBox, pill } from "../_ui/look";
 
-const OK: Record<string, string> = { numbers: "Phone numbers saved.", cell: "Your cell is saved.", added: "Number added.", removed: "Number removed." };
+const OK: Record<string, string> = { numbers: "Phone numbers saved.", cell: "Your cell is saved.", added: "Number added.", removed: "Number removed.", texting: "Texting is on for that number." };
 const ERR: Record<string, string> = {
   numbers: "Couldn't save the phone numbers. Try again.",
   cell: "Enter a 10-digit US cell number.",
   add: "Enter a 10-digit US phone number to add.",
+  texting: "Telnyx didn't turn texting on. Try again, or attach the number to the Highlander REI messaging profile in Telnyx.",
 };
 
-function Group({ title, hint, lines }: { title: string; hint: string; lines: TextLine[] }) {
+function Group({ title, hint, lines, setup }: { title: string; hint: string; lines: TextLine[]; setup?: NumberSetup[] | null }) {
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -43,6 +45,7 @@ function Group({ title, hint, lines }: { title: string; hint: string; lines: Tex
                       </button>
                     )}
                   </div>
+                  {l.via === "telnyx" && <LineSetup s={setup?.find((x) => numberKey(x.number) === key)} />}
                 </div>
                 <input name={`label:${key}`} defaultValue={generic ? "" : l.label} placeholder="Name this number" maxLength={MAX_LABEL} aria-label={`Name for ${fmtNumber(l.number)}`} className={field} />
                 <RoleMenu name={`role:${key}`} value={l.role ?? ""} label={`Who ${fmtNumber(l.number)} is for`} />
@@ -55,14 +58,48 @@ function Group({ title, hint, lines }: { title: string; hint: string; lines: Tex
   );
 }
 
+/** Calls and texting for one Telnyx number: calls are switched on automatically; texting costs $0.10/month, so it's a click. */
+function LineSetup({ s }: { s: NumberSetup | undefined }) {
+  if (!s) return null;
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span className={pill(s.voice ? "green" : "amber")}>{s.voice ? "Calls on" : "Calls off"}</span>
+      {s.texting ? (
+        <span className={pill("green")}>Texting on</span>
+      ) : (
+        <button type="submit" formAction={turnOnTextingAction} name="tid" value={s.id} className="font-medium text-navy hover:underline" title="Puts it on Highlander's messaging profile. Telnyx bills $0.10/month.">
+          Turn on texting ($0.10/mo)
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Settings → Phone Numbers: your cell, then what Highlander calls each number and who it's for. */
-export default function PhoneNumbersPanel({ lines, cell, ghlProblem, ok, err }: { lines: TextLine[]; cell: string | null; ghlProblem: string | null; ok?: string; err?: string }) {
+export default function PhoneNumbersPanel({
+  lines,
+  setup,
+  cell,
+  ghlProblem,
+  ok,
+  err,
+}: {
+  lines: TextLine[];
+  setup: { numbers: NumberSetup[]; added: string[] } | null;
+  cell: string | null;
+  ghlProblem: string | null;
+  ok?: string;
+  err?: string;
+}) {
   const ghl = lines.filter((l) => l.via === "ghl");
   const telnyx = lines.filter((l) => l.via === "telnyx");
   return (
     <div className="flex flex-col gap-4">
       {ok && OK[ok] && <div className={okBox}>{OK[ok]}</div>}
       {err && ERR[err] && <div className={errBox}>{ERR[err]}</div>}
+      {setup && setup.added.length > 0 && (
+        <div className={okBox}>Calls are now on for {setup.added.map((n) => fmtNumber(n)).join(", ")}: put on Highlander&apos;s voice app, so they ring your cell and missed calls are logged.</div>
+      )}
 
       <form action={saveMyCell} className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
         <div>
@@ -91,7 +128,7 @@ export default function PhoneNumbersPanel({ lines, cell, ghlProblem, ok, err }: 
           </div>
         )}
         <Group title="GHL" hint="Calls open the contact in GHL" lines={ghl} />
-        <Group title="Telnyx" hint="Rings your cell to connect" lines={telnyx} />
+        <Group title="Telnyx" hint="Rings your cell to connect" lines={telnyx} setup={setup?.numbers} />
         <div>
           <button type="submit" className={btnPrimary}>
             Save numbers
