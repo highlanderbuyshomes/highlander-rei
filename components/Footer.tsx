@@ -18,6 +18,8 @@ const t = {
     marketsLabel: "Markets",
     copyright: (year: number) => `© ${year} Highlander REI LLC. All rights reserved.`,
     markets: "Phoenix, AZ · Dallas, TX",
+    privacy: "Privacy Policy",
+    sms: "SMS Terms",
   },
   es: {
     tagline: "Soluciones inmobiliarias en Phoenix, AZ y Dallas, TX — ya sea que estés vendiendo, explorando opciones o invirtiendo.",
@@ -34,6 +36,8 @@ const t = {
     marketsLabel: "Mercados",
     copyright: (year: number) => `© ${year} Highlander REI LLC. Todos los derechos reservados.`,
     markets: "Phoenix, AZ · Dallas, TX",
+    privacy: "Política de Privacidad",
+    sms: "Términos de SMS",
   },
 };
 
@@ -86,7 +90,11 @@ export default function Footer() {
 
       <div style={{ maxWidth: "1160px", margin: "36px auto 0", paddingTop: "24px", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", fontSize: "11.5px", color: "rgba(255,255,255,0.25)" }}>
         <span>{c.copyright(new Date().getFullYear())}</span>
-        <span>{c.markets}</span>
+        <span style={{ display: "flex", gap: "18px", flexWrap: "wrap" }}>
+          <Link href="/privacy" style={{ color: "inherit", textDecoration: "none" }}>{c.privacy}</Link>
+          <Link href="/sms-terms" style={{ color: "inherit", textDecoration: "none" }}>{c.sms}</Link>
+          <span>{c.markets}</span>
+        </span>
       </div>
     </footer>
   );

@@ -4,6 +4,7 @@ import { findContact } from "@/lib/hub/ghl-pipeline";
 import { inboundText, replyNote, verifyTelnyx } from "@/lib/hub/telnyx-inbound";
 import { recordAgentReply } from "@/lib/fb-deals/permission";
 import { recordBuyerText } from "@/lib/fb-deals/buyer-text";
+import { isStartText, isStopText, optIn, optOut } from "@/lib/hub/sms-optout";
 import { logTelnyxText } from "@/lib/hub/telnyx-activity";
 
 // Telnyx messaging profile webhook: https://highlanderrei.com/api/telnyx/sms-webhook
@@ -32,6 +33,28 @@ export async function POST(request: Request) {
   }
 
   const reply = inboundText(body);
+
+  // STOP / START: remember it, tag them in GHL, and don't treat it as a lead or an agent's answer.
+  // Telnyx sends the carrier's opt-out confirmation itself.
+  if (reply && (isStopText(reply.text) || isStartText(reply.text))) {
+    const stop = isStopText(reply.text);
+    try {
+      await (stop ? optOut(reply.from) : optIn(reply.from));
+      if (ghlConfig()) {
+        const contactId = await findContact(reply.from, null);
+        if (contactId) {
+          await Promise.all([
+            addContactNote(contactId, stop ? `Replied "${reply.text.trim()}" to ${reply.to}: opted out of texts.` : `Replied "${reply.text.trim()}" to ${reply.to}: opted back in to texts.`),
+            stop ? addTags(contactId, ["sms opt-out"]).catch(() => null) : null,
+          ]);
+        }
+      }
+    } catch (e) {
+      console.error("telnyx sms-webhook: couldn't record opt-out", e instanceof Error ? e.message : "unknown error");
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   let agent = false;
   let buyer = false;
   if (reply) {
