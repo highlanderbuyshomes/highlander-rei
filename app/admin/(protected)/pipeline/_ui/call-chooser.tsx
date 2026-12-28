@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { pickDefault, type NumberRole } from "@/lib/hub/number-roles";
+import { pickDefault, ROLE_LABEL, type NumberRole } from "@/lib/hub/number-roles";
+import { Menu } from "../../dialer/_ui/bits";
 import { callLines, telnyxCall, telnyxHangup, type CallLines, type CallNumber } from "./call-actions";
 
 /** A call someone pressed: who, and where the GHL way of calling it goes. */
@@ -105,40 +106,69 @@ const PHONE = (
   </svg>
 );
 
-/** The Call from dropdown (dialer start screen and header). */
-export function CallFromSelect({ compact }: { compact?: boolean }) {
-  const { numbers, fromId, setFromId, line } = useCallFrom();
+const CHECK = (
+  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** Call from on the dialer's start screen: every number as a card, the board's own marked "For {audience}". */
+export function CallFromPicker() {
+  const { numbers, fromId, setFromId } = useCallFrom();
   if (!numbers?.length) return null;
+  const blocked = numbers.find((n) => n.blocked)?.blocked;
   return (
-    <label className={compact ? "flex items-center gap-1.5 text-xs text-muted" : "block"}>
-      <span className={compact ? "shrink-0" : "mb-1 block text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80"}>Call from</span>
-      <select
-        value={fromId}
-        onChange={(e) => setFromId(e.target.value)}
-        className={
-          compact
-            ? "h-8 max-w-[220px] rounded-lg border border-line bg-white px-2 text-xs font-medium text-ink outline-none focus:border-navy/40"
-            : "h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-navy/40"
-        }
-      >
-        {(["telnyx", "ghl"] as const).map((via) => {
-          const group = numbers.filter((n) => n.via === via);
-          if (!group.length) return null;
+    <div role="radiogroup" aria-label="Call from" className="space-y-2">
+      {[...numbers]
+        .sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked))
+        .map((n) => {
+          const on = n.id === fromId;
           return (
-            <optgroup key={via} label={via === "ghl" ? "GHL (opens the contact in GHL)" : "Telnyx (rings your cell)"}>
-              {group.map((n) => (
-                <option key={n.id} value={n.id} disabled={!!n.blocked}>
-                  {n.label} · {fmtNumber(n.number)}
-                  {n.blocked ? " (not set up)" : ""}
-                </option>
-              ))}
-            </optgroup>
+            <button
+              key={n.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={!!n.blocked}
+              onClick={() => setFromId(n.id)}
+              className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                on ? "border-navy bg-navy/[0.04] ring-1 ring-navy" : "border-line bg-white hover:border-ink/25"
+              }`}
+            >
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${n.via === "ghl" ? "bg-navy/10 text-navy" : "bg-emerald-50 text-emerald-700"}`}>{PHONE}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-sm font-semibold text-ink">{n.label}</span>
+                  {n.role && <span className="shrink-0 rounded-full bg-ink/[0.05] px-2 py-0.5 text-[11px] font-medium text-ink/70">{ROLE_LABEL[n.role]}</span>}
+                </span>
+                <span className="mt-0.5 block text-xs tabular-nums text-muted">
+                  {fmtNumber(n.number)} · {n.blocked ? "not set up" : n.via === "ghl" ? "opens the contact in GHL" : "rings your cell to connect"}
+                </span>
+              </span>
+              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${on ? "border-navy bg-navy text-white" : "border-line text-transparent"}`}>{CHECK}</span>
+            </button>
           );
         })}
-      </select>
-      {!compact && line?.via === "ghl" && <span className="mt-1 block text-[11px] leading-snug text-muted">GHL calls open the contact in GHL; pick this number in GHL&apos;s dialer.</span>}
-      {!compact && numbers.find((n) => n.blocked)?.blocked && <span className="mt-1 block text-[11px] leading-snug text-muted">{numbers.find((n) => n.blocked)!.blocked}</span>}
-    </label>
+      {blocked && <p className="px-1 pt-1 text-[11px] leading-snug text-muted">{blocked}</p>}
+    </div>
+  );
+}
+
+/** Call from in the dialer header: change the number mid-session. */
+export function CallFromMenu() {
+  const { numbers, fromId, setFromId, line } = useCallFrom();
+  const usable = (numbers ?? []).filter((n) => !n.blocked);
+  if (!usable.length) return null;
+  return (
+    <Menu
+      icon="phone"
+      title="Call from"
+      label={line ? `${line.label} · ${fmtNumber(line.number)}` : "Call from"}
+      options={usable.map((n) => ({ value: n.id, label: n.label, hint: fmtNumber(n.number) }))}
+      value={[fromId]}
+      onChange={([v]) => v && setFromId(v)}
+      align="right"
+    />
   );
 }
 

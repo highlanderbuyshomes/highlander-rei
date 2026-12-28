@@ -1,5 +1,6 @@
 import type { TextLine } from "@/lib/hub/text-lines";
-import { MAX_LABEL, NUMBER_ROLES, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
+import { MAX_LABEL, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
+import RoleMenu from "./RoleMenu";
 import { phone as fmtNumber } from "@/lib/hub/format";
 import { addManualNumber, removeManualNumber, saveMyCell, saveNumberSettings } from "./number-actions";
 import { btnPrimary, btnSecondary, card, cardTitle, errBox, field, okBox, pill } from "../_ui/look";
@@ -11,19 +12,6 @@ const ERR: Record<string, string> = {
   add: "Enter a 10-digit US phone number to add.",
 };
 
-function RoleSelect({ name, value, label }: { name: string; value: string; label: string }) {
-  return (
-    <select name={name} defaultValue={value} aria-label={label} className={field}>
-      <option value="">Anyone</option>
-      {NUMBER_ROLES.map((r) => (
-        <option key={r} value={r}>
-          {ROLE_LABEL[r]}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 function Group({ title, hint, lines }: { title: string; hint: string; lines: TextLine[] }) {
   return (
     <section>
@@ -34,7 +22,7 @@ function Group({ title, hint, lines }: { title: string; hint: string; lines: Tex
       {lines.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line px-4 py-4 text-center text-xs text-muted">None yet.</p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+        <ul className="divide-y divide-line rounded-lg border border-line">
           {lines.map((l) => {
             const key = numberKey(l.number);
             const generic = l.label === "GHL" || l.label === "Telnyx";
@@ -56,7 +44,7 @@ function Group({ title, hint, lines }: { title: string; hint: string; lines: Tex
                   </div>
                 </div>
                 <input name={`label:${key}`} defaultValue={generic ? "" : l.label} placeholder="Name this number" maxLength={MAX_LABEL} aria-label={`Name for ${fmtNumber(l.number)}`} className={field} />
-                <RoleSelect name={`role:${key}`} value={l.role ?? ""} label={`Who ${fmtNumber(l.number)} is for`} />
+                <RoleMenu name={`role:${key}`} value={l.role ?? ""} label={`Who ${fmtNumber(l.number)} is for`} />
               </li>
             );
           })}
@@ -118,7 +106,7 @@ export default function PhoneNumbersPanel({ lines, cell, ghlProblem, ok, err }: 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_auto] sm:items-center sm:gap-3">
           <input name="number" type="tel" required placeholder="Phone number" aria-label="Phone number to add" className={field} />
           <input name="label" placeholder="Name, e.g. GHL Buyer Number" maxLength={MAX_LABEL} aria-label="Name for the new number" className={field} />
-          <RoleSelect name="role" value="" label="Who the new number is for" />
+          <RoleMenu name="role" value="" label="Who the new number is for" />
           <button type="submit" className={btnSecondary}>
             Add
           </button>
