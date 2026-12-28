@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type NavKey = "dashboard" | "inbox" | "list" | "pipeline" | "sign" | "search" | "dialer" | "tasks" | "marketing" | "revenue" | "settings";
+export type NavKey = "dashboard" | "inbox" | "list" | "pipeline" | "sign" | "search" | "deals" | "dialer" | "tasks" | "marketing" | "revenue" | "settings";
 
 export type NavItem = {
   key: NavKey;
@@ -92,6 +92,19 @@ export const NAV_ITEMS: NavItem[] = [
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m20 20-4.6-4.6" />
         <path d="M7.5 11 10.5 8.3 13.5 11M8.7 10v2.8h3.6V10" />
+      </>
+    ),
+  },
+  {
+    key: "deals",
+    href: "/admin/deals",
+    label: "Deals",
+    ownHeader: false,
+    icon: (
+      <>
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7" />
+        <path d="M3 12.5h18" />
       </>
     ),
   },
