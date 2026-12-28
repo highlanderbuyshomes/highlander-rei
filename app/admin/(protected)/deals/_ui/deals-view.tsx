@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { PermissionRecords } from "./permission-records";
-import { INQUIRY_LABEL, STATUS_LABEL, STATUS_STEP, cleared, money, whereLabel, type FbDeal, type FbInquiry, type FbStatus, type InquiryStatus, type PermissionRecord } from "@/lib/fb-deals/model";
+import { INQUIRY_KIND_LABEL, INQUIRY_LABEL, STATUS_LABEL, STATUS_STEP, cleared, money, whereLabel, type FbDeal, type FbInquiry, type FbStatus, type InquiryStatus, type PermissionRecord } from "@/lib/fb-deals/model";
 import { avatar, btnDanger, btnPrimary, btnSecondary, card, chip, errBox, iconBtn, pageWide, pill, statLabel, statValue, subTab, subTabRow, th, type Tone } from "../../_ui/look";
 import { deleteFbDeal, inquiryToGhl, repostFbDeal, setAutoQueueOnYes, setInquiryStatus, type ListingSeed } from "../actions";
 import { AgentPermission } from "./agent-permission";
@@ -196,14 +196,20 @@ export function DealsView({ deals, inquiries, records, tab, grokReady, autoQueue
                                 {d.city} · {d.area}
                               </button>
                             ) : (
-                              <span className="text-muted">Removed</span>
+                              <span className="text-muted">{i.dealId ? "Removed" : "Didn't say which"}</span>
                             )}
                           </td>
                           <td className="max-w-[340px] px-4 py-3 text-ink/85">{i.text}</td>
                           <td className="px-4 py-3">
                             <span className="inline-flex items-center gap-1 text-ink/80">
-                              <FacebookGlyph className="h-3.5 w-3.5 text-[#1877f2]" />
-                              {i.kind === "message" ? "Message" : "Comment"}
+                              {i.kind === "text" ? (
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5 text-muted" aria-hidden>
+                                  <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" strokeLinejoin="round" />
+                                </svg>
+                              ) : (
+                                <FacebookGlyph className="h-3.5 w-3.5 text-[#1877f2]" />
+                              )}
+                              {INQUIRY_KIND_LABEL[i.kind]}
                             </span>
                             <div className="text-xs text-muted">{i.source}</div>
                           </td>
@@ -303,7 +309,7 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-ink">{i.name}</div>
                       <div className="truncate text-xs text-muted">
-                        {i.kind === "message" ? "Message" : "Comment"} · {i.source} · {ago(i.at)}
+                        {INQUIRY_KIND_LABEL[i.kind]} · {i.source} · {ago(i.at)}
                       </div>
                     </div>
                   </div>

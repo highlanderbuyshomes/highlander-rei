@@ -310,7 +310,7 @@ export async function contactSheet(contactId: string, board: BoardKey = "buyers"
  * A website sign-up's card: at "New Lead" in the Buyers pipeline, unless they already have an open
  * card there (then it's left where the team put it). Returns whether a card was created.
  */
-export async function addToNewLead(contactId: string, name: string): Promise<boolean> {
+export async function addToNewLead(contactId: string, name: string, source = "Website sign-up"): Promise<boolean> {
   const cfg = ghlConfig()!;
   const p = await buyersPipeline("buyers");
   if (!p) throw new Error(missingPipelineMessage("buyers", await pipelineNames()));
@@ -322,7 +322,7 @@ export async function addToNewLead(contactId: string, name: string): Promise<boo
   if (!stage) throw new Error("The Buyers pipeline has no stages");
   await ghl("/opportunities/", {
     method: "POST",
-    body: { locationId: cfg.locationId, pipelineId: p.id, pipelineStageId: stage.id, contactId, name, status: "open", source: "Website sign-up" },
+    body: { locationId: cfg.locationId, pipelineId: p.id, pipelineStageId: stage.id, contactId, name, status: "open", source },
   });
   return true;
 }

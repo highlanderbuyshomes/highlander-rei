@@ -98,6 +98,41 @@ export function readAgentReply(text: string): AgentAnswer {
 /** Highlander's Telnyx line for Facebook deals: on every post, and the number listing agents are asked from. */
 export const FB_DEALS_NUMBER = "+14809192344";
 
+/** Who to credit a buyer's text to: the opportunity source in GHL. */
+export const FB_LEAD_SOURCE = "Facebook Post Lead";
+
+export const INQUIRY_KIND_LABEL: Record<FbInquiry["kind"], string> = { comment: "Comment", message: "Message", text: "Text" };
+
+const sameNumber = (a: string | null | undefined, b: string) => !!a && a.replace(/\D/g, "").slice(-10) === b.replace(/\D/g, "").slice(-10);
+/** True when a text came in on the Facebook deals number. */
+export const toFbNumber = (to: string | null | undefined) => sameNumber(to, FB_DEALS_NUMBER);
+
+/**
+ * The deal a buyer's text is about: a live (queued or posted) deal whose street, area or city the text
+ * names, longest name first ("Avondale" beats nothing, "Adams St" beats "Phoenix"). With no name in the
+ * text, the newest deal posted in the last 14 days. Null when nothing fits.
+ */
+export function dealForText<D extends Pick<FbDeal, "id" | "status" | "address" | "city" | "area" | "postedAt" | "updatedAt">>(text: string, deals: D[], now = Date.now()): D | null {
+  const live = deals.filter((d) => d.status === "posted" || d.status === "queued");
+  const t = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  let best: { d: D; len: number } | null = null;
+  for (const d of live) {
+    const street = norm(streetOnly(d.address)).replace(/^(n|s|e|w|ne|nw|se|sw|north|south|east|west)\s+/, "");
+    for (const name of [street, norm(d.area ?? ""), norm(d.city)]) {
+      if (name.length < 3 || !t.includes(` ${name} `)) continue;
+      if (!best || name.length > best.len) best = { d, len: name.length };
+    }
+  }
+  if (best) return best.d;
+  const recent = live
+    .filter((d) => d.status === "posted")
+    .map((d) => ({ d, at: new Date(d.postedAt ?? d.updatedAt).getTime() || 0 }))
+    .filter((x) => now - x.at < 14 * 864e5)
+    .sort((a, b) => b.at - a.at);
+  return recent[0]?.d ?? null;
+}
+
 export const BRAND = {
   name: "Steven Culebro",
   phone: "(480) 919-2344",
@@ -148,8 +183,8 @@ export type FbInquiry = {
   id: string;
   dealId: string;
   name: string;
-  /** "comment" or "message" (Messenger). */
-  kind: "comment" | "message";
+  /** "comment", "message" (Messenger) or "text" (a text to the Facebook deals number). */
+  kind: "comment" | "message" | "text";
   /** Where it came in: the page, a group's name, Messenger. */
   source: string;
   text: string;

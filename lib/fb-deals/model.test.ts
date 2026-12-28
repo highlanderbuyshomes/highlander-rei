@@ -66,3 +66,32 @@ describe("listing agent permission", () => {
     expect(cleared("agent_ok")).toBe(true);
   });
 });
+
+import { dealForText, toFbNumber } from "./model";
+
+describe("buyer texts to the Facebook deals number", () => {
+  const now = Date.parse("2026-12-27T12:00:00Z");
+  const d = (id: string, city: string, address: string, status: "posted" | "queued" | "draft", postedAt: string | null = null) => ({ id, city, address, area: "", status, postedAt, updatedAt: postedAt ?? "2026-12-01T00:00:00Z" });
+  const deals = [d("a", "Avondale", "123 W Main St, Avondale, AZ", "posted", "2026-12-20T00:00:00Z"), d("b", "Phoenix", "512 W Adams St, Phoenix, AZ", "posted", "2026-12-26T00:00:00Z"), d("c", "Mesa", "9 E Elm Ave, Mesa, AZ", "draft")];
+
+  it("knows the number in any format", () => {
+    expect(toFbNumber("+14809192344")).toBe(true);
+    expect(toFbNumber("(480) 919-2344")).toBe(true);
+    expect(toFbNumber("+14807912957")).toBe(false);
+    expect(toFbNumber(null)).toBe(false);
+  });
+
+  it("matches the deal the buyer names", () => {
+    expect(dealForText("Is the Avondale house still available?", deals, now)?.id).toBe("a");
+    expect(dealForText("info on adams st please", deals, now)?.id).toBe("b");
+  });
+
+  it("ignores deals that aren't out yet", () => {
+    expect(dealForText("Mesa one still open?", deals, now)?.id).toBe("b");
+  });
+
+  it("falls back to the newest post, and only a recent one", () => {
+    expect(dealForText("Interested!", deals, now)?.id).toBe("b");
+    expect(dealForText("Interested!", deals, Date.parse("2027-02-01T00:00:00Z"))).toBeNull();
+  });
+});
