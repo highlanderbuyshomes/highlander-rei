@@ -211,6 +211,13 @@ export async function setMirrorCard(contactId: string, card: { id: string; stage
       updated_at = EXCLUDED.updated_at`;
 }
 
+/** A card left this board (moved to another pipeline): take it off the board's copy now. */
+export async function dropMirrorOpp(oppId: string, board: BoardKey) {
+  if (!oppId) return;
+  await ensureSchema();
+  await sql`UPDATE ${tbl(board)} SET opp = NULL, updated_at = ${Date.now()} WHERE opp->>'id' = ${oppId}`;
+}
+
 /** A card's stage or status changed from the Control Center: record it now (GHL's search lags behind writes). */
 export async function patchMirrorOpp(oppId: string, patch: { stageId?: string; status?: string }, board: BoardKey = "buyers") {
   if (!oppId) return;

@@ -243,6 +243,37 @@ export async function placeContact(contactId: string, name: string, stageId: str
   return res.opportunity.id;
 }
 
+/**
+ * Move a contact to another board's pipeline at `stageId`. Their card on `from` is moved across (the same
+ * GHL opportunity, so its notes and history go with it). If they already have a card on `to`, that one goes
+ * to the stage and the `from` card is closed as abandoned. No card anywhere: a new one on `to`.
+ */
+export async function moveContactToBoard(contactId: string, name: string, from: BoardKey, to: BoardKey, stageId: string) {
+  const cfg = ghlConfig()!;
+  const [pf, pt] = await Promise.all([buyersPipeline(from), buyersPipeline(to)]);
+  if (!pt) throw new Error(missingPipelineMessage(to, await pipelineNames()));
+  const cardOn = async (pipelineId: string) => {
+    const qs = new URLSearchParams({ location_id: cfg.locationId, pipeline_id: pipelineId, contact_id: contactId, limit: "20" });
+    const { opportunities } = await ghl<{ opportunities: RawOpp[] }>(`/opportunities/search?${qs}`);
+    return opportunities.find((o) => o.status === "open") ?? opportunities[0] ?? null;
+  };
+  const [src, dst] = await Promise.all([pf && from !== to ? cardOn(pf.id) : Promise.resolve(null), cardOn(pt.id)]);
+  if (dst) {
+    await ghl(`/opportunities/${dst.id}`, { method: "PUT", body: { pipelineStageId: stageId, status: "open" } });
+    if (src && src.status === "open") await ghl(`/opportunities/${src.id}`, { method: "PUT", body: { status: "abandoned" } });
+    return { oppId: dst.id, moved: null as string | null, closed: src?.status === "open" ? src.id : null };
+  }
+  if (src) {
+    await ghl(`/opportunities/${src.id}`, { method: "PUT", body: { pipelineId: pt.id, pipelineStageId: stageId, status: "open" } });
+    return { oppId: src.id, moved: src.id, closed: null as string | null };
+  }
+  const res = await ghl<{ opportunity: { id: string } }>("/opportunities/", {
+    method: "POST",
+    body: { locationId: cfg.locationId, pipelineId: pt.id, pipelineStageId: stageId, contactId, name, status: "open" },
+  });
+  return { oppId: res.opportunity.id, moved: null as string | null, closed: null as string | null };
+}
+
 /** A new open card for a contact who has none. */
 export async function createOpp(pipelineId: string, stageId: string, contactId: string, name: string) {
   const cfg = ghlConfig()!;

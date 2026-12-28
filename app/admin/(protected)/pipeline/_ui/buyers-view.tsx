@@ -11,6 +11,7 @@ import { BuyBoxEditor, BuyerDialer, BuyerTypeBanner, ContactEditor, NotesLog } f
 import { buyerTypes } from "./dialer-shared";
 import { inboxBuyer, saveBuyerEmail } from "./dialer-actions";
 import { GhlMark } from "./ghl-mark";
+import { PipelineMover } from "./pipeline-mover";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { Bubbles, Composer, useOutbox } from "./chat";
 import type { BuyerRow } from "@/lib/hub/dispo-inbox";
@@ -854,38 +855,19 @@ export function Details({
           <>
         {board.buyerExtras && <BuyerTypeBanner b={typed} types={buyerTypes(typed)} contactId={contactId} onSaved={saved} />}
 
-        {/* The board's GHL pipeline */}
+        {/* The lead's pipeline, with a switch to move them to any board's pipeline */}
         {stages.length > 0 && (
-          <section className={card}>
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-muted">GHL pipeline</span>
-              {placing ? (
-                <span className="text-[11px] text-muted">Saving…</span>
-              ) : stage ? (
-                <span className="rounded-full bg-navy/[0.08] px-2 py-0.5 text-[11px] font-medium text-navy">{stages.find((x) => x.id === stage)?.name}</span>
-              ) : (
-                <span className="text-[11px] text-muted">{canPlace ? "Not on the board" : "Needs a phone number"}</span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {stages.map((x) => {
-                const on = stage === x.id;
-                return (
-                  <button
-                    key={x.id}
-                    disabled={!canPlace || placing}
-                    onClick={() => place(x.id)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors disabled:opacity-50 ${
-                      on ? "bg-navy/[0.08] font-medium text-navy ring-navy/30" : "bg-white text-ink ring-line hover:bg-navy/[0.04] hover:ring-navy/30"
-                    }`}
-                  >
-                    {x.name}
-                  </button>
-                );
-              })}
-            </div>
-            {stageError && <div className="mt-2 text-xs text-red-600">{stageError}</div>}
-          </section>
+          <PipelineMover
+            rowId={r.id}
+            board={board.key}
+            stages={stages}
+            stage={stage}
+            canPlace={canPlace}
+            placing={placing}
+            error={stageError}
+            onPlace={place}
+            cardClass={card}
+          />
         )}
 
         {!inLeadWindow && (
