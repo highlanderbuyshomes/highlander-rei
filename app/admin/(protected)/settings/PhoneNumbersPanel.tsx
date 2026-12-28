@@ -27,11 +27,11 @@ function Group({ title, hint, lines }: { title: string; hint: string; lines: Tex
             const key = numberKey(l.number);
             const generic = l.label === "GHL" || l.label === "Telnyx";
             return (
-              <li key={l.id} className="grid grid-cols-1 gap-2 px-3 py-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.9fr)] sm:items-center sm:gap-3">
+              <li key={l.id} className="grid grid-cols-1 gap-2 px-3 py-3 sm:grid-cols-[minmax(170px,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] sm:items-center sm:gap-3">
                 <input type="hidden" name="key" value={key} />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold tabular-nums text-ink">{fmtNumber(l.number)}</span>
+                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-ink">{fmtNumber(l.number)}</span>
                     {l.role && <span className={pill("navy")}>{ROLE_LABEL[l.role]}</span>}
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 truncate text-xs text-muted">
@@ -85,8 +85,8 @@ export default function PhoneNumbersPanel({ lines, cell, ghlProblem, ok, err }: 
         </div>
         {ghlProblem && (
           <div className="rounded-lg border border-amber-500/30 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-            <span className="font-semibold">GHL only gave its main number.</span> {ghlProblem} Add the others below, or give Highlander&apos;s GHL Private Integration
-            token the <span className="font-mono">phonenumbers.read</span> scope.
+            <span className="font-semibold">GHL only gave its main number.</span> {ghlProblem} In GHL, open Settings → Private Integrations, edit
+            Highlander&apos;s integration and turn on <span className="font-medium">View Phone Numbers</span> (phonenumbers.read). Or add the numbers below.
           </div>
         )}
         <Group title="GHL" hint="Calls open the contact in GHL" lines={ghl} />
@@ -103,7 +103,7 @@ export default function PhoneNumbersPanel({ lines, cell, ghlProblem, ok, err }: 
           <h2 className={cardTitle}>Add a GHL number</h2>
           <p className="mt-1 text-xs text-muted">For a number in GHL that isn&apos;t listed above, like a buyer, seller or text blast line.</p>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_auto] sm:items-center sm:gap-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(150px,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_auto] sm:items-center sm:gap-3">
           <input name="number" type="tel" required placeholder="Phone number" aria-label="Phone number to add" className={field} />
           <input name="label" placeholder="Name, e.g. GHL Buyer Number" maxLength={MAX_LABEL} aria-label="Name for the new number" className={field} />
           <RoleMenu name="role" value="" label="Who the new number is for" />

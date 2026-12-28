@@ -51,7 +51,13 @@ async function ghlNumbers(): Promise<GhlList> {
     const owned = await ghl<unknown>(`/phone-system/numbers/location/${cfg.locationId}`)
       .then((r) => [...numbersIn(r)].map(([number, name]) => ({ number, name })))
       .catch((e: unknown) => {
-        problem = e instanceof GhlError ? e.message : "GHL didn't answer.";
+        // GHL answers 401/403 here when the token lacks the phone scope (the rest of GHL still works).
+        problem =
+          e instanceof GhlError && (e.status === 401 || e.status === 403)
+            ? "The GHL token isn't allowed to list phone numbers."
+            : e instanceof GhlError
+              ? e.message
+              : "GHL didn't answer.";
         return [] as Owned[];
       });
     if (owned.length) return { owned, problem: null };
