@@ -31,11 +31,14 @@ export function suggestSetting(via: "ghl" | "telnyx", sourceName: string | null 
   return null;
 }
 
+/** Numbers Highlander names itself until Settings says otherwise: the one on every Facebook deal post. */
+export const BUILT_IN_NUMBERS: Record<string, NumberSetting> = { "4809192344": { label: "Facebook Deals Number", role: "buyers" } };
+
 /** What a number shows as: the saved setting, else the suggestion from GHL's name, else just where it lives. */
 export function resolveSetting(via: "ghl" | "telnyx", number: string, saved: NumberSettings | null, sourceName?: string | null): NumberSetting {
   const s = saved?.[numberKey(number)];
   if (s && (s.label || s.role)) return { label: s.label || (via === "ghl" ? "GHL" : "Telnyx"), role: s.role };
-  return suggestSetting(via, sourceName) ?? { label: via === "ghl" ? "GHL" : "Telnyx", role: null };
+  return BUILT_IN_NUMBERS[numberKey(number)] ?? suggestSetting(via, sourceName) ?? { label: via === "ghl" ? "GHL" : "Telnyx", role: null };
 }
 
 /** Reads the Settings form (label:<key>, role:<key> for each key); blank rows are dropped unless typed in by hand. */
