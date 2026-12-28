@@ -1,13 +1,15 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { kvGet, kvSet } from "@/lib/hub/db";
-import { isRole, manualNumber, MAX_LABEL, parseNumberSettings, type NumberSettings } from "@/lib/hub/number-roles";
-import { NUMBER_SETTINGS_KEY } from "@/lib/hub/text-lines";
+import { isRole, manualNumber, MAX_LABEL, numberKey, parseNumberSettings, type NumberSettings } from "@/lib/hub/number-roles";
+import { NUMBER_SETTINGS_KEY, textLines } from "@/lib/hub/text-lines";
+import { startTestCall } from "@/lib/hub/telnyx-calls";
 
 const BACK = "/admin/settings?tab=numbers";
 const str = (f: FormData, k: string) => {
@@ -66,4 +68,19 @@ export async function saveMyCell(formData: FormData) {
   await prisma.adminUser.update({ where: { id: userId }, data: { forwardingPhone: cell } });
   revalidatePath("/admin/settings");
   redirect(`${BACK}&success=cell`);
+}
+
+/** Settings → Test calls: Telnyx calls `to` from one of our numbers and says which line it is when answered. */
+export async function testCall(from: string, to: string): Promise<{ ok: true } | { error: string }> {
+  await requireHubAdmin();
+  const d = manualNumber(to);
+  if (!d) return { error: "Enter a 10-digit US number to call." };
+  const lines = await textLines().catch(() => []);
+  const line = lines.find((l) => l.via === "telnyx" && numberKey(l.number) === numberKey(from));
+  if (!line) return { error: "That number isn't on Highlander's Telnyx account." };
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return { error: "Couldn't work out Highlander's address." };
+  const r = await startTestCall({ to: `+1${d}`, from: line.number, webhookUrl: `https://${host}/api/telnyx/call-webhook` });
+  return r.ok ? { ok: true } : { error: r.error };
 }

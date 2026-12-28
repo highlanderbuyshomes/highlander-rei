@@ -9,9 +9,10 @@ import { clock } from "@/lib/hub/format";
 import { listTasks, setStatus, TASK_SCOPES, type Task } from "@/lib/hub/tasks";
 import { ghl, ghlConfig, ghlContactUrl, locationUsers } from "@/lib/hub/ghl";
 import { BOARDS, boardHref, boardOf, type BoardKey } from "@/lib/hub/boards";
+import { lineBoards, unreadTelnyx } from "@/lib/hub/telnyx-activity";
 
-/** A thread on the board that wants a reply. */
-export type BuyerAlert = { id: string; name: string; detail: string; at: number; href: string };
+/** A thread on the board that wants a reply; `kind` "call"/"text" for a missed call or text on a Telnyx number. */
+export type BuyerAlert = { id: string; name: string; detail: string; at: number; href: string; kind?: "reply" | "call" | "text" };
 export type BuyerAppt = { id: string; title: string; at: number; who: string; href: string | null };
 export type BuyerHeaderData = {
   now: number;
@@ -80,6 +81,27 @@ async function boardAlerts(key: BoardKey, tagged: boolean): Promise<BuyerAlert[]
   }));
 }
 
+/** Missed calls and texts on our Telnyx numbers: on every board's bell for its own number, all of them on the Dashboard. */
+async function telnyxAlerts(board: BoardKey | null): Promise<BuyerAlert[]> {
+  const [items, lines] = await Promise.all([unreadTelnyx().catch(() => []), lineBoards()]);
+  const seen = new Set<string>();
+  const out: BuyerAlert[] = [];
+  for (const t of items) {
+    const key = lines[t.buyerId.slice(4)] ?? "sellers";
+    if ((board && key !== board) || seen.has(t.buyerId)) continue;
+    seen.add(t.buyerId);
+    out.push({
+      id: `tx:${t.at}|${t.buyerId}`,
+      name: t.name,
+      detail: `${board ? "" : `${boardOf(key).label} · `}${t.call ? t.body.replace(/^📞\s*/, "") : `Text: ${t.body}`}`,
+      at: t.at,
+      href: boardHref("inbox", key, t.buyerId),
+      kind: t.call ? "call" : "text",
+    });
+  }
+  return out;
+}
+
 /**
  * The Pipeline header's bell, tasks and calendar for one board. `null` (the Dashboard): the bell totals every
  * board's waiting threads, and tasks come from every board's list.
@@ -88,11 +110,15 @@ export async function loadBuyerHeaderData(board: BoardKey | null): Promise<Buyer
   const me = await requireHubAdmin();
   const scopes = board === null ? TASK_SCOPES : ([board] as const);
   const keys = board === null ? BOARDS.map((b) => b.key) : [boardOf(board).key];
-  const [tasks, alerts, appointments] = await Promise.all([
+  const [tasks, waitingAlerts, appointments, telnyx] = await Promise.all([
     Promise.all(scopes.map((scope) => listTasks({ scope }).catch(() => [] as Task[]))).then((l) => l.flat()),
     Promise.all(keys.map((k) => boardAlerts(k, board === null))).then((l) => l.flat().sort((a, b) => b.at - a.at)),
     ghlAppointments().catch(() => []),
+    telnyxAlerts(board),
   ]);
+  // A thread with a missed call or Telnyx text shows once, under that.
+  const covered = new Set(telnyx.map((a) => a.id.split("|")[1]));
+  const alerts = [...telnyx, ...waitingAlerts.filter((a) => !covered.has(decodeURIComponent(a.href.split("c=")[1] ?? "")))];
   return { ...clock(), viewerId: me.userId, alerts, tasks, appointments };
 }
 

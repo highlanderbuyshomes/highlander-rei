@@ -4,9 +4,11 @@ import { findContact } from "@/lib/hub/ghl-pipeline";
 import { inboundText, replyNote, verifyTelnyx } from "@/lib/hub/telnyx-inbound";
 import { recordAgentReply } from "@/lib/fb-deals/permission";
 import { recordBuyerText } from "@/lib/fb-deals/buyer-text";
+import { logTelnyxText } from "@/lib/hub/telnyx-activity";
 
 // Telnyx messaging profile webhook: https://highlanderrei.com/api/telnyx/sms-webhook
-// A reply to one of our Telnyx numbers is noted on the sender's GHL contact (created if GHL doesn't have them).
+// A reply to one of our Telnyx numbers is noted on the sender's GHL contact (created if GHL doesn't have them)
+// and lands in the Inbox and the header bell.
 // A listing agent answering a Facebook permission text also moves that deal on (Deals page).
 // Anyone else texting the Facebook deals number, (480) 919-2344, is a buyer: a "Facebook Post Lead"
 // card in the Buyers pipeline and a row in the Deals page's Inquiries.
@@ -50,7 +52,12 @@ export async function POST(request: Request) {
   if (reply && !buyer && ghlConfig()) {
     try {
       const contactId = (await findContact(reply.from, null)) ?? (await upsertContact({ name: "", phone: reply.from, source: "Telnyx text reply" }));
-      await Promise.all([addContactNote(contactId, replyNote(reply)), addTags(contactId, ["telnyx reply"]).catch(() => null)]);
+      await Promise.all([
+        addContactNote(contactId, replyNote(reply)),
+        addTags(contactId, ["telnyx reply"]).catch(() => null),
+        // In the Inbox (and the bell) on the board for the number they texted.
+        logTelnyxText({ contactId, name: "", from: reply.from, to: reply.to, text: reply.text, media: reply.media, messageId: reply.id }),
+      ]);
     } catch (e) {
       // Answer 200 anyway: a retry would only add the same note twice once GHL recovers.
       console.error("telnyx sms-webhook: couldn't log reply in GHL", e instanceof Error ? e.message : "unknown error");

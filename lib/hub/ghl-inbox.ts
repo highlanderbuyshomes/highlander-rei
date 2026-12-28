@@ -128,12 +128,14 @@ async function mirrorContacts(convs: Conv[]) {
       ),
     );
   }
-  // Opened in GHL's inbox counts as read here.
+  // Opened in GHL's inbox counts as read here, up to GHL's own last text: a Telnyx text or missed call
+  // after it stays unread.
   const read = rows.filter((c) => (c.unreadCount ?? 0) === 0).map((c) => ghlRowId(c.contactId));
   if (read.length)
     await sql`
       INSERT INTO hub_buyer_marks (buyer_id, read_at)
-      SELECT id, last_in FROM hub_buyers WHERE id = ANY(${read}) AND last_in IS NOT NULL
+      SELECT b.id, COALESCE((SELECT MAX(r.at) FROM hub_buyer_replies r WHERE r.buyer_id = b.id AND r.activity_id LIKE 'ghl:%' AND NOT r.outgoing), b.last_in)
+      FROM hub_buyers b WHERE b.id = ANY(${read}) AND b.last_in IS NOT NULL
       ON CONFLICT (buyer_id) DO UPDATE SET read_at = GREATEST(COALESCE(hub_buyer_marks.read_at, 0), EXCLUDED.read_at)`;
 }
 
@@ -178,8 +180,10 @@ async function syncThread(c: Conv, seenTypes?: Record<string, number>, activity?
   await sql`
     INSERT INTO hub_buyers (id, name, phone, last_in, last_touch, thread_synced, tags, email, source, ghl_conv)
     VALUES (${id}, ${c.contactName || c.fullName || "Unknown"}, ${c.phone ?? null}, ${lastIn}, ${lastTouch}, ${lastTouch}, ${tags}, ${c.email ?? null}, 'ghl', ${c.id})
-    ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone, last_in = EXCLUDED.last_in,
-      last_touch = EXCLUDED.last_touch, thread_synced = EXCLUDED.thread_synced, tags = EXCLUDED.tags, email = EXCLUDED.email,
+    ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone,
+      -- Never earlier than a Telnyx text or missed call already on the thread.
+      last_in = GREATEST(COALESCE(hub_buyers.last_in, 0), EXCLUDED.last_in),
+      last_touch = GREATEST(COALESCE(hub_buyers.last_touch, 0), EXCLUDED.last_touch), thread_synced = EXCLUDED.thread_synced, tags = EXCLUDED.tags, email = EXCLUDED.email,
       source = 'ghl', ghl_conv = EXCLUDED.ghl_conv`;
   for (const m of texts) {
     // Status moves on after the first store (pending → delivered or failed), so keep it current.

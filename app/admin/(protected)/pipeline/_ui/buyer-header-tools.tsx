@@ -148,16 +148,34 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 function Alerts({ alerts, now }: { alerts: BuyerAlert[]; now: number }) {
+  const telnyx = alerts.filter((a) => a.kind === "call" || a.kind === "text");
+  const waiting = alerts.filter((a) => a.kind !== "call" && a.kind !== "text");
+  return (
+    <>
+      {telnyx.length > 0 && <AlertList title="Missed calls & texts" alerts={telnyx} now={now} />}
+      <AlertList title="Waiting on a reply" alerts={waiting} now={now} empty={telnyx.length ? "Nothing else waiting" : "All quiet"} />
+    </>
+  );
+}
+
+function AlertList({ title, alerts, now, empty = "All quiet" }: { title: string; alerts: BuyerAlert[]; now: number; empty?: string }) {
   return (
     <Card>
       <div className="flex items-center border-b border-line px-4 py-2.5">
-        <h2 className="text-sm font-semibold">Waiting on a reply</h2>
+        <h2 className="text-sm font-semibold">{title}</h2>
       </div>
       <ul className="divide-y divide-line">
         {alerts.map((a) => (
           <li key={a.id}>
             <Link href={a.href} className="flex items-start gap-3 px-4 py-2.5 text-sm hover:bg-canvas/70">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-navy" />
+              {a.kind === "call" ? (
+                <svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-label="Missed call">
+                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z" />
+                  <path d="m16 2 6 6M22 2l-6 6" />
+                </svg>
+              ) : (
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-navy" />
+              )}
               <span className="min-w-0 flex-1">
                 <span className="flex justify-between gap-2">
                   <span className="truncate font-medium">{a.name}</span>
@@ -168,7 +186,7 @@ function Alerts({ alerts, now }: { alerts: BuyerAlert[]; now: number }) {
             </Link>
           </li>
         ))}
-        {!alerts.length && <li className="px-4 py-5 text-center text-sm text-muted">All quiet</li>}
+        {!alerts.length && <li className="px-4 py-5 text-center text-sm text-muted">{empty}</li>}
       </ul>
     </Card>
   );
