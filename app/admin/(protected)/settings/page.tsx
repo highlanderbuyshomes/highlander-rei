@@ -6,6 +6,7 @@ import { SettingsView, type SettingsTab } from "./settings-view";
 import type { ArvAccuracySummary } from "@/lib/search/backtest";
 import { loadHubSettings } from "@/lib/hub/settings";
 import { loadOutcomes } from "@/lib/hub/dialer-store";
+import { textLines } from "@/lib/hub/text-lines";
 import { ghlConfig, locationUsers } from "@/lib/hub/ghl";
 import { hiddenTeamIds, shownInTeam } from "@/lib/hub/team";
 
@@ -20,7 +21,7 @@ export default async function SettingsPage({
 }) {
   const me = await requireAdmin();
   const params = await searchParams;
-  const activeTab = (["password", "team", "connections", "boards", "dialer", "arv"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
+  const activeTab = (["password", "team", "connections", "boards", "dialer", "numbers", "arv"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
   const [team, ghlUsers, hiddenIds] =
     activeTab === "team"
       ? await Promise.all([
@@ -38,6 +39,7 @@ export default async function SettingsPage({
   const arvSamples = activeTab === "arv" ? await prisma.arvSample.findMany({ orderBy: { createdAt: "asc" } }) : [];
   const hubSettings = activeTab === "boards" ? await loadHubSettings() : null;
   const dialerOutcomes = activeTab === "dialer" ? await loadOutcomes() : null;
+  const lines = activeTab === "numbers" ? await textLines().catch(() => []) : null;
   const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
   return (
@@ -50,6 +52,7 @@ export default async function SettingsPage({
       crmTeam={crmTeam}
       hubSettings={hubSettings}
       dialerOutcomes={dialerOutcomes}
+      textLines={lines}
       arvRun={arvRun && { createdAt: arvRun.createdAt, summary: arvRun.summary as unknown as ArvAccuracySummary }}
       arvSamples={arvSamples}
       dialerConfigured={dialerConfigured}

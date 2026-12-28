@@ -47,7 +47,7 @@ export function BulkReachBar({ selected, onClear }: { selected: ReachListing[]; 
 function BulkTextModal({ listings, onClose }: { listings: ReachListing[]; onClose: () => void }) {
   const [template, setTemplate] = useState(AGENT_TEXT_TEMPLATE);
   const [busy, setBusy] = useState(false);
-  const { lines, line, lineId, pickLine } = useTextLine();
+  const { lines, line, lineId, pickLine } = useTextLine("blast");
   const send = async () => {
     if (!line) return;
     setBusy(true);

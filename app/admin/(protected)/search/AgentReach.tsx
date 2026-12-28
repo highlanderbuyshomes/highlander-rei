@@ -10,6 +10,7 @@ import { agentTextLines, senderFirstName, textAgent } from "./agent-lead";
 import type { DialListing } from "@/lib/hub/dial-listing";
 import { startDealDial } from "./DealDialer";
 import type { TextLine } from "@/lib/hub/text-lines";
+import { pickDefault, type NumberRole } from "@/lib/hub/number-roles";
 import { notify } from "./toast";
 
 /** `dial`: what the dialer shows about the listing (Deal Intelligence passes its reasons). */
@@ -38,18 +39,17 @@ let linesP: Promise<TextLine[]> | null = null;
 export const loadTextLines = () => (linesP ??= agentTextLines().catch(() => []));
 
 const LAST_LINE = "hlr-text-from";
-/** "Text from": every GHL and Telnyx number, remembering the last one picked. */
-export function useTextLine() {
+/** "Text from": every GHL and Telnyx number. Starts on the number set up for `prefer` (Settings → Phone Numbers), else the last one picked. */
+export function useTextLine(prefer: NumberRole | null = null) {
   const [lines, setLines] = useState<TextLine[] | null>(null);
   const [lineId, setLineId] = useState("");
   useEffect(() => {
     void loadTextLines().then((l) => {
       setLines(l);
-      const usable = l.filter((x) => !x.disabled);
       const last = typeof window !== "undefined" ? window.localStorage.getItem(LAST_LINE) : null;
-      setLineId((usable.find((x) => x.id === last) ?? usable[0])?.id ?? "");
+      setLineId(pickDefault(l, prefer, last)?.id ?? "");
     });
-  }, []);
+  }, [prefer]);
   const pickLine = (id: string) => {
     setLineId(id);
     window.localStorage.setItem(LAST_LINE, id);
@@ -79,7 +79,7 @@ export function TextFromSelect({ lines, lineId, onPick }: { lines: TextLine[] | 
             <optgroup key={via} label={via === "ghl" ? "GHL" : "Telnyx"}>
               {group.map((l) => (
                 <option key={l.id} value={l.id} disabled={!!l.disabled}>
-                  {fmtNumber(l.number)} · {l.label}
+                  {l.label} · {fmtNumber(l.number)}
                   {l.disabled ? " (not set up)" : ""}
                 </option>
               ))}
@@ -106,7 +106,7 @@ function TextComposer({ agent, listing, onClose }: { agent: ListingAgent; listin
   const touched = useRef(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const { lines, line, lineId, pickLine } = useTextLine();
+  const { lines, line, lineId, pickLine } = useTextLine("agents");
   useEscape(onClose);
   useEffect(() => {
     void sender().then((name) => !touched.current && setMsg(agentFirstText(agent.name, listing.address, name)));

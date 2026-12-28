@@ -7,11 +7,13 @@ import ResoSyncPanel from "./ResoSyncPanel";
 import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
 import DialerOutcomesPanel from "./DialerOutcomesPanel";
+import PhoneNumbersPanel from "./PhoneNumbersPanel";
+import type { TextLine } from "@/lib/hub/text-lines";
 import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pill, subTab, subTabRow } from "../_ui/look";
 
-export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "arv";
+export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "arv";
 
 const TABS: { key: SettingsTab; label: string }[] = [
   { key: "password", label: "Password" },
@@ -19,6 +21,7 @@ const TABS: { key: SettingsTab; label: string }[] = [
   { key: "connections", label: "API Connections" },
   { key: "boards", label: "Boards & Signups" },
   { key: "dialer", label: "Dialer" },
+  { key: "numbers", label: "Phone Numbers" },
   { key: "arv", label: "ARV Accuracy" },
 ];
 
@@ -46,6 +49,7 @@ export function SettingsView(p: {
   crmTeam: { id: string; name: string; shown: boolean }[];
   hubSettings: HubSettings | null;
   dialerOutcomes?: Outcome[] | null;
+  textLines?: TextLine[] | null;
   arvRun: ArvProps["run"];
   arvSamples: ArvProps["samples"];
   dialerConfigured: boolean;
@@ -199,6 +203,8 @@ export function SettingsView(p: {
         {tab === "boards" && p.hubSettings && <HubSettingsPanel s={p.hubSettings} ok={success} err={error} />}
 
         {tab === "dialer" && p.dialerOutcomes && <DialerOutcomesPanel outcomes={p.dialerOutcomes} ok={success} err={error} />}
+
+        {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} ok={success} err={error} />}
 
         {tab === "arv" && (
           <>
