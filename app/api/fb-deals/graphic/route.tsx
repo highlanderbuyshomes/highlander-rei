@@ -2,7 +2,7 @@
 import { ImageResponse } from "next/og";
 import { requireAdminApi } from "@/lib/session";
 import { grokAuth, graphicSigOk } from "@/lib/fb-deals/grok-auth";
-import { BRAND, bedBath, money, placeLine } from "@/lib/fb-deals/model";
+import { BRAND, bedBath, courtesyLine, money, placeLine } from "@/lib/fb-deals/model";
 import { findDeal } from "@/lib/fb-deals/store";
 
 // The 1080×1350 post graphic Grok uploads to Facebook. Same layout as FbGraphic in
@@ -70,6 +70,8 @@ export async function GET(req: Request) {
     ["Sq ft", deal.sqft?.toLocaleString("en-US") ?? "—"],
   ];
   const widths = [1.15, 1.15, 1, 0.8];
+  // Credit the listing agent on the image too: Facebook hides a caption's last lines behind "See more".
+  const courtesy = courtesyLine(deal);
 
   const image = new ImageResponse(
     (
@@ -101,6 +103,7 @@ export async function GET(req: Request) {
             </span>
             <span>{BRAND.brokerage}</span>
           </div>
+          {courtesy && <div style={{ display: "flex", marginTop: 6 * s, fontSize: 9.5 * s, color: soft }}>{courtesy}</div>}
         </div>
       </div>
     ),
