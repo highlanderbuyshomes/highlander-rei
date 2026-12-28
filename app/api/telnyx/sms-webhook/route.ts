@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { addContactNote, addTags, ghlConfig, upsertContact } from "@/lib/hub/ghl";
+import { findContact } from "@/lib/hub/ghl-pipeline";
+import { inboundText, replyNote, verifyTelnyx } from "@/lib/hub/telnyx-inbound";
+
+// Telnyx messaging profile webhook: https://highlanderrei.com/api/telnyx/sms-webhook
+// A reply to one of our Telnyx numbers is noted on the sender's GHL contact (created if GHL doesn't have them).
+// Needs TELNYX_PUBLIC_KEY (Telnyx > Keys & Credentials > Public Key) to check Telnyx's signature.
+// The repo is public: nothing here logs message contents or phone numbers.
+
+export async function POST(request: Request) {
+  const publicKey = process.env.TELNYX_PUBLIC_KEY;
+  if (!publicKey) return NextResponse.json({ error: "Add TELNYX_PUBLIC_KEY to Highlander's Vercel settings." }, { status: 503 });
+
+  const rawBody = await request.text();
+  if (!verifyTelnyx(rawBody, request.headers.get("telnyx-signature-ed25519"), request.headers.get("telnyx-timestamp"), publicKey)) {
+    return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
+  }
+
+  let body: unknown = null;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: "Bad JSON." }, { status: 400 });
+  }
+
+  const reply = inboundText(body);
+  if (reply && ghlConfig()) {
+    try {
+      const contactId = (await findContact(reply.from, null)) ?? (await upsertContact({ name: "", phone: reply.from, source: "Telnyx text reply" }));
+      await Promise.all([addContactNote(contactId, replyNote(reply)), addTags(contactId, ["telnyx reply"]).catch(() => null)]);
+    } catch (e) {
+      // Answer 200 anyway: a retry would only add the same note twice once GHL recovers.
+      console.error("telnyx sms-webhook: couldn't log reply in GHL", e instanceof Error ? e.message : "unknown error");
+    }
+  }
+
+  return NextResponse.json({ ok: true });
+}
