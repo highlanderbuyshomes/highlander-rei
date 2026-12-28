@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { cleared, type FbDeal, type FbGroup } from "@/lib/fb-deals/model";
+import { cleared, postCaption, type FbDeal, type FbGroup } from "@/lib/fb-deals/model";
 import { btnSecondary, field } from "../../_ui/look";
 import { removeFbGroup, saveFbGroup, setGroupPosted } from "../actions";
 
@@ -45,7 +45,7 @@ export function GroupPosts({ deal, groups: initial, onChanged }: { deal: FbDeal;
           className={small}
           disabled={!ok}
           onClick={() => {
-            navigator.clipboard?.writeText(deal.caption).catch(() => {});
+            navigator.clipboard?.writeText(postCaption(deal)).catch(() => {});
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}

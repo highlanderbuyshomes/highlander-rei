@@ -95,3 +95,25 @@ describe("buyer texts to the Facebook deals number", () => {
     expect(dealForText("Interested!", deals, Date.parse("2027-02-01T00:00:00Z"))).toBeNull();
   });
 });
+
+import { courtesyLine, postCaption } from "./model";
+
+describe("listing courtesy", () => {
+  const base = { caption: "🏡 PHOENIX OPPORTUNITY\n\nText me.", permission: null };
+  it("ends every caption with the agent and brokerage", () => {
+    const c = postCaption({ ...base, listingAgent: { name: "Jane Doe", office: "HomeSmart" } });
+    expect(c.endsWith("\n\nListing courtesy of Jane Doe with HomeSmart")).toBe(true);
+  });
+  it("replaces an old or edited courtesy line instead of adding a second", () => {
+    const c = postCaption({ caption: "Hi\n\nlisting courtesy of Old Name with Old Co\n\nText me.", permission: null, listingAgent: { name: "Jane Doe", office: "HomeSmart" } });
+    expect(c.match(/listing courtesy of/gi)).toHaveLength(1);
+    expect(c).not.toContain("Old Name");
+    expect(c).not.toMatch(/\n\n\n/);
+  });
+  it("falls back to the agent texted, and leaves the caption alone with no agent at all", () => {
+    const permission = { agentName: "Sam Lee" } as never;
+    expect(courtesyLine({ listingAgent: null, permission })).toBe("Listing courtesy of Sam Lee");
+    expect(courtesyLine({ listingAgent: { name: "Jane Doe", office: "" }, permission: null })).toBe("Listing courtesy of Jane Doe");
+    expect(postCaption({ ...base, listingAgent: null })).toBe(base.caption);
+  });
+});

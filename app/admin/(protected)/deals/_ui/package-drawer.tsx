@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- listing photos are remote MLS media */
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { FB_TAGS, STATUS_LABEL, WHEN_LABEL, cleared, defaultCaption, type FbDeal, type FbWhen } from "@/lib/fb-deals/model";
+import { FB_TAGS, STATUS_LABEL, WHEN_LABEL, cleared, courtesyLine, defaultCaption, postCaption, type FbDeal, type FbWhen } from "@/lib/fb-deals/model";
 import { btnPrimary, btnSecondary, field, fieldLabel, iconBtn, pill, seg, segItem } from "../../_ui/look";
 import { Menu } from "../../dialer/_ui/bits";
 import { grokCaption, openFbPackage, saveFbPackage, type ListingSeed, type PermissionKit } from "../actions";
@@ -188,7 +188,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
                         setWriteError("");
                         const r = await grokCaption(deal).catch(() => ({ error: "Grok didn't answer." }) as { text?: string; error?: string });
                         setWriting(false);
-                        if (r.text) set({ caption: r.text });
+                        if (r.text) set({ caption: postCaption({ ...deal, caption: r.text }) });
                         else setWriteError(r.error ?? "Grok didn't answer.");
                       }}
                     >
@@ -197,13 +197,40 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
                       </svg>
                       {writing ? "Grok is writing…" : "Write with Grok"}
                     </button>
-                    <button type="button" className="text-xs font-medium text-muted hover:text-ink hover:underline" onClick={() => set({ caption: defaultCaption(deal) })}>
+                    <button type="button" className="text-xs font-medium text-muted hover:text-ink hover:underline" onClick={() => set({ caption: postCaption({ ...deal, caption: defaultCaption(deal) }) })}>
                       Reset
                     </button>
                   </div>
                 </div>
                 {writeError && <p className="mb-2 text-xs text-red-700">{writeError}</p>}
                 <textarea className={`${field} h-auto min-h-[200px] py-2 leading-relaxed`} value={deal.caption} maxLength={2000} onChange={(e) => set({ caption: e.target.value })} />
+                <div className="mt-3 rounded-lg border border-line bg-canvas/60 p-3">
+                  <div className="mb-2 flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-medium text-ink">Listing courtesy</span>
+                    <span className="text-[11px] text-muted">Added to every post</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      className={field}
+                      placeholder="Listing agent"
+                      aria-label="Listing agent"
+                      value={deal.listingAgent?.name ?? ""}
+                      maxLength={80}
+                      onChange={(e) => set({ listingAgent: { name: e.target.value, office: deal.listingAgent?.office ?? "" } })}
+                    />
+                    <input
+                      className={field}
+                      placeholder="Brokerage"
+                      aria-label="Brokerage"
+                      value={deal.listingAgent?.office ?? ""}
+                      maxLength={80}
+                      onChange={(e) => set({ listingAgent: { name: deal.listingAgent?.name ?? "", office: e.target.value } })}
+                    />
+                  </div>
+                  <p className={`mt-2 text-xs ${courtesyLine(deal) && deal.listingAgent?.office.trim() ? "text-muted" : "text-amber-700"}`}>
+                    {courtesyLine(deal) ? (deal.listingAgent?.office.trim() ? courtesyLine(deal) : `${courtesyLine(deal)}: add the brokerage.`) : "The MLS didn't name the listing agent: add them before posting."}
+                  </p>
+                </div>
               </section>
 
               <section className="space-y-2.5">
@@ -222,7 +249,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
               <div className="flex flex-wrap items-start gap-6">
                 <div>
                   <div className={sectionTitle}>Facebook preview</div>
-                  <FbPost post={deal} width={380} className="rounded-xl border border-line shadow-[0_1px_2px_rgba(17,17,16,0.04)]" />
+                  <FbPost post={{ ...deal, caption: postCaption(deal) }} width={380} className="rounded-xl border border-line shadow-[0_1px_2px_rgba(17,17,16,0.04)]" />
                 </div>
                 <div className="w-full max-w-[260px] space-y-3 pt-7">
                   <Note title="Agent first, then Grok">Text the listing agent from a Telnyx number. When they reply yes, Highlander reads it and the deal is ready for Grok. You can also mark their answer yourself.</Note>
@@ -247,7 +274,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
                 type="button"
                 className={btnSecondary}
                 onClick={() => {
-                  navigator.clipboard?.writeText(deal.caption).catch(() => {});
+                  navigator.clipboard?.writeText(postCaption(deal)).catch(() => {});
                   flash("Caption copied");
                 }}
               >
