@@ -16,8 +16,8 @@ describe("fb deal copy", () => {
   it("writes a caption with numbers, no street number and no hashtags", () => {
     const c = defaultCaption(deal);
     expect(c).toContain("Asking $285k · ARV ~$372k");
-    expect(c).toContain("DOM 60+ · As-is");
-    expect(c).not.toContain("Extra");
+    expect(c).not.toContain("DOM 60+");
+    expect(defaultCaption({ ...deal, baths: 0, beds: 0 })).not.toMatch(/0 bath|0 bed/);
     expect(c).not.toContain("1907");
     expect(c).not.toContain("#");
     expect(c).not.toMatch(/\n\n\n/);

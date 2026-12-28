@@ -72,7 +72,8 @@ export type FbInquiry = {
 
 export const money = (n: number | null | undefined) => (n == null ? "—" : `$${Math.round(n).toLocaleString("en-US")}`);
 export const thousands = (n: number | null | undefined) => (n == null ? "—" : `$${Math.round(n / 1000)}k`);
-export const bedBath = (d: Pick<FbDeal, "beds" | "baths">) => `${d.beds ?? "—"} / ${d.baths ?? "—"}`;
+const has = (n: number | null | undefined): n is number => n != null && n > 0;
+export const bedBath = (d: Pick<FbDeal, "beds" | "baths">) => `${has(d.beds) ? d.beds : "—"} / ${has(d.baths) ? d.baths : "—"}`;
 
 /** "1907 W Cheery Lynn Rd" → "W Cheery Lynn Rd": the street with its number dropped. */
 export function streetOnly(address: string) {
@@ -81,18 +82,18 @@ export function streetOnly(address: string) {
 }
 
 export function defaultHeadline(d: Pick<FbDeal, "beds" | "city">) {
-  return d.beds ? `${d.beds}-Bed Value Play in ${d.city}` : `Value Play in ${d.city}`;
+  return has(d.beds) ? `${d.beds}-Bed Value Play in ${d.city}` : `Value Play in ${d.city}`;
 }
 
-export function defaultCaption(d: Pick<FbDeal, "city" | "area" | "beds" | "baths" | "sqft" | "price" | "arv" | "reasons">) {
-  const size = [d.beds != null && `${d.beds} bed`, d.baths != null && `${d.baths} bath`, d.sqft != null && `${d.sqft.toLocaleString("en-US")} sq ft`].filter(Boolean).join(" · ");
+// Deal Search's reasons ("36% of rough ARV (verify)") are for us, not buyers, so the caption leaves them out.
+export function defaultCaption(d: Pick<FbDeal, "city" | "area" | "beds" | "baths" | "sqft" | "price" | "arv">) {
+  const size = [has(d.beds) && `${d.beds} bed`, has(d.baths) && `${d.baths} bath`, has(d.sqft) && `${d.sqft.toLocaleString("en-US")} sq ft`].filter(Boolean).join(" · ");
   const numbers = [d.price != null && `Asking ${thousands(d.price)}`, d.arv != null && `ARV ~${thousands(d.arv)}`].filter(Boolean).join(" · ");
   return [
     `🏡 ${d.city.toUpperCase()} OPPORTUNITY · ${d.area}`,
     "",
     size,
     numbers,
-    d.reasons.slice(0, 2).join(" · "),
     "",
     "Investors and owner-occupants: this one won't last. Text me for the address, photos and numbers.",
     "",

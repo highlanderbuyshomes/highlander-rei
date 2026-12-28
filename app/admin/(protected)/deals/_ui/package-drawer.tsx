@@ -182,9 +182,9 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
               <div className="flex flex-wrap items-start gap-6">
                 <div>
                   <div className={sectionTitle}>Facebook preview</div>
-                  <FbPost post={deal} width={420} className="rounded-xl border border-line shadow-[0_1px_2px_rgba(17,17,16,0.04)]" />
+                  <FbPost post={deal} width={380} className="rounded-xl border border-line shadow-[0_1px_2px_rgba(17,17,16,0.04)]" />
                 </div>
-                <div className="w-full max-w-[280px] space-y-3 pt-7">
+                <div className="w-full max-w-[260px] space-y-3 pt-7">
                   <Note title="Grok does the posting">Queue it and Grok posts the graphic and caption where you picked, answers comments and messages, and asks for a number. Everything lands in Deals → Inquiries.</Note>
                   <Note title="What Grok gets">A 1080×1350 graphic, this caption and where to post. You can edit it after it&apos;s queued.</Note>
                   <Note title="Before it goes out">Keep the eXp Realty line on, and get the listing agent&apos;s okay before advertising someone else&apos;s listing.</Note>
@@ -231,7 +231,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
       </aside>
       {buyer && deal && <BuyerView post={deal} onClose={() => setBuyer(false)} />}
     </div>,
-    document.body,
+    (document.querySelector(".hl-admin") as HTMLElement | null) ?? document.body,
   );
 }
 

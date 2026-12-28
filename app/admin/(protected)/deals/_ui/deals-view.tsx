@@ -355,7 +355,7 @@ function DealPanel({ deal, inquiries, onClose, onEdit, onChanged }: { deal: FbDe
         </footer>
       </aside>
     </div>,
-    document.body,
+    (document.querySelector(".hl-admin") as HTMLElement | null) ?? document.body,
   );
 }
 
