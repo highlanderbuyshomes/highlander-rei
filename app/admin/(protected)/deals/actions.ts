@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/session";
 import { addContactNote, addTags, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { listingPhotos } from "@/lib/fb-deals/photos";
 import { dealForListing, findDeal, loadDeals, loadFbSettings, loadInquiries, removeDeal, saveDeal, saveFbSettings, updateDeal, updateInquiry } from "@/lib/fb-deals/store";
-import { BRAND, FB_DEALS_NUMBER, FB_TAGS, PERMISSION_TEMPLATES, cleanUrl, cleared, defaultCaption, defaultHeadline, money, newId, streetOnly, type FbDeal, type FbGroup, type FbStatus, type FbWhen, type InquiryStatus } from "@/lib/fb-deals/model";
+import { BRAND, FB_DEALS_NUMBER, FB_TAGS, PERMISSION_TEMPLATES, cleanUrl, cleared, defaultCaption, defaultHeadline, money, newId, postCaption, streetOnly, type FbDeal, type FbGroup, type FbStatus, type FbWhen, type InquiryStatus, type ListingCredit } from "@/lib/fb-deals/model";
 import { markPosted } from "@/lib/fb-deals/grok-ops";
 import { grokWrite } from "@/lib/fb-deals/xai";
 import { applyAnswer, noteOnAgent, recordPermission } from "@/lib/fb-deals/permission";
@@ -41,6 +41,8 @@ const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.to
 export type PermissionKit = {
   /** The listing's agents with a phone. */
   agents: { name: string; phone: string; role: string }[];
+  /** The listing agent and brokerage from the MLS, for "Listing courtesy of …". */
+  credit: ListingCredit | null;
   /** Telnyx numbers the permission text can go from (replies come back to Highlander). */
   lines: { number: string; label: string }[];
   defaultFrom: string | null;
@@ -53,13 +55,15 @@ async function permissionKit(listingId: string): Promise<PermissionKit> {
   const tel = lines.filter((l) => l.via === "telnyx" && !l.disabled);
   const agents = (extras?.agents ?? []).filter((a) => a.phone).map((a) => ({ name: a.name, phone: a.phone!, role: a.role }));
   const problem = !tel.length ? "No Telnyx number can text yet. Permission texts go from Telnyx so the agent's reply comes back here." : !agents.length ? (extras?.mlsError ? "The MLS lookup for the listing agent failed. Try again in a moment." : "No phone number for the listing agent on this record.") : null;
-  return { agents, lines: tel.map((l) => ({ number: l.number, label: l.label })), defaultFrom: tel.find((l) => l.number.replace(/\D/g, "").endsWith(FB_DEALS_NUMBER.slice(-10)))?.number ?? pickDefault(tel, "agents", null)?.number ?? null, me, problem };
+  const lead = extras?.agents.find((a) => a.role === "Listing agent") ?? extras?.agents[0];
+  const credit = lead?.name ? { name: lead.name, office: lead.office ?? "" } : null;
+  return { agents, credit, lines: tel.map((l) => ({ number: l.number, label: l.label })), defaultFrom: tel.find((l) => l.number.replace(/\D/g, "").endsWith(FB_DEALS_NUMBER.slice(-10)))?.number ?? pickDefault(tel, "agents", null)?.number ?? null, me, problem };
 }
 
 export async function openFbPackage(seed: ListingSeed): Promise<{ deal: FbDeal; saved: boolean; kit: PermissionKit }> {
   await requireAdmin();
   const [existing, photos, kit] = await Promise.all([dealForListing(seed.listingId), listingPhotos(seed.mlsNumber), permissionKit(seed.listingId)]);
-  if (existing) return { deal: { ...existing, permission: existing.permission ?? null, photos: existing.photos.length ? existing.photos : photos }, saved: true, kit };
+  if (existing) return { deal: { ...existing, permission: existing.permission ?? null, listingAgent: existing.listingAgent ?? kit.credit, photos: existing.photos.length ? existing.photos : photos }, saved: true, kit };
   const area = seed.subdivision ? titleCase(seed.subdivision) : streetOnly(seed.address);
   const base = { ...seed, area, reasons: seed.reasons.slice(0, 3) };
   const now = new Date().toISOString();
@@ -74,7 +78,8 @@ export async function openFbPackage(seed: ListingSeed): Promise<{ deal: FbDeal; 
       style: "night",
       tag: FB_TAGS[0],
       headline: defaultHeadline(base),
-      caption: defaultCaption(base),
+      caption: postCaption({ caption: defaultCaption(base), listingAgent: kit.credit, permission: null }),
+      listingAgent: kit.credit,
       hideAddress: true,
       where: { page: true, groups: true, marketplace: false },
       when: "next",
@@ -104,6 +109,12 @@ export async function saveFbPackage(input: FbDeal, queue: boolean): Promise<FbDe
   return deal;
 }
 
+function credit(v: unknown): ListingCredit | null {
+  const c = v as Partial<ListingCredit> | null | undefined;
+  const name = str(c?.name, 80);
+  return name ? { name, office: str(c?.office, 80) } : null;
+}
+
 function cleanDeal(input: FbDeal, prev: FbDeal | null, queue: boolean): FbDeal {
   const photos = (Array.isArray(input.photos) ? input.photos : []).map(url).filter((u): u is string => !!u).slice(0, 20);
   return {
@@ -125,7 +136,8 @@ function cleanDeal(input: FbDeal, prev: FbDeal | null, queue: boolean): FbDeal {
     style: input.style === "light" ? "light" : "night",
     tag: str(input.tag, 40) || FB_TAGS[0],
     headline: str(input.headline, 90),
-    caption: str(input.caption, 2000),
+    caption: postCaption({ caption: str(input.caption, 1900), listingAgent: credit(input.listingAgent), permission: prev?.permission ?? null }),
+    listingAgent: credit(input.listingAgent),
     hideAddress: input.hideAddress !== false,
     where: { page: !!input.where?.page, groups: !!input.where?.groups, marketplace: !!input.where?.marketplace },
     when: (["next", "evening", "morning"] as FbWhen[]).includes(input.when) ? input.when : "next",
@@ -246,6 +258,7 @@ const CAPTION_RULES = `You write Facebook posts for ${BRAND.name}, a Phoenix-are
 Rules: open with "Discounted Home Opportunity". Plain, warm, confident; no hype words like "steal" or "won't last". No hashtags.
 Never give the street address or MLS number: say the area and city. Give beds, baths, square feet and price when known.
 End by asking buyers to text ${BRAND.phone} for the address, photos and numbers. At most 4 emojis. Under 900 characters.
+Leave out any "Listing courtesy of" line: Highlander adds the listing agent and brokerage itself.
 Reply with the post text only.`;
 
 const ARV_NOTE = "ARV is the estimated value after repairs: mention it only as 'est. ARV'.";

@@ -9,6 +9,7 @@ const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = `You're connected to Highlander REI, ${BRAND.name}'s deal desk (${BRAND.brokerage}).
 Deals here are homes Steven packaged for Facebook after the listing agent said it's okay to share them.
 - Only post deals from list_deals. Each has a graphic (graphicUrl), a caption and where to post.
+- Post the caption exactly as given. It ends with "Listing courtesy of <agent> with <brokerage>": that line must stay in every post, word for word, even if you shorten the rest.
 - After each post, call mark_posted with the group's name and the post's link.
 - Never give the street address in comments; give the area and ask buyers to text ${BRAND.phone} or leave their number.
 - Report every comment and message with report_inquiry, including any phone or email they share.`;

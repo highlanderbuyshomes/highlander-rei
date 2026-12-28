@@ -169,6 +169,8 @@ export type FbDeal = {
   status: FbStatus;
   /** The permission text to the listing agent and their answer. */
   permission: Permission | null;
+  /** Who listed it, from the MLS (editable): every post ends "Listing courtesy of {name} with {office}". */
+  listingAgent?: ListingCredit | null;
   postUrl: string | null;
   reach: number | null;
   postedAt: string | null;
@@ -177,6 +179,25 @@ export type FbDeal = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type ListingCredit = { name: string; office: string };
+
+/** "Listing courtesy of Jane Doe with HomeSmart" (or without "with …" when the brokerage is unknown). */
+export function courtesyLine(d: Pick<FbDeal, "listingAgent" | "permission">): string | null {
+  const name = d.listingAgent?.name.trim() || (d.permission && d.permission.agentName !== "Listing agent" ? d.permission.agentName.trim() : "");
+  if (!name) return null;
+  const office = d.listingAgent?.office.trim();
+  return office ? `Listing courtesy of ${name} with ${office}` : `Listing courtesy of ${name}`;
+}
+
+const COURTESY_RE = /^.*listing courtesy of.*$/gim;
+
+/** The caption as it goes out: exactly one, current "Listing courtesy of …" line, at the end. */
+export function postCaption(d: Pick<FbDeal, "caption" | "listingAgent" | "permission">): string {
+  const line = courtesyLine(d);
+  const body = d.caption.replace(COURTESY_RE, "").replace(/\n{3,}/g, "\n\n").trimEnd();
+  return line ? `${body}\n\n${line}` : body;
+}
 
 /** A Facebook group you post deals in (Deals page → Post to groups). */
 export type FbGroup = { id: string; name: string; url: string | null };
@@ -258,7 +279,7 @@ export function grokPayload(d: FbDeal, origin: string, sig: string | null = null
     id: d.id,
     status: d.status,
     graphicUrl: `${origin}/api/fb-deals/graphic?id=${encodeURIComponent(d.id)}${sig ? `&sig=${sig}` : ""}`,
-    caption: d.caption,
+    caption: postCaption(d),
     headline: d.headline,
     where: d.where,
     when: d.when,
