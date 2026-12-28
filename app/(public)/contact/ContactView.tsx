@@ -83,7 +83,8 @@ export default function ContactView() {
   }
 
   return (
-    <section className="section" style={{ background: "var(--off-white)" }}>
+    <div style={{ background: "var(--off-white)" }}>
+    <section className="section">
       <div style={{ maxWidth: "1060px", margin: "0 auto", display: "grid", gap: "48px", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", alignItems: "start" }}>
         <div>
           <div className="section-label">{c.label}</div>
@@ -158,5 +159,6 @@ export default function ContactView() {
         )}
       </div>
     </section>
+    </div>
   );
 }

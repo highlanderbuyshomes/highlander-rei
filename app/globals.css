@@ -99,6 +99,10 @@ p, h1, h2, h3, li, span { transition: color 0.18s; }
 }
 
 .nav-contact-mobile { display: none !important; }
+@media (max-width: 420px) {
+  .site-nav { padding: 0 14px !important; }
+  .nav-logo-text { font-size: 19px !important; letter-spacing: 2px !important; }
+}
 .nav-right {
   display: flex;
   align-items: center;
@@ -500,7 +504,7 @@ p, h1, h2, h3, li, span { transition: color 0.18s; }
 
 /* ── RESPONSIVE ───────────────────────────────────────────── */
 @media (max-width: 900px) {
-  .site-nav { padding: 0 20px; grid-template-columns: 1fr auto; }
+  .site-nav { padding: 0 20px; grid-template-columns: 1fr auto auto; column-gap: 10px; }
   .nav-center { display: none; }
   .nav-right { display: none; }
   .nav-contact-mobile { display: inline-flex !important; }
