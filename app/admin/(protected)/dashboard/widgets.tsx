@@ -80,13 +80,20 @@ export const QICON = {
   ),
   sms: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />,
   check: <path d="M5 12l5 5L20 7" />,
+  board: (
+    <>
+      <rect x="3" y="4" width="5" height="16" rx="1.5" />
+      <rect x="10" y="4" width="5" height="11" rx="1.5" />
+      <rect x="17" y="4" width="4" height="7" rx="1.5" />
+    </>
+  ),
 };
 
 export function Ico({ name, className = "h-3.5 w-3.5" }: { name: keyof typeof QICON; className?: string }) {
   return <Svg className={className}>{QICON[name]}</Svg>;
 }
 
-export type PickOption = { value: string; label: string; count?: number; avatar?: boolean };
+export type PickOption = { value: string; label: string; count?: number; avatar?: boolean; /** Small note on the right when not chosen ("Current"). */ hint?: string };
 
 /** Toolbar dropdown: icon + label trigger, rounded panel, check on the chosen row. */
 export function Picker({
@@ -99,6 +106,7 @@ export function Picker({
   title,
   fill = false,
   badge = false,
+  wide = false,
 }: {
   icon: keyof typeof QICON;
   value: string;
@@ -111,6 +119,8 @@ export function Picker({
   fill?: boolean;
   /** Icon-only: a green dot on the button (a filter other than the default is on). */
   badge?: boolean;
+  /** Full width of its container, menu too (a side panel). */
+  wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -129,7 +139,7 @@ export function Picker({
 
   const chosen = options.find((o) => o.value === value) ?? options[0];
   return (
-    <div ref={ref} className={`relative ${fill ? "max-sm:min-w-0 max-sm:flex-1" : ""}`}>
+    <div ref={ref} className={`relative ${fill ? "max-sm:min-w-0 max-sm:flex-1" : ""} ${wide ? "w-full" : ""}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -138,13 +148,13 @@ export function Picker({
         aria-label={iconOnly ? (title ? `${title}: ${chosen?.label}` : chosen?.label) : undefined}
         className={`relative flex h-9 items-center gap-2 rounded-lg max-sm:gap-1 border border-line bg-white ${iconOnly ? "w-9 justify-center" : "px-3 max-sm:px-2.5"} ${
           fill ? "max-sm:w-full" : ""
-        } text-sm font-medium text-ink transition-colors hover:bg-canvas ${open ? "ring-2 ring-ink/10" : ""}`}
+        } ${wide ? "w-full" : ""} text-sm font-medium text-ink transition-colors hover:bg-canvas ${open ? "ring-2 ring-ink/10" : ""}`}
       >
         <Svg className={`shrink-0 ${iconOnly ? "h-4 w-4 text-ink/70" : "h-4 w-4 text-muted"} ${fill ? "max-sm:hidden" : ""}`}>{QICON[icon]}</Svg>
         {iconOnly && badge && <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-navy ring-2 ring-white" />}
         {!iconOnly && (
           <>
-            <span className="min-w-0 max-w-[160px] flex-1 truncate text-left">{chosen?.label}</span>
+            <span className={`min-w-0 flex-1 truncate text-left ${wide ? "" : "max-w-[160px]"}`}>{chosen?.label}</span>
             <Svg className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""} ${fill ? "max-sm:hidden" : ""}`}>
               <path d="m6 9 6 6 6-6" />
             </Svg>
@@ -153,8 +163,8 @@ export function Picker({
       </button>
       {open && (
         <div
-          className={`animate-menu-in absolute top-full z-40 mt-2 w-64 rounded-xl border border-line bg-white p-1.5 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] ${
-            align === "right" ? "right-0" : "left-0"
+          className={`animate-menu-in absolute top-full z-40 mt-2 rounded-xl border border-line bg-white p-1.5 shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] ${
+            wide ? "inset-x-0" : `w-64 ${align === "right" ? "right-0" : "left-0"}`
           } ${fill ? "max-sm:left-0 max-sm:right-auto" : ""}`}
         >
           {title && iconOnly && <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">{title}</div>}
@@ -183,6 +193,8 @@ export function Picker({
                     </Svg>
                   ) : o.count != null ? (
                     <span className="text-xs tabular-nums text-muted">{o.count}</span>
+                  ) : o.hint ? (
+                    <span className="text-[11px] text-muted">{o.hint}</span>
                   ) : null}
                 </button>
               </div>

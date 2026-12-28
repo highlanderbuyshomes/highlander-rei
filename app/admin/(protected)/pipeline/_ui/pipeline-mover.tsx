@@ -5,9 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { BOARDS, boardHref, boardOf, type BoardKey } from "@/lib/hub/boards";
 import type { Stage } from "@/lib/hub/ghl-pipeline";
 import { boardSpot, moveToBoard } from "./actions";
-
-/** Short names for the board picker. */
-const SHORT: Record<BoardKey, string> = { sellers: "Sellers", buyers: "Buyers", agents: "Agents", investors: "Investors" };
+import { Picker } from "../../dashboard/widgets";
 
 const chip = (on: boolean) =>
   `rounded-lg px-2.5 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors disabled:opacity-50 ${
@@ -86,25 +84,21 @@ export function PipelineMover({
         )}
       </div>
 
-      <div role="tablist" aria-label="Pipeline" className="mb-2.5 grid grid-cols-4 gap-1 rounded-lg bg-canvas p-1">
-        {BOARDS.map((b) => (
-          <button
-            key={b.key}
-            role="tab"
-            aria-selected={view === b.key}
-            onClick={() => {
-              if (b.key === view) return;
-              setOther(null);
-              setLoadError(null);
-              setMoveError(null);
-              setView(b.key);
-            }}
-            className={`rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors ${view === b.key ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"}`}
-          >
-            {SHORT[b.key]}
-            {b.key === board && <span className="ml-1 text-[9px] text-navy">●</span>}
-          </button>
-        ))}
+      <div className="mb-2.5">
+        <Picker
+          wide
+          icon="board"
+          value={view}
+          onChange={(v) => {
+            const next = v as BoardKey;
+            if (next === view) return;
+            setOther(null);
+            setLoadError(null);
+            setMoveError(null);
+            setView(next);
+          }}
+          options={BOARDS.map((b) => ({ value: b.key, label: b.label, hint: b.key === board ? "Current" : undefined }))}
+        />
       </div>
 
       {!here && !other && !loadError && <p className="text-xs text-muted">Loading {boardOf(view).label}…</p>}
