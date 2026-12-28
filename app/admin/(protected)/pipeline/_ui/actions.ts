@@ -33,8 +33,8 @@ import {
   type GhlText,
 } from "@/lib/hub/ghl";
 import { ghlRowId, syncGhlContact, syncGhlInbox } from "@/lib/hub/ghl-inbox";
-import { buyerRecord, cardOf, contactOfOpp, ensureGhlContact, homeStage, patchMirrorContactTags, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
-import { findContact, knownCities, loadPipeline, moveOpp, placeContact, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
+import { buyerRecord, cardOf, contactOfOpp, dropMirrorOpp, ensureGhlContact, homeStage, patchMirrorContactTags, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
+import { contactSheet, findContact, knownCities, loadPipeline, moveContactToBoard, moveOpp, placeContact, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
 import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
@@ -252,6 +252,48 @@ export async function placeInPipeline(rowId: string, stageId: string, board: Boa
     const name = (b?.name as string | undefined) || contactName(await getContact(contactId).catch(() => ({}) as GhlContact)) || boardOf(board).Noun;
     await placeContact(contactId, name, stageId, board);
     await refreshGhlBuyers([contactId], board).catch(() => {});
+    revalidateBoards();
+    return {};
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+/** The GHL contact behind an inbox row, created from the thread if GHL doesn't have them. */
+async function contactForRow(rowId: string) {
+  const [b] = await sql`SELECT name, phone, email FROM hub_buyers WHERE id = ${rowId}`;
+  const ghlId = ghlContactOf(rowId);
+  if (!b && !ghlId) return null;
+  const contactId = ghlId ?? (await upsertContact({ name: b.name, phone: b.phone, email: b.email }));
+  return { contactId, name: (b?.name as string | undefined) || contactName(await getContact(contactId).catch(() => ({}) as GhlContact)) || "" };
+}
+
+/** Another board's stages, and where this contact sits on it (stageId "" when they have no card there). */
+export async function boardSpot(rowId: string, board: BoardKey): Promise<Result & { stages?: { id: string; name: string }[]; stageId?: string }> {
+  await requireHubAdmin();
+  try {
+    const who = await contactForRow(rowId);
+    if (!who) return { error: "Contact not found" };
+    const { opp, stages } = await contactSheet(who.contactId, board);
+    if (!stages.length) return { error: `No ${boardOf(board).label} pipeline in GHL` };
+    return { stages, stageId: opp.id && opp.status === "open" ? opp.stageId : "" };
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+/** Move a lead from one board's pipeline to another's, at a stage (lib/hub/ghl-pipeline.ts moveContactToBoard). */
+export async function moveToBoard(rowId: string, from: BoardKey, to: BoardKey, stageId: string): Promise<Result> {
+  await requireHubAdmin();
+  try {
+    const who = await contactForRow(rowId);
+    if (!who) return { error: "Contact not found" };
+    const r = await moveContactToBoard(who.contactId, who.name || boardOf(to).Noun, from, to, stageId);
+    if (r.moved) await dropMirrorOpp(r.moved, from);
+    if (r.closed) await patchMirrorOpp(r.closed, { status: "abandoned" }, from);
+    await setMirrorCard(who.contactId, { id: r.oppId, stageId }, to);
+    // Only the new board is re-read: GHL's search lags, and re-reading the old one could bring the card back.
+    await refreshGhlBuyers([who.contactId], to).catch(() => {});
     revalidateBoards();
     return {};
   } catch (e) {
