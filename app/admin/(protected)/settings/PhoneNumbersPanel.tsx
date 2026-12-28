@@ -1,6 +1,7 @@
 import type { TextLine } from "@/lib/hub/text-lines";
 import { MAX_LABEL, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
 import RoleMenu from "./RoleMenu";
+import TestCalls from "./TestCalls";
 import { phone as fmtNumber } from "@/lib/hub/format";
 import { addManualNumber, removeManualNumber, saveMyCell, saveNumberSettings } from "./number-actions";
 import { btnPrimary, btnSecondary, card, cardTitle, errBox, field, okBox, pill } from "../_ui/look";
@@ -66,7 +67,7 @@ export default function PhoneNumbersPanel({ lines, cell, ghlProblem, ok, err }: 
       <form action={saveMyCell} className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
         <div>
           <h2 className={cardTitle}>Your cell</h2>
-          <p className="mt-1 text-xs text-muted">Calls from a Telnyx number ring this phone once the contact answers, then connect you.</p>
+          <p className="mt-1 text-xs text-muted">Calls from a Telnyx number ring this phone once the contact answers, then connect you. Calls to your Telnyx numbers ring it too; if you don&apos;t pick up in 20 seconds it&apos;s logged as a missed call in Inbox and the bell.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input name="cell" type="tel" defaultValue={cell ? fmtNumber(cell) : ""} placeholder="Your cell number" aria-label="Your cell" className={`${field} max-w-[220px]`} />
@@ -97,6 +98,8 @@ export default function PhoneNumbersPanel({ lines, cell, ghlProblem, ok, err }: 
           </button>
         </div>
       </form>
+
+      <TestCalls numbers={telnyx.map((l) => ({ number: l.number, label: l.label }))} defaultTo={ghl.find((l) => !l.manual && !l.sourceName)?.number ?? ""} />
 
       <form action={addManualNumber} className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
         <div>

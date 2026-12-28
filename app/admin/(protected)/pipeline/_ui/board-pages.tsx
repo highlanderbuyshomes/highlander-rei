@@ -1,6 +1,7 @@
 // The three board pages (Inbox, List, Pipeline), each its own route: /admin/<view>/<board>.
 // Server-only: each page's route file checks the board and hands it here.
 import { after, connection } from "next/server";
+import { lineBoards } from "@/lib/hub/telnyx-activity";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { requireHubAdmin } from "@/lib/hub/auth";
@@ -111,10 +112,11 @@ export async function InboxPage({ params, searchParams }: BoardPageProps) {
     );
   }
 
-  const [inbox, pipeline, records] = await Promise.all([
+  const [inbox, pipeline, records, lines] = await Promise.all([
     loadInbox(),
     loadPipeline(key),
     loadBuyerRecords(key).catch(() => ({ buyers: [] })),
+    lineBoards(),
   ]);
   if (await ghlInboxStale()) after(() => syncGhlInbox());
   const stages = pipeline.pipeline?.stages ?? [];
@@ -132,6 +134,8 @@ export async function InboxPage({ params, searchParams }: BoardPageProps) {
   }
   const rows = inbox.rows.filter(
     (r) =>
+      // Texted or called this board's Telnyx number, card or not.
+      lines[r.id.slice(4)] === key ||
       onBoard.has(`c:${r.id.slice(4)}`) ||
       (phoneKey(r.phone) && onBoard.has(`p:${phoneKey(r.phone)}`)) ||
       (r.email && onBoard.has(`e:${r.email.toLowerCase()}`)),

@@ -3,6 +3,7 @@ import { addToNewLead, findContact } from "@/lib/hub/ghl-pipeline";
 import type { InboundText } from "@/lib/hub/telnyx-inbound";
 import { BRAND, dealForText, FB_LEAD_SOURCE, newId, toFbNumber, type FbInquiry } from "./model";
 import { addInquiry, loadDeals, loadInquiries } from "./store";
+import { logTelnyxText } from "@/lib/hub/telnyx-activity";
 
 const key = (p: string | null) => (p ?? "").replace(/\D/g, "").slice(-10);
 const pretty = (p: string) => {
@@ -34,6 +35,8 @@ export async function recordBuyerText(m: InboundText): Promise<boolean> {
         addContactNote(contactId, `Texted ${BRAND.phone} (Facebook deals number) about ${about}:\n"${text}"`),
         addTags(contactId, ["buyer", "facebook deal"]).catch(() => null),
         addToNewLead(contactId, deal ? `${name} · ${deal.city}` : name, FB_LEAD_SOURCE),
+        // The Buyers Inbox and the bell.
+        logTelnyxText({ contactId, name: name === pretty(m.from) ? "" : name, from: m.from, to: m.to, text: m.text, media: m.media, messageId: m.id }),
       ]);
     } catch (e) {
       console.error("fb buyer text: couldn't log in GHL", e instanceof Error ? e.message : "unknown error");

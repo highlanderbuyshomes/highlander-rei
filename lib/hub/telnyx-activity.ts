@@ -1,0 +1,111 @@
+import "server-only";
+import { kvGet, sql } from "./db";
+import { ghlRowId } from "./ghl-inbox";
+import { numberKey, resolveSetting, type NumberRole, type NumberSettings } from "./number-roles";
+import { NUMBER_SETTINGS_KEY } from "./text-lines";
+import type { BoardKey } from "./boards";
+
+// Texts and calls that come in on Highlander's Telnyx numbers, stored where the Inbox and the header bell
+// read them: the contact's thread (hub_buyers / hub_buyer_replies, id ghl:<contactId>) plus, for calls,
+// the call log (hub_buyer_calls). Which board's Inbox shows a stranger comes from the number they reached.
+
+export const LINE_BOARD_KEY = "telnyx_line_board";
+
+/** The board for a number's role: Sellers number → Sellers Inbox, and so on. Numbers for anyone → Sellers. */
+export function boardForRole(role: NumberRole | null): BoardKey {
+  return role === "buyers" || role === "investors" || role === "agents" ? role : "sellers";
+}
+
+const pretty = (p: string) => {
+  const d = numberKey(p);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p;
+};
+
+/** What we call the number they reached ("Sellers", "Facebook Deals Number"), and its board. */
+export async function lineInfo(line: string | null) {
+  if (!line) return { name: "Telnyx", board: "sellers" as BoardKey };
+  const saved = await kvGet<NumberSettings>(NUMBER_SETTINGS_KEY).catch(() => null);
+  const s = resolveSetting("telnyx", line, saved);
+  return { name: s.label && s.label !== "Telnyx" ? s.label : pretty(line), board: boardForRole(s.role) };
+}
+
+/** Puts the thread on the board's Inbox even before they have a pipeline card there. */
+async function rememberBoard(contactId: string, board: BoardKey) {
+  await sql`
+    INSERT INTO hub_kv (key, value, updated_at) VALUES (${LINE_BOARD_KEY}, ${JSON.stringify({ [contactId]: board })}, now())
+    ON CONFLICT (key) DO UPDATE SET value = hub_kv.value || EXCLUDED.value, updated_at = now()`;
+}
+
+export async function lineBoards(): Promise<Record<string, BoardKey>> {
+  return (await kvGet<Record<string, BoardKey>>(LINE_BOARD_KEY).catch(() => null)) ?? {};
+}
+
+/** One inbound item on the contact's thread; it shows unread in the Inbox and the bell until opened. */
+async function addToThread(input: { contactId: string; name: string; phone: string; activityId: string; body: string; at: number; media?: string[]; board: BoardKey }) {
+  const id = ghlRowId(input.contactId);
+  await sql`
+    INSERT INTO hub_buyers (id, name, phone, last_in, last_touch, source)
+    VALUES (${id}, ${input.name || pretty(input.phone)}, ${input.phone}, ${input.at}, ${input.at}, 'ghl')
+    ON CONFLICT (id) DO UPDATE SET last_in = GREATEST(COALESCE(hub_buyers.last_in, 0), EXCLUDED.last_in),
+      last_touch = GREATEST(COALESCE(hub_buyers.last_touch, 0), EXCLUDED.last_touch),
+      phone = COALESCE(hub_buyers.phone, EXCLUDED.phone)`;
+  await sql`
+    INSERT INTO hub_buyer_replies (activity_id, buyer_id, body, at, outgoing, status, media)
+    VALUES (${input.activityId}, ${id}, ${input.body}, ${input.at}, false, 'telnyx', ${input.media ?? []})
+    ON CONFLICT (activity_id) DO NOTHING`;
+  // Unhandle it so a new text or call brings a closed thread back.
+  await sql`UPDATE hub_buyer_marks SET handled = false WHERE buyer_id = ${id}`;
+  await rememberBoard(input.contactId, input.board);
+}
+
+/** A text to one of our Telnyx numbers. */
+export async function logTelnyxText(input: { contactId: string; name: string; from: string; to: string | null; text: string; media: string[]; messageId: string | null; at?: number }) {
+  const at = input.at ?? Date.now();
+  const line = await lineInfo(input.to);
+  await addToThread({
+    contactId: input.contactId,
+    name: input.name,
+    phone: input.from,
+    activityId: `telnyx:${input.messageId ?? `${numberKey(input.from)}:${at}`}`,
+    body: input.text,
+    media: input.media,
+    at,
+    board: line.board,
+  });
+}
+
+/** Someone called one of our numbers and nobody picked up. */
+export async function logMissedCall(input: { contactId: string | null; name: string; from: string; to: string | null; sessionId: string; at?: number }) {
+  const at = input.at ?? Date.now();
+  const line = await lineInfo(input.to);
+  const body = `📞 Missed call to ${line.name}${input.to ? ` · ${pretty(input.to)}` : ""}`;
+  await sql`
+    INSERT INTO hub_buyer_calls (id, buyer_id, contact_id, outcome, phone_status, note, by_name, at)
+    VALUES (${`telnyx:${input.sessionId}`}, ${input.contactId ? ghlRowId(input.contactId) : `telnyx:${numberKey(input.from)}`}, ${input.contactId}, 'missed', null, ${body}, 'Telnyx', ${at})
+    ON CONFLICT (id) DO NOTHING`;
+  if (input.contactId) {
+    await addToThread({ contactId: input.contactId, name: input.name, phone: input.from, activityId: `telnyx:call:${input.sessionId}`, body, at, board: line.board });
+  }
+  return body;
+}
+
+export type TelnyxAlert = { buyerId: string; name: string; body: string; at: number; call: boolean };
+
+/** Unread Telnyx texts and missed calls, last two weeks, newest first: the bell's "Missed calls & texts". */
+export async function unreadTelnyx(limit = 40): Promise<TelnyxAlert[]> {
+  const rows = await sql`
+    SELECT r.buyer_id, COALESCE(m.name, b.name) AS name, r.body, r.at, r.activity_id
+    FROM hub_buyer_replies r
+    JOIN hub_buyers b ON b.id = r.buyer_id
+    LEFT JOIN hub_buyer_marks m ON m.buyer_id = r.buyer_id
+    WHERE r.activity_id LIKE 'telnyx:%' AND NOT r.outgoing AND r.at > COALESCE(m.read_at, 0)
+      AND NOT COALESCE(m.handled, false) AND r.at > ${Date.now() - 14 * 86_400_000}
+    ORDER BY r.at DESC LIMIT ${limit}`;
+  return rows.map((r) => ({
+    buyerId: r.buyer_id as string,
+    name: (r.name as string) || "Unknown",
+    body: r.body as string,
+    at: Number(r.at),
+    call: (r.activity_id as string).startsWith("telnyx:call:"),
+  }));
+}

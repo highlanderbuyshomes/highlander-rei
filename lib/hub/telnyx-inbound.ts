@@ -46,24 +46,60 @@ export function replyNote(m: InboundText): string {
   return [head, m.text, ...m.media.map((u) => `Picture: ${u}`)].filter(Boolean).join("\n");
 }
 
-/** What we ask Telnyx to hand back on every event of a call Highlander placed: who to ring once they answer. */
-export type CallState = { k: "hlr"; cell: string; from: string };
+/**
+ * What we ask Telnyx to hand back on every event of a call, so the webhook knows what the call is for:
+ * - hlr: a call Highlander placed from the dialer; ring `cell` once the contact answers.
+ * - test: a test call from Settings; say which line it is, then hang up.
+ * - ring: the leg ringing our cell for someone who called one of our numbers (`a` is their call).
+ */
+export type CallState =
+  | { k: "hlr"; cell: string; from: string }
+  | { k: "test"; from: string }
+  | { k: "ring"; a: string; caller: string; line: string };
 
 export const encodeCallState = (s: CallState) => Buffer.from(JSON.stringify(s)).toString("base64");
+
+const str = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 
 export function decodeCallState(v: unknown): CallState | null {
   if (typeof v !== "string" || !v) return null;
   try {
-    const s = JSON.parse(Buffer.from(v, "base64").toString("utf8")) as Partial<CallState>;
-    return s.k === "hlr" && typeof s.cell === "string" && typeof s.from === "string" ? { k: "hlr", cell: s.cell, from: s.from } : null;
+    const s = JSON.parse(Buffer.from(v, "base64").toString("utf8")) as Record<string, unknown>;
+    if (s.k === "hlr" && str(s.cell) && str(s.from)) return { k: "hlr", cell: s.cell, from: s.from };
+    if (s.k === "test" && str(s.from)) return { k: "test", from: s.from };
+    if (s.k === "ring" && str(s.a) && str(s.caller) && str(s.line)) return { k: "ring", a: s.a, caller: s.caller, line: s.line };
+    return null;
   } catch {
     return null;
   }
 }
 
-/** A Call Control event for one of Highlander's calls: the event, the call's id and our state. */
-export function callEvent(body: unknown): { type: string; callControlId: string; state: CallState | null } | null {
-  const data = (body as { data?: { event_type?: string; payload?: { call_control_id?: string; client_state?: string } } } | null)?.data;
-  if (!data?.event_type || !data.payload?.call_control_id) return null;
-  return { type: data.event_type, callControlId: data.payload.call_control_id, state: decodeCallState(data.payload.client_state) };
+export type CallEvent = {
+  type: string;
+  callControlId: string;
+  state: CallState | null;
+  /** "incoming" for someone calling one of our numbers. */
+  direction: string | null;
+  from: string | null;
+  to: string | null;
+  sessionId: string | null;
+  hangupCause: string | null;
+};
+
+/** A Call Control event: the event, the call's id, our state, and who's calling whom. */
+export function callEvent(body: unknown): CallEvent | null {
+  const data = (body as { data?: { event_type?: string; payload?: Record<string, unknown> } } | null)?.data;
+  const p = data?.payload;
+  if (!data?.event_type || !p || !str(p.call_control_id)) return null;
+  const s = (v: unknown) => (str(v) ? v : null);
+  return {
+    type: data.event_type,
+    callControlId: p.call_control_id,
+    state: decodeCallState(p.client_state),
+    direction: s(p.direction),
+    from: s(p.from),
+    to: s(p.to),
+    sessionId: s(p.call_session_id),
+    hangupCause: s(p.hangup_cause),
+  };
 }

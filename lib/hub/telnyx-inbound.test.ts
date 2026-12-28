@@ -34,11 +34,21 @@ describe("inboundText", () => {
 describe("callEvent", () => {
   it("round-trips our call state", () => {
     const client_state = encodeCallState({ k: "hlr", cell: "+16025550101", from: "+14807912957" });
-    expect(callEvent({ data: { event_type: "call.answered", payload: { call_control_id: "cc1", client_state } } })).toEqual({
+    expect(callEvent({ data: { event_type: "call.answered", payload: { call_control_id: "cc1", client_state } } })).toMatchObject({
       type: "call.answered",
       callControlId: "cc1",
       state: { k: "hlr", cell: "+16025550101", from: "+14807912957" },
     });
+  });
+  it("reads test and ring states", () => {
+    const test = encodeCallState({ k: "test", from: "+14809192344" });
+    expect(callEvent({ data: { event_type: "call.answered", payload: { call_control_id: "c", client_state: test } } })?.state).toEqual({ k: "test", from: "+14809192344" });
+    const ring = encodeCallState({ k: "ring", a: "ccA", caller: "+16025550100", line: "+14809192344" });
+    expect(callEvent({ data: { event_type: "call.hangup", payload: { call_control_id: "c", client_state: ring } } })?.state).toEqual({ k: "ring", a: "ccA", caller: "+16025550100", line: "+14809192344" });
+  });
+  it("reads an incoming call", () => {
+    const ev = callEvent({ data: { event_type: "call.initiated", payload: { call_control_id: "ccA", direction: "incoming", from: "+16025550100", to: "+14809192344", call_session_id: "s1" } } });
+    expect(ev).toMatchObject({ direction: "incoming", from: "+16025550100", to: "+14809192344", sessionId: "s1", state: null });
   });
   it("ignores calls that aren't ours", () => {
     expect(callEvent({ data: { event_type: "call.answered", payload: { call_control_id: "cc1", client_state: "bm9wZQ==" } } })?.state).toBeNull();
