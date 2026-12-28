@@ -7,7 +7,7 @@
 
 import { usePathname } from "next/navigation";
 import { useBoard, useCallLink, type CallLink } from "./board-context";
-import { CallFromSelect, useCallFrom } from "./call-chooser";
+import { CallFromMenu, CallFromPicker, useCallFrom } from "./call-chooser";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import type { DialListing } from "@/lib/hub/dial-listing";
@@ -149,7 +149,9 @@ export function BuyerDialer({
       ref={ref}
       onClose={onClose}
       className={`m-auto max-h-none max-w-none overflow-hidden rounded-xl border border-line bg-canvas p-0 shadow-[0_24px_64px_-12px_rgba(16,24,40,0.35)] ${
-        single
+        askFrom && pick?.queue.length
+          ? "h-auto max-h-[calc(100dvh-48px)] w-[min(460px,calc(100vw-32px))] bg-white backdrop:bg-ink/30 backdrop:backdrop-blur-[2px]"
+          : single
           ? "h-[min(640px,calc(100dvh-80px))] w-[min(1100px,calc(100vw-48px))] backdrop:bg-ink/20"
           : "h-[min(760px,calc(100dvh-48px))] w-[min(1120px,calc(100vw-32px))] backdrop:bg-ink/30 backdrop:backdrop-blur-[2px]"
       }`}
@@ -178,23 +180,32 @@ export function BuyerDialer({
           </div>
         </div>
       ) : askFrom ? (
-        <div className="grid h-full place-items-center p-6">
-          <div className="w-full max-w-sm p-6">
-            <h2 className="text-lg font-semibold">Ready to dial</h2>
-            <p className="mt-1 text-sm text-muted">
-              {pick.queue.length.toLocaleString()} {pick.queue.length === 1 ? board.noun : board.nounPlural} to call. Pick the number they&apos;ll see.
-            </p>
-            <div className="mt-5">
-              <CallFromSelect />
+        <div className="flex max-h-[calc(100dvh-48px)] flex-col">
+          <div className="flex items-start gap-3 border-b border-line px-5 py-4">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy/10 text-navy">
+              <Icon d={PHONE_D} className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[15px] font-semibold text-ink">Ready to dial</h2>
+              <p className="text-xs text-muted">
+                {pick.queue.length.toLocaleString()} {pick.queue.length === 1 ? board.noun : board.nounPlural} · pick the number they&apos;ll see
+              </p>
             </div>
-            <div className="mt-6 flex justify-end gap-2">
-              <button onClick={() => ref.current?.close()} className={`${btn} text-muted hover:bg-canvas`}>
-                Cancel
-              </button>
-              <button onClick={() => setStarted(true)} className={`${btn} bg-navy text-white hover:bg-navy-deep`}>
-                Start dialing
-              </button>
-            </div>
+            <button onClick={() => ref.current?.close()} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
+            </button>
+          </div>
+          <div className="min-h-0 overflow-y-auto px-5 py-4">
+            <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">Call from</div>
+            <CallFromPicker />
+          </div>
+          <div className="flex items-center justify-end gap-2 border-t border-line bg-canvas/60 px-5 py-3">
+            <button onClick={() => ref.current?.close()} className={`${btn} text-muted hover:bg-white`}>
+              Cancel
+            </button>
+            <button onClick={() => setStarted(true)} className={`${btn} bg-navy text-white hover:bg-navy-deep`}>
+              Start dialing
+            </button>
           </div>
         </div>
       ) : (
@@ -303,7 +314,7 @@ function Session({
         )}
         {!single && (
           <div className="ml-auto max-sm:hidden">
-            <CallFromSelect compact />
+            <CallFromMenu />
           </div>
         )}
         <button onClick={onExit} aria-label="Close" title="Close" className={`${single ? "ml-auto" : "ml-2 max-sm:ml-auto"} grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink`}>
