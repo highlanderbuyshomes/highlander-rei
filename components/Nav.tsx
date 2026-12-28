@@ -142,7 +142,7 @@ export default function Nav() {
     <>
       <nav className="site-nav">
         <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
-          <span style={{ fontFamily: "var(--font-display)", fontSize: "24px", color: "var(--black)", letterSpacing: "3px", lineHeight: 1 }}>
+          <span className="nav-logo-text" style={{ fontFamily: "var(--font-display)", fontSize: "24px", color: "var(--black)", letterSpacing: "3px", lineHeight: 1, whiteSpace: "nowrap" }}>
             HIGHLANDER REI
           </span>
           <span style={{ fontFamily: "var(--font-display)", fontSize: "28px", color: "var(--blue)", lineHeight: "0.65", marginLeft: "2px" }}>.</span>
@@ -218,7 +218,7 @@ export default function Nav() {
         </div>
 
         {/* Phones: Contact Us stays in reach next to the menu button. */}
-        <Link href="/contact" className="btn-blue nav-contact-mobile" style={{ padding: "8px 14px", fontSize: "13px", marginLeft: "auto", marginRight: "12px" }}>
+        <Link href="/contact" className="btn-blue nav-contact-mobile" style={{ padding: "8px 14px", fontSize: "13px" }}>
           {lang === "es" ? "Contáctanos" : "Contact Us"}
         </Link>
 
