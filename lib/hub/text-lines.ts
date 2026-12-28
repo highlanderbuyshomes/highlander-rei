@@ -1,6 +1,7 @@
 import { ghl, ghlConfig, GhlError } from "./ghl";
 import { swr } from "./swr";
 import { kvGet } from "./db";
+import { isOptedOut } from "./sms-optout";
 import { numberKey, resolveSetting, type NumberRole, type NumberSettings } from "./number-roles";
 
 /** A number we can text from: one of the GHL sub-account's numbers, or a Telnyx number. */
@@ -114,6 +115,7 @@ export async function textLines(fallbackTelnyx: string | null = null): Promise<T
 /** One text from a Telnyx number. */
 export async function telnyxSms(from: string, to: string, text: string): Promise<void> {
   if (!telnyxTextingReady()) throw new Error("Telnyx texting isn't set up for Highlander yet.");
+  if (await isOptedOut(to)) throw new Error("They replied STOP, so Highlander won't text them. They can text START to opt back in.");
   const res = await fetch(`${TELNYX}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.TELNYX_API_KEY}`, "Content-Type": "application/json" },

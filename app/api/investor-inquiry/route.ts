@@ -11,14 +11,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: validation.message }, { status: validation.status });
     }
 
-    const { firstName, lastName, email, phone, message } = data;
+    const { firstName, lastName, email, phone, message, smsConsent } = data;
+    // Proof of text opt-in for 10DLC: the box is unchecked by default.
+    const consent = smsConsent === "yes" ? `SMS consent: yes (${new Date().toISOString()}, web form)` : null;
 
     await prisma.lead.create({
       data: {
         name:    [firstName, lastName].filter(Boolean).join(" ") || email,
         email,
         phone:   phone   ?? null,
-        message: message ?? null,
+        message: [message, consent].filter(Boolean).join("\n") || null,
         type:    "investor",
         source:  "highlander-rei",
       },
