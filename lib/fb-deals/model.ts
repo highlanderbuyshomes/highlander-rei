@@ -4,14 +4,103 @@
 
 export const FB_TAGS = ["Discounted Home Opportunity", "Investor Special", "Just Listed", "Price Improvement", "Fix & Flip"] as const;
 export type FbStyle = "night" | "light";
-export type FbStatus = "draft" | "queued" | "posted";
+/**
+ * draft → asking (permission text sent to the listing agent) → agent_ok (they said yes) → queued (Grok's) → posted.
+ * declined: the agent said no. Grok only ever sees queued deals.
+ */
+export type FbStatus = "draft" | "asking" | "agent_ok" | "declined" | "queued" | "posted";
 export type FbWhen = "next" | "evening" | "morning";
 export const WHEN_LABEL: Record<FbWhen, string> = { next: "Next open slot (Grok decides)", evening: "Today, 6:00 PM", morning: "Tomorrow, 8:00 AM" };
-export const STATUS_LABEL: Record<FbStatus, string> = { draft: "Packaged", queued: "Queued for Grok", posted: "Posted" };
+export const STATUS_LABEL: Record<FbStatus, string> = { draft: "Packaged", asking: "Waiting on agent", agent_ok: "Agent said yes", declined: "Agent said no", queued: "Queued for Grok", posted: "Posted" };
+/** Progress bar step: 1 asked, 2 agent okay, 3 queued, 4 posted. */
+export const STATUS_STEP: Record<FbStatus, number> = { draft: 0, asking: 1, declined: 1, agent_ok: 2, queued: 3, posted: 4 };
+/** Grok may get it: the listing agent said yes (or it already went out). */
+export const cleared = (s: FbStatus) => s === "agent_ok" || s === "queued" || s === "posted";
+
+export type AgentAnswer = "yes" | "no" | "unclear";
+export type Permission = {
+  agentName: string;
+  agentPhone: string;
+  /** Our Telnyx number it went from; the agent's reply comes back to it. */
+  from: string;
+  template: string;
+  text: string;
+  sentAt: string;
+  reply: string | null;
+  replyAt: string | null;
+  answer: AgentAnswer | null;
+  /** "text": read from their reply. "manual": you marked it (they called, emailed…). */
+  answeredBy: "text" | "manual" | null;
+};
+
+/** Permission texts to the listing agent. {agent} first name, {me} sender's first name, {address} street, {city}. */
+export const PERMISSION_TEMPLATES = [
+  {
+    id: "retail",
+    label: "Retail buyers",
+    text: "Hi {agent}, it's {me} with eXp Realty. I came across {address} while looking for deals for my investors, and I think it could be a great fit for some retail buyers too. Would you mind if I shared it in a couple of Facebook groups to help bring you a buyer?",
+  },
+  {
+    id: "short",
+    label: "Short and direct",
+    text: "Hi {agent}, {me} with eXp here. Would it be okay if I posted {address} in a few Facebook buyer groups? I think it would get good traction with buyers.",
+  },
+  {
+    id: "investor",
+    label: "Investor angle",
+    text: "Hey {agent}, it's {me} with eXp Realty. I've got investors looking in {city} and {address} caught my eye. Mind if I share it in a couple of Facebook investor groups to drum up some offers for you?",
+  },
+] as const;
+
+/** One line of the permission record: a text we sent, or the agent's answer. Kept even if the deal is removed. */
+export type PermissionRecord = {
+  id: string;
+  at: string;
+  kind: "asked" | "reply" | "marked";
+  dealId: string;
+  mlsNumber: string;
+  address: string;
+  agentName: string;
+  agentPhone: string;
+  /** Our number (asked) or theirs (reply). */
+  from: string;
+  to: string;
+  text: string;
+  answer: AgentAnswer | null;
+  /** Who marked it, for "marked". */
+  by: string | null;
+};
+
+export function fillPermission(template: string, v: { agentName: string; me: string; address: string; city: string }) {
+  const first = v.agentName.trim().split(/\s+/)[0] || "there";
+  const street = v.address.split(",")[0].trim() || v.address.trim();
+  return template.replaceAll("{agent}", first).replaceAll("{me}", v.me || "Steven").replaceAll("{address}", street).replaceAll("{city}", v.city);
+}
+
+const YES_PHRASES = /\b(no (?:problem|worries|issue|issues)|not a problem|that'?s fine|yes|yea|yeah|yep|yup|sure|ok|okay|k|go ahead|go for it|absolutely|of course|fine by me|fine|that works|sounds good|please do|by all means|definitely|for sure|feel free)\b|👍|✅/i;
+const NO_PHRASES = /\b(no|nope|nah|not okay|not ok|don'?t|do not|please don'?t|rather you didn'?t|rather not|can'?t|cannot|not allowed|not permitted|seller (?:doesn'?t|does not|won'?t|wouldn'?t)|pass)\b|👎/i;
+const NOT_NO = /\b(no (?:problem|worries|issue|issues)|not a problem|don'?t mind|do not mind|doesn'?t mind|wouldn'?t mind)\b/gi;
+
+/** Reads a listing agent's reply: yes, no, or unclear (a question, a "call me", mixed signals). */
+export function readAgentReply(text: string): AgentAnswer {
+  const t = text.trim();
+  if (!t) return "unclear";
+  const noHit = NO_PHRASES.test(t.replace(NOT_NO, " "));
+  const yesHit = YES_PHRASES.test(t) || NOT_NO.test(t);
+  NOT_NO.lastIndex = 0;
+  if (noHit && !yesHit) return "no";
+  // "Yes but not on Marketplace", "ok as long as…": conditions are for you to read.
+  const hedged = /\b(but|except|only if|as long as|unless|first)\b|\?\s*$/i.test(t);
+  if (yesHit && !noHit && !hedged) return "yes";
+  return "unclear";
+}
+
+/** Highlander's Telnyx line for Facebook deals: on every post, and the number listing agents are asked from. */
+export const FB_DEALS_NUMBER = "+14809192344";
 
 export const BRAND = {
   name: "Steven Culebro",
-  phone: "(602) 780-1049",
+  phone: "(480) 919-2344",
   brokerage: "eXp Realty",
   logo: "https://stevenculebro.com/newlogo.png",
   expLogo: "https://stevenculebro.com/exp-logo-white.svg",
@@ -43,6 +132,8 @@ export type FbDeal = {
   where: { page: boolean; groups: boolean; marketplace: boolean };
   when: FbWhen;
   status: FbStatus;
+  /** The permission text to the listing agent and their answer. */
+  permission: Permission | null;
   postUrl: string | null;
   reach: number | null;
   postedAt: string | null;
@@ -72,7 +163,8 @@ export type FbInquiry = {
 
 export const money = (n: number | null | undefined) => (n == null ? "—" : `$${Math.round(n).toLocaleString("en-US")}`);
 export const thousands = (n: number | null | undefined) => (n == null ? "—" : `$${Math.round(n / 1000)}k`);
-export const bedBath = (d: Pick<FbDeal, "beds" | "baths">) => `${d.beds ?? "—"} / ${d.baths ?? "—"}`;
+const has = (n: number | null | undefined): n is number => n != null && n > 0;
+export const bedBath = (d: Pick<FbDeal, "beds" | "baths">) => `${has(d.beds) ? d.beds : "—"} / ${has(d.baths) ? d.baths : "—"}`;
 
 /** "1907 W Cheery Lynn Rd" → "W Cheery Lynn Rd": the street with its number dropped. */
 export function streetOnly(address: string) {
@@ -81,18 +173,18 @@ export function streetOnly(address: string) {
 }
 
 export function defaultHeadline(d: Pick<FbDeal, "beds" | "city">) {
-  return d.beds ? `${d.beds}-Bed Value Play in ${d.city}` : `Value Play in ${d.city}`;
+  return has(d.beds) ? `${d.beds}-Bed Value Play in ${d.city}` : `Value Play in ${d.city}`;
 }
 
-export function defaultCaption(d: Pick<FbDeal, "city" | "area" | "beds" | "baths" | "sqft" | "price" | "arv" | "reasons">) {
-  const size = [d.beds != null && `${d.beds} bed`, d.baths != null && `${d.baths} bath`, d.sqft != null && `${d.sqft.toLocaleString("en-US")} sq ft`].filter(Boolean).join(" · ");
+// Deal Search's reasons ("36% of rough ARV (verify)") are for us, not buyers, so the caption leaves them out.
+export function defaultCaption(d: Pick<FbDeal, "city" | "area" | "beds" | "baths" | "sqft" | "price" | "arv">) {
+  const size = [has(d.beds) && `${d.beds} bed`, has(d.baths) && `${d.baths} bath`, has(d.sqft) && `${d.sqft.toLocaleString("en-US")} sq ft`].filter(Boolean).join(" · ");
   const numbers = [d.price != null && `Asking ${thousands(d.price)}`, d.arv != null && `ARV ~${thousands(d.arv)}`].filter(Boolean).join(" · ");
   return [
     `🏡 ${d.city.toUpperCase()} OPPORTUNITY · ${d.area}`,
     "",
     size,
     numbers,
-    d.reasons.slice(0, 2).join(" · "),
     "",
     "Investors and owner-occupants: this one won't last. Text me for the address, photos and numbers.",
     "",

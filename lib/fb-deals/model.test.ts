@@ -16,8 +16,8 @@ describe("fb deal copy", () => {
   it("writes a caption with numbers, no street number and no hashtags", () => {
     const c = defaultCaption(deal);
     expect(c).toContain("Asking $285k · ARV ~$372k");
-    expect(c).toContain("DOM 60+ · As-is");
-    expect(c).not.toContain("Extra");
+    expect(c).not.toContain("DOM 60+");
+    expect(defaultCaption({ ...deal, baths: 0, beds: 0 })).not.toMatch(/0 bath|0 bed/);
     expect(c).not.toContain("1907");
     expect(c).not.toContain("#");
     expect(c).not.toMatch(/\n\n\n/);
@@ -36,5 +36,33 @@ describe("photosFrom", () => {
     expect(photosFrom(rec)).toEqual(["https://x/1.jpg", "https://x/2.jpg"]);
     expect(photosFrom(null)).toEqual([]);
     expect(photosFrom({ Media: "nope" })).toEqual([]);
+  });
+});
+
+import { fillPermission, readAgentReply, PERMISSION_TEMPLATES, cleared } from "./model";
+import { statusAfter } from "./permission";
+
+describe("listing agent permission", () => {
+  it("reads yes", () => {
+    for (const t of ["Yes", "sure go ahead", "No problem!", "That's fine with me", "ok", "I don't mind at all", "👍", "Yeah feel free"]) expect(readAgentReply(t), t).toBe("yes");
+  });
+  it("reads no", () => {
+    for (const t of ["No", "Please don't", "Seller doesn't want it advertised", "I'd rather you didn't", "nope", "Can't, sorry"]) expect(readAgentReply(t), t).toBe("no");
+  });
+  it("leaves questions and mixed replies for you", () => {
+    for (const t of ["Who are your buyers?", "Call me", "Yes but not on marketplace", "ok?", ""]) expect(readAgentReply(t), t).toBe("unclear");
+  });
+  it("fills the templates with the agent's first name and the street", () => {
+    const t = fillPermission(PERMISSION_TEMPLATES[0].text, { agentName: "Jane Smith", me: "Steven", address: "1907 W Cheery Lynn Rd, Phoenix", city: "Phoenix" });
+    expect(t).toMatch(/^Hi Jane, it's Steven with eXp Realty\. I came across 1907 W Cheery Lynn Rd /);
+    expect(t).not.toMatch(/[{}]/);
+  });
+  it("gates Grok on the agent's yes", () => {
+    expect(statusAfter("yes", false)).toBe("agent_ok");
+    expect(statusAfter("yes", true)).toBe("queued");
+    expect(statusAfter("no", true)).toBe("declined");
+    expect(statusAfter("unclear", true)).toBeNull();
+    expect(cleared("asking")).toBe(false);
+    expect(cleared("agent_ok")).toBe(true);
   });
 });

@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { addContactNote, addTags, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { findContact } from "@/lib/hub/ghl-pipeline";
 import { inboundText, replyNote, verifyTelnyx } from "@/lib/hub/telnyx-inbound";
+import { recordAgentReply } from "@/lib/fb-deals/permission";
 
 // Telnyx messaging profile webhook: https://highlanderrei.com/api/telnyx/sms-webhook
 // A reply to one of our Telnyx numbers is noted on the sender's GHL contact (created if GHL doesn't have them).
+// A listing agent answering a Facebook permission text also moves that deal on (Deals page).
 // Needs TELNYX_PUBLIC_KEY (Telnyx > Keys & Credentials > Public Key) to check Telnyx's signature.
 // The repo is public: nothing here logs message contents or phone numbers.
 
@@ -25,6 +27,13 @@ export async function POST(request: Request) {
   }
 
   const reply = inboundText(body);
+  if (reply) {
+    try {
+      await recordAgentReply(reply.from, reply.text);
+    } catch (e) {
+      console.error("telnyx sms-webhook: couldn't read agent permission reply", e instanceof Error ? e.message : "unknown error");
+    }
+  }
   if (reply && ghlConfig()) {
     try {
       const contactId = (await findContact(reply.from, null)) ?? (await upsertContact({ name: "", phone: reply.from, source: "Telnyx text reply" }));
