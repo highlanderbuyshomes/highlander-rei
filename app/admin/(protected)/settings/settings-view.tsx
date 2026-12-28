@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import type { HubSettings } from "@/lib/hub/settings";
 import { addTeamMember, changePassword, removeTeamMember, saveCrmTeam } from "./actions";
 import ResoSyncPanel from "./ResoSyncPanel";
+import GrokConnectorPanel from "./GrokConnectorPanel";
 import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
 import DialerOutcomesPanel from "./DialerOutcomesPanel";
@@ -60,6 +61,8 @@ export function SettingsView(p: {
   pendingAssignments: number;
   resoConfigured: boolean;
   lastLiveSync: string | null;
+  /** Grok connector link (carries GROK_API_SECRET; only drawn behind the admin login) and whether XAI_API_KEY is set. */
+  grok?: { url: string | null; xaiReady: boolean } | null;
 }) {
   const { tab, success, error } = p;
   return (
@@ -222,6 +225,7 @@ export function SettingsView(p: {
           <>
             <DialerIntegrationPanel configured={p.dialerConfigured} initialPending={p.pendingAssignments} />
             <ResoSyncPanel configured={p.resoConfigured} lastLiveSync={p.lastLiveSync} />
+            {p.grok && <GrokConnectorPanel url={p.grok.url} xaiReady={p.grok.xaiReady} />}
           </>
         )}
 

@@ -10,7 +10,6 @@ import { INQUIRY_KIND_LABEL, INQUIRY_LABEL, STATUS_LABEL, STATUS_STEP, cleared, 
 import { avatar, btnDanger, btnPrimary, btnSecondary, card, chip, errBox, iconBtn, pageWide, pill, statLabel, statValue, subTab, subTabRow, th, type Tone } from "../../_ui/look";
 import { deleteFbDeal, grokReply, inquiryToGhl, repostFbDeal, setAutoQueueOnYes, setInquiryStatus, type ListingSeed } from "../actions";
 import { GroupPosts } from "./group-posts";
-import { GrokConnector } from "./grok-connector";
 import { AgentPermission } from "./agent-permission";
 import { PackageDrawer } from "./package-drawer";
 import { FacebookGlyph } from "./post-preview";
@@ -45,8 +44,6 @@ export function DealsView({
   tab,
   autoQueue,
   groups,
-  connectorUrl,
-  xaiReady,
 }: {
   deals: FbDeal[];
   inquiries: FbInquiry[];
@@ -54,8 +51,6 @@ export function DealsView({
   tab: "deals" | "inquiries" | "permissions";
   autoQueue: boolean;
   groups: FbGroup[];
-  connectorUrl: string | null;
-  xaiReady: boolean;
 }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -95,7 +90,6 @@ export function DealsView({
 
       <div className={`${pageWide} space-y-4`}>
         <AutoQueue on={autoQueue} onChanged={() => router.refresh()} />
-        <GrokConnector url={connectorUrl} xaiReady={xaiReady} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map(([label, value, hint]) => (
