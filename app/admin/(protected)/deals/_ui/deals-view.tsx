@@ -9,6 +9,7 @@ import { PermissionRecords } from "./permission-records";
 import { INQUIRY_KIND_LABEL, INQUIRY_LABEL, STATUS_LABEL, STATUS_STEP, cleared, money, whereLabel, type FbDeal, type FbGroup, type FbInquiry, type FbStatus, type InquiryStatus, type PermissionRecord } from "@/lib/fb-deals/model";
 import { avatar, btnDanger, btnPrimary, btnSecondary, card, chip, errBox, iconBtn, pageWide, pill, statLabel, statValue, subTab, subTabRow, th, type Tone } from "../../_ui/look";
 import { deleteFbDeal, grokReply, inquiryToGhl, repostFbDeal, setAutoQueueOnYes, setInquiryStatus, type ListingSeed } from "../actions";
+import { OverrideCard } from "./override-card";
 import { GroupPosts } from "./group-posts";
 import { AgentPermission } from "./agent-permission";
 import { PackageDrawer } from "./package-drawer";
@@ -254,6 +255,13 @@ export function DealsView({
 function DealPanel({ deal, groups, inquiries, onClose, onEdit, onChanged }: { deal: FbDeal; groups: FbGroup[]; inquiries: FbInquiry[]; onClose: () => void; onEdit: () => void; onChanged: () => void }) {
   const [busy, start] = useTransition();
   const [confirm, setConfirm] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const send = (override: boolean) =>
+    start(async () => {
+      await repostFbDeal(deal.id, override);
+      setAsking(false);
+      onChanged();
+    });
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", esc);
@@ -372,21 +380,16 @@ function DealPanel({ deal, groups, inquiries, onClose, onEdit, onChanged }: { de
               <button
                 type="button"
                 className={btnPrimary}
-                disabled={busy || deal.status === "queued" || !cleared(deal.status)}
-                title={cleared(deal.status) ? undefined : "Grok gets it once the listing agent says yes"}
-                onClick={() =>
-                  start(async () => {
-                    await repostFbDeal(deal.id);
-                    onChanged();
-                  })
-                }
+                disabled={busy || deal.status === "queued"}
+                onClick={() => (cleared(deal.status) ? send(false) : setAsking(true))}
               >
-                {deal.status === "queued" ? "In Grok's queue" : deal.status === "posted" ? "Ask Grok to repost" : deal.status === "declined" ? "Agent said no" : "Send to Grok"}
+                {deal.status === "queued" ? "In Grok's queue" : deal.status === "posted" ? "Ask Grok to repost" : "Send to Grok"}
               </button>
             </>
           )}
         </footer>
       </aside>
+      {asking && <OverrideCard deal={deal} busy={busy} onCancel={() => setAsking(false)} onOverride={() => send(true)} />}
     </div>,
     (document.querySelector(".hl-admin") as HTMLElement | null) ?? document.body,
   );

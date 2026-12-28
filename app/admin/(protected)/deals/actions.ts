@@ -98,15 +98,28 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const url = (v: unknown) => (typeof v === "string" && /^https:\/\/\S+$/.test(v) ? v.slice(0, 1000) : null);
 
-/** Save the package; `queue` hands it to Grok, which needs the listing agent's yes first. */
-export async function saveFbPackage(input: FbDeal, queue: boolean): Promise<FbDeal> {
+/**
+ * Save the package; `queue` hands it to Grok, which needs the listing agent's yes first,
+ * unless `override` (you pressed Override: written to Permission records).
+ */
+export async function saveFbPackage(input: FbDeal, queue: boolean, override = false): Promise<FbDeal> {
   await requireAdmin();
   const prev = await findDeal(input.id);
-  if (queue && !(prev && cleared(prev.status))) throw new Error("The listing agent hasn't said yes yet.");
-  const deal = cleanDeal(input, prev, queue);
+  const overriding = queue && !(prev && cleared(prev.status));
+  if (overriding && !override) throw new Error("The listing agent hasn't said yes yet.");
+  let deal = cleanDeal(input, prev, queue);
+  if (overriding) deal = { ...deal, override: await logOverride(deal, prev?.status ?? "draft") };
   await saveDeal(deal);
   revalidatePath("/admin/deals");
   return deal;
+}
+
+/** Writes the override to Permission records and returns what goes on the deal. */
+async function logOverride(deal: FbDeal, was: FbStatus): Promise<NonNullable<FbDeal["override"]>> {
+  const by = await senderFirstName().catch(() => null);
+  const why = was === "declined" ? "after the agent said no" : "without the agent's yes on record";
+  await recordPermission(deal, { kind: "override", from: "", to: "", text: `Sent to Grok ${why} (Override in Highlander)`, answer: null, by });
+  return { by, at: new Date().toISOString() };
 }
 
 function credit(v: unknown): ListingCredit | null {
@@ -143,6 +156,7 @@ function cleanDeal(input: FbDeal, prev: FbDeal | null, queue: boolean): FbDeal {
     when: (["next", "evening", "morning"] as FbWhen[]).includes(input.when) ? input.when : "next",
     status: prev?.status === "posted" ? "posted" : queue ? "queued" : (prev?.status ?? "draft"),
     permission: prev?.permission ?? null,
+    override: prev?.override ?? null,
     postUrl: prev?.postUrl ?? null,
     reach: prev?.reach ?? null,
     postedAt: prev?.postedAt ?? null,
@@ -209,10 +223,16 @@ export async function setAutoQueueOnYes(on: boolean) {
   revalidatePath("/admin/deals");
 }
 
-export async function repostFbDeal(id: string) {
+export async function repostFbDeal(id: string, override = false) {
   await requireAdmin();
   const deal = await findDeal(id);
-  if (!deal || !cleared(deal.status)) throw new Error("The listing agent hasn't said yes yet.");
+  if (!deal) throw new Error("That deal is gone.");
+  if (!cleared(deal.status)) {
+    if (!override) throw new Error("The listing agent hasn't said yes yet.");
+    await updateDeal(id, { status: "queued", override: await logOverride(deal, deal.status) });
+    revalidatePath("/admin/deals");
+    return;
+  }
   await updateDeal(id, { status: "queued" });
   revalidatePath("/admin/deals");
 }

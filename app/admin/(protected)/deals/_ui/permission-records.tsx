@@ -5,7 +5,7 @@ import { phone as fmtPhone } from "@/lib/hub/format";
 import { btnSecondary, card, pill, th } from "../../_ui/look";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-const KIND = { asked: "We asked", reply: "Agent replied", marked: "Marked in Highlander" } as const;
+const KIND = { asked: "We asked", reply: "Agent replied", marked: "Marked in Highlander", override: "Overridden" } as const;
 
 function csv(rows: PermissionRecord[]) {
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
