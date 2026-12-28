@@ -17,6 +17,12 @@ import { DealDialerHost } from "./DealDialer";
 import styles from "./search.module.css";
 import Image from "next/image";
 import { ReasonInfo } from "./ReasonInfo";
+import { FbPackageButton } from "../deals/_ui/fb-button";
+import type { ListingSeed } from "../deals/actions";
+
+function fbSeed(c: DealCandidate): ListingSeed {
+  return { listingId: c.id, mlsNumber: c.mlsNumber, address: c.address, city: c.city, zip: c.zip, subdivision: c.subdivision, price: priceOf(c), arv: c.arv, beds: c.beds, baths: c.baths, sqft: c.sqft, reasons: c.reasons };
+}
 
 type WorkspaceView = "map" | "list" | "detail";
 
@@ -347,7 +353,7 @@ function ListingDetail({ listing, comps, asIs, threshold }: { listing: DealCandi
   if (!listing) return <PlaceholderView title="No listing selected" detail="Choose a listing from the List or Map view." />;
   const closed = normalizeStatus(listing.status) === "Closed";
   return <div className={styles.detailView}><span>{normalizeStatus(listing.status)} · MLS #{listing.mlsNumber}</span><h2><a className={styles.linkButton} href={mlsLinks(listing).rpr.href} target="_blank" rel="noopener noreferrer" title={`Underwrite MLS # ${listing.mlsNumber} in RPR`}>{listing.address}</a></h2><p>{listing.city}, {listing.state} {listing.zip}</p>
-    <MlsSiteLinks listing={listing} className={styles.detailLinks} />
+    <div className="flex flex-wrap items-end gap-2"><MlsSiteLinks listing={listing} className={styles.detailLinks} />{!closed && <FbPackageButton label="Package for Facebook" className="inline-flex h-[30px] items-center gap-1.5 rounded border border-[#cfe0fb] bg-white px-3.5 text-[11px] font-bold hover:bg-[#f3f8ff]" seed={fbSeed(listing)} />}</div>
     <ListingExtrasPanel key={`x-${listing.id}`} listing={{ id: listing.id, address: `${listing.address}, ${listing.city}`, mlsNumber: listing.mlsNumber }} />
     <div className={styles.detailGrid}>{[[closed ? "Sold price" : "List price", money(priceOf(listing))], ["Projected ARV", arvWithRange(listing)], [closed ? "Sold / ARV" : "List / ARV", pct(listing.listToArvPct)], [`${threshold}% of ARV`, money(listing.rule70Price)], ["ARV basis", arvBasis(listing)], ["Deal score", closed ? "—" : `${listing.dealScore}/99 · ${listing.priority}`]].map(([label, value]) => <div key={String(label)}><small>{label}</small><strong>{value}</strong></div>)}</div>
     <div className={styles.detailGrid}>{[["List price", money(listing.listPrice)], ["Closed date", shortDate(listing.closedDate)], ["Dwelling type", listing.dwellingType], ["Bedrooms", listing.beds ?? "—"], ["Bathrooms", listing.baths ?? "—"], ["Square feet", listing.sqft?.toLocaleString() ?? "—"], ["Year built", listing.yearBuilt ?? "—"], ["Lot size", listing.lotSqft?.toLocaleString() ?? "—"], ["Private pool", listing.pool == null ? "Unknown" : listing.pool ? "Yes" : "No"], ["Interior levels", listing.interiorLevels ?? "—"], ["Zip code", listing.zip], ["Owner", listing.ownerName ?? "Not enriched"]].map(([label,value]) => <div key={String(label)}><small>{label}</small><strong>{value}</strong></div>)}</div>
@@ -509,7 +515,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
               <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
               <td><ReasonInfo reasons={candidate.reasons} /></td>
-              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={reachOf(candidate)} /><MlsSiteLinks listing={candidate} iconOnly /></div></div></td>
+              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={reachOf(candidate)} /><MlsSiteLinks listing={candidate} iconOnly /><FbPackageButton className={styles.iconLink} seed={fbSeed(candidate)} /></div></div></td>
             </tr>;
           })}</tbody>
         </table>

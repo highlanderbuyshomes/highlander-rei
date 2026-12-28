@@ -54,7 +54,7 @@ export type ResoListing = {
 // Spark's documented RESO OData base URL (sparkplatform.com/docs/reso/overview) —
 // a fixed public endpoint, not account-specific, so this needs no override
 // unless ARMLS says otherwise. Version/2 also exists; this uses the newer Version/3.
-const DEFAULT_API_URL = "https://replication.sparkapi.com/Version/3/Reso/OData";
+export const DEFAULT_API_URL = "https://replication.sparkapi.com/Version/3/Reso/OData";
 
 function requireEnv(name: string): string {
   const value = process.env[name];

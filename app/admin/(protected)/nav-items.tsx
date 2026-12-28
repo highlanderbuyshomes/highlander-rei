@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type NavKey = "dashboard" | "inbox" | "list" | "pipeline" | "sign" | "search" | "dialer" | "tasks" | "marketing" | "revenue" | "settings";
+export type NavKey = "dashboard" | "inbox" | "list" | "pipeline" | "sign" | "search" | "deals" | "dialer" | "tasks" | "marketing" | "revenue" | "settings";
 
 export type NavItem = {
   key: NavKey;
@@ -43,9 +43,22 @@ export const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
+    key: "pipeline",
+    href: "/admin/pipeline",
+    label: "Pipeline",
+    ownHeader: true,
+    icon: (
+      <>
+        <rect x="3" y="4" width="5" height="16" rx="1.5" />
+        <rect x="10" y="4" width="5" height="11" rx="1.5" />
+        <rect x="17" y="4" width="4" height="7" rx="1.5" />
+      </>
+    ),
+  },
+  {
     key: "list",
     href: "/admin/list",
-    label: "List",
+    label: "Contacts",
     ownHeader: true,
     icon: (
       <>
@@ -57,16 +70,25 @@ export const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    key: "pipeline",
-    href: "/admin/pipeline",
-    label: "Pipeline",
-    ownHeader: true,
+    key: "deals",
+    href: "/admin/deals",
+    label: "Deals",
+    ownHeader: false,
     icon: (
       <>
-        <rect x="3" y="4" width="5" height="16" rx="1.5" />
-        <rect x="10" y="4" width="5" height="11" rx="1.5" />
-        <rect x="17" y="4" width="4" height="7" rx="1.5" />
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7" />
+        <path d="M3 12.5h18" />
       </>
+    ),
+  },
+  {
+    key: "dialer",
+    href: "/admin/dialer",
+    label: "Dialer",
+    ownHeader: false,
+    icon: (
+      <path d="M21 16.4v2.9a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.4 1.9 1.9 0 0 1 4 2.3h2.9a1.9 1.9 0 0 1 1.9 1.6c.1.9.4 1.8.7 2.7a1.9 1.9 0 0 1-.4 2L7.8 9.8a15.2 15.2 0 0 0 5.7 5.7l1.2-1.2a1.9 1.9 0 0 1 2-.4c.9.3 1.8.6 2.7.7a1.9 1.9 0 0 1 1.6 1.8Z" />
     ),
   },
   {
@@ -93,15 +115,6 @@ export const NAV_ITEMS: NavItem[] = [
         <path d="m20 20-4.6-4.6" />
         <path d="M7.5 11 10.5 8.3 13.5 11M8.7 10v2.8h3.6V10" />
       </>
-    ),
-  },
-  {
-    key: "dialer",
-    href: "/admin/dialer",
-    label: "Dialer",
-    ownHeader: false,
-    icon: (
-      <path d="M21 16.4v2.9a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.4 1.9 1.9 0 0 1 4 2.3h2.9a1.9 1.9 0 0 1 1.9 1.6c.1.9.4 1.8.7 2.7a1.9 1.9 0 0 1-.4 2L7.8 9.8a15.2 15.2 0 0 0 5.7 5.7l1.2-1.2a1.9 1.9 0 0 1 2-.4c.9.3 1.8.6 2.7.7a1.9 1.9 0 0 1 1.6 1.8Z" />
     ),
   },
   {
