@@ -8,6 +8,7 @@ import { loadHubSettings } from "@/lib/hub/settings";
 import { loadOutcomes } from "@/lib/hub/dialer-store";
 import { ghlNumbersProblem, textLines } from "@/lib/hub/text-lines";
 import { setupTelnyxNumbers } from "@/lib/hub/telnyx-setup";
+import { xaiReady } from "@/lib/fb-deals/xai";
 import { ghlConfig, locationUsers } from "@/lib/hub/ghl";
 import { hiddenTeamIds, shownInTeam } from "@/lib/hub/team";
 
@@ -45,6 +46,9 @@ export default async function SettingsPage({
     activeTab === "numbers" ? await Promise.all([textLines().catch(() => []), setupTelnyxNumbers().catch(() => null)]) : [null, null];
   const ghlProblem = activeTab === "numbers" ? await ghlNumbersProblem() : null;
   const myCell = activeTab === "numbers" ? ((await prisma.adminUser.findUnique({ where: { id: me.userId }, select: { forwardingPhone: true } }))?.forwardingPhone ?? null) : null;
+  // The Grok connector link carries the secret: it's only drawn on this admin-only tab.
+  const grokSecret = process.env.GROK_API_SECRET;
+  const grok = activeTab === "connections" ? { url: grokSecret ? `https://highlanderrei.com/api/mcp/${encodeURIComponent(grokSecret)}` : null, xaiReady: xaiReady() } : null;
   const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
   return (
@@ -59,6 +63,7 @@ export default async function SettingsPage({
       dialerOutcomes={dialerOutcomes}
       textLines={lines}
       numberSetup={numberSetup}
+      grok={grok}
       myCell={myCell}
       ghlProblem={ghlProblem}
       arvRun={arvRun && { createdAt: arvRun.createdAt, summary: arvRun.summary as unknown as ArvAccuracySummary }}
