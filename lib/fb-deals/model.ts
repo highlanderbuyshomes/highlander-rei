@@ -56,7 +56,8 @@ export const PERMISSION_TEMPLATES = [
 export type PermissionRecord = {
   id: string;
   at: string;
-  kind: "asked" | "reply" | "marked";
+  /** override: sent to Grok without the agent's yes on record. */
+  kind: "asked" | "reply" | "marked" | "override";
   dealId: string;
   mlsNumber: string;
   address: string;
@@ -171,6 +172,8 @@ export type FbDeal = {
   permission: Permission | null;
   /** Who listed it, from the MLS (editable): every post ends "Listing courtesy of {name} with {office}". */
   listingAgent?: ListingCredit | null;
+  /** Sent to Grok without the listing agent's yes on record (who pressed Override, and when). */
+  override?: { by: string | null; at: string } | null;
   postUrl: string | null;
   reach: number | null;
   postedAt: string | null;

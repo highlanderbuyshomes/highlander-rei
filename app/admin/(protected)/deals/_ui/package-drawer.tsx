@@ -10,6 +10,7 @@ import { grokCaption, openFbPackage, saveFbPackage, type ListingSeed, type Permi
 import { AgentPermission } from "./agent-permission";
 import { FacebookGlyph, FbPost } from "./post-preview";
 import { BuyerView } from "./buyer-view";
+import { OverrideCard } from "./override-card";
 
 const TAG_OPTIONS = FB_TAGS.map((t) => ({ value: t, label: t }));
 const WHEN_OPTIONS = (Object.keys(WHEN_LABEL) as FbWhen[]).map((w) => ({ value: w, label: WHEN_LABEL[w] }));
@@ -52,17 +53,20 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
     setNote(t);
     setTimeout(() => setNote(""), 2400);
   };
-  const save = (queue: boolean) =>
+  const [asking, setAsking] = useState(false);
+  const save = (queue: boolean, override = false) =>
     deal &&
     start(async () => {
       try {
-        const next = await saveFbPackage(deal, queue);
+        const next = await saveFbPackage(deal, queue, override);
+        setAsking(false);
         setDeal(next);
         setSaved(true);
         onSaved?.(next);
         if (queue) onClose();
         else flash("Saved");
       } catch (e) {
+        setAsking(false);
         flash(e instanceof Error && e.message ? e.message : "Couldn't save. Try again.");
       }
     });
@@ -263,7 +267,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
 
         <footer className="flex items-center gap-2 border-t border-line bg-white px-5 py-3">
           <span className="mr-auto text-sm text-muted" aria-live="polite">
-            {note || (deal && !cleared(deal.status) ? (deal.status === "declined" ? "The agent said no, so this one stays off Facebook." : "Send to Grok unlocks when the listing agent says yes.") : "")}
+            {note || (deal && !cleared(deal.status) ? (deal.status === "declined" ? "The agent said no. Send to Grok asks before overriding." : "No yes from the agent yet. Send to Grok asks before overriding.") : "")}
           </span>
           {deal && (
             <>
@@ -291,9 +295,9 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
               <button
                 type="button"
                 className={btnPrimary}
-                title={cleared(deal.status) ? undefined : "Grok gets it once the listing agent says yes"}
-                disabled={busy || !cleared(deal.status) || (!deal.where.page && !deal.where.groups && !deal.where.marketplace)}
-                onClick={() => save(true)}
+                title={!deal.where.page && !deal.where.groups && !deal.where.marketplace ? "Pick where Grok posts it" : undefined}
+                disabled={busy || (!deal.where.page && !deal.where.groups && !deal.where.marketplace)}
+                onClick={() => (cleared(deal.status) ? save(true) : setAsking(true))}
               >
                 <FacebookGlyph className="h-3.5 w-3.5" />
                 {deal.status === "posted" ? "Save changes" : deal.status === "queued" ? "Update Grok queue" : "Send to Grok"}
@@ -303,6 +307,7 @@ export function PackageDrawer({ seed: seedProp, onClose, onSaved }: { seed: List
         </footer>
       </aside>
       {buyer && deal && <BuyerView post={deal} onClose={() => setBuyer(false)} />}
+      {asking && deal && <OverrideCard deal={deal} busy={busy} onCancel={() => setAsking(false)} onOverride={() => save(true, true)} />}
     </div>,
     (document.querySelector(".hl-admin") as HTMLElement | null) ?? document.body,
   );
