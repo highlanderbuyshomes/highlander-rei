@@ -69,8 +69,55 @@ export type PacketInput = {
   forms: AarFormKey[];
   /** Legal description, when known (Premises line 7). */
   legal?: string;
+  /** Wholesale deal: adds WHOLESALE_TERMS to 8a (and the packet adds the Additional Clause Addendum). */
+  wholesale?: boolean;
+  /** Typed into 8a Additional Terms, above the wholesale terms. */
+  additionalTerms?: string;
+  /** 6f, from the MLS listing. */
+  sewer?: "sewer" | "septic" | "";
+  /** Seller's broker codes from the MLS listing (9a). */
+  listing?: { agentMls?: string; agentLicense?: string; officeMls?: string };
   now?: Date;
 };
+
+/** 8a Additional Terms on a wholesale deal, as Steven writes them. */
+export const WHOLESALE_TERMS = [
+  "Seller is aware that buyer intends to resale or hold for potential profit.",
+  "In the event of default, sole remedy shall be the earnest money deposit.",
+  "",
+  "Buyer is an investor looking to purchase the property for investment purposes.",
+  "The buyer will find the best fit for the property including but not limited to fixing,",
+  "remodeling, adding on to, rebuilding, reselling, wholesaling, to investment partners,",
+  "leasing or converting into a vacation rental property.",
+  "",
+  "Property to be purchased as-is with no repairs, credits, or concessions by the seller.",
+  "",
+  "Seller may leave unwanted personal items at close of escrow.",
+  "",
+  "All other terms and conditions to remain the same.",
+].join("\n");
+
+/** Wraps text to `width` characters per line, keeping blank lines and the writer's own line breaks. */
+export function wrapLines(text: string, width = 85): string[] {
+  const out: string[] = [];
+  for (const para of text.replace(/\r/g, "").split("\n")) {
+    const words = para.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) { out.push(""); continue; }
+    let line = "";
+    for (const w of words) {
+      if (line && line.length + 1 + w.length > width) { out.push(line); line = w; }
+      else line = line ? `${line} ${w}` : w;
+    }
+    out.push(line);
+  }
+  while (out.length && out[out.length - 1] === "") out.pop();
+  return out;
+}
+
+/** 8a: the typed terms, then the wholesale terms when it's a wholesale deal. */
+export function additionalTermsText(input: Pick<PacketInput, "additionalTerms" | "wholesale">): string {
+  return [input.additionalTerms?.trim(), input.wholesale ? WHOLESALE_TERMS : ""].filter(Boolean).join("\n\n");
+}
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const X = "X";
@@ -87,6 +134,7 @@ const ymdParts = (ymd: string) => {
   return y && m && d ? { y, m, d } : null;
 };
 const longDate = (p: { y: number; m: number; d: number }) => `${MONTHS[p.m - 1]} ${p.d}, ${p.y}`;
+const fullMdy = ({ y, m, d }: { y: number; m: number; d: number }) => `${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")}/${y}`;
 const addDays = (p: { y: number; m: number; d: number }, n: number) => {
   const t = new Date(Date.UTC(p.y, p.m - 1, p.d + n));
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
@@ -114,7 +162,7 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
   const { offer: o, agent: a, buyer: b } = input;
   const today = azToday(input.now ?? new Date());
   const signDate = mdy(today);
-  const premises = join(o.streetAddress, o.city, cityStateZip("", "AZ", o.zip));
+  const premises = [o.streetAddress, o.city, "AZ", o.zip].map((s) => s.trim()).filter(Boolean).join(" ");
   const out: Record<string, string> = {};
   const set = (k: string, v: string | number | null | undefined) => {
     const s = v == null ? "" : String(v).trim();
@@ -138,15 +186,25 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
     set("legal", input.legal);
     set("price", dollars(o.price));
     set("earnest", dollars(o.earnestMoney));
+    set("earnestNote", "to be deposited with escrow company");
+    if (o.price > o.earnestMoney) set("balance", dollars(o.price - o.earnestMoney));
+    set("balanceNote", "Cash / Hard Money");
     out.emWire = X;
     out.emEscrow = X;
+    out.financingOther = X;
+    set("financingOtherText", "Cash / Hard Money");
     const coe = ymdParts(o.closeOfEscrow);
     if (coe) {
-      set("coeMonth", MONTHS[coe.m - 1]);
+      set("coeMonth", coe.m);
       set("coeDay", coe.d);
       set("coeYear", String(coe.y).slice(2));
     }
+    if (input.forms.includes("additional_clause")) out.addendaAdditionalClause = X;
     if (input.forms.includes("seller_comp")) out.addendaSellerComp = X;
+    if (input.sewer === "sewer") out.sewer = X;
+    if (input.sewer === "septic") out.septic = X;
+    if (o.warrantyCost == null) out.warrantyDeclined = X;
+    set("additionalTerms", additionalTermsText(input));
     set("escrowCompany", join(o.titleCompany, o.titleOfficer ? `Attn: ${o.titleOfficer}` : ""));
     set("escrowEmail", o.titleEmail);
     set("escrowPhone", o.titlePhone);
@@ -174,11 +232,34 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
     set("buyerAddress", b.street);
     set("buyerCityStateZip", cityStateZip(b.city, b.state, b.zip));
     if (b.signs) set("buyerInitials", initialsOf(b.signer || b.name));
+    set("listAgentName", o.listAgent);
+    set("listAgentMls", input.listing?.agentMls);
+    set("listAgentLicense", input.listing?.agentLicense);
+    set("listFirmName", o.listOffice);
+    set("listFirmMls", input.listing?.officeMls);
+    set("listAgentPhone", o.listAgentPhone);
+    set("listAgentEmail", o.listAgentEmail);
+    if (o.listAgent.trim() || o.listOffice.trim()) out.listAgencySeller = X;
+    set("sellerPrinted", o.sellers);
+  }
+
+  if (form === "additional_clause") {
+    set("buyerName", b.name);
+    set("sellerNames", o.sellers);
+    set("premises", premises);
+    set("date", fullMdy(today));
+    if (input.wholesale) {
+      out.wholesaler = X;
+      out.wholesaleBuyer = X;
+    }
+    signature("buyer", b.signer || b.name);
+    if (b.signs && input.wholesale) set("buyerInitials", initialsOf(b.signer || b.name));
+    set("buyerPrinted", b.name);
   }
 
   if (form === "seller_comp") {
     out.originBuyer = X;
-    set("date", longDate(today));
+    set("date", fullMdy(today));
     set("buyerName", b.name);
     set("sellerNames", o.sellers);
     set("premises", premises);
@@ -238,3 +319,7 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
 export function defaultForms(offer: Pick<TdOffer, "sellerComp">): AarFormKey[] {
   return offer.sellerComp.trim() ? ["purchase_contract", "seller_comp"] : ["purchase_contract"];
 }
+
+/** A wholesale deal always carries the Additional Clause Addendum (wholesaler status disclosure). */
+export const packetForms = (forms: AarFormKey[], wholesale: boolean): AarFormKey[] =>
+  wholesale && !forms.includes("additional_clause") ? [...forms, "additional_clause"] : forms;

@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/session";
 import { PERSONAL_PROPERTY, TD_TEMPLATE, type PersonalProperty, type TdOffer } from "@/lib/offers/transaction-desk";
 import { AAR_FORMS, isAarFormKey } from "@/lib/offers/aar-forms";
 import { loadAgent } from "@/lib/offers/aar-store";
+import { loadMlsOfferPrefill } from "@/lib/offers/load-mls-offer";
+import { packetForms } from "@/lib/offers/aar-values";
 import { buildOfferPdf, type OfferPacketMeta } from "@/lib/offers/offer-packet";
 
 const money = (v: FormDataEntryValue | null) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -34,7 +36,8 @@ export async function saveMlsOffer(formData: FormData) {
     listAgent: text(formData, "listAgent"), listOffice: text(formData, "listOffice"), listAgentPhone: text(formData, "listAgentPhone"), listAgentEmail: text(formData, "listAgentEmail"),
   };
 
-  const agent = await loadAgent();
+  const [agent, listing] = await Promise.all([loadAgent(), loadMlsOfferPrefill(mlsNumber).catch(() => null)]);
+  const wholesale = formData.get("wholesale") === "on";
   const outside = text(formData, "buyerKind") === "other" && text(formData, "buyerName");
   const packet: OfferPacketMeta = {
     forms: formData.getAll("forms").filter(isAarFormKey),
@@ -42,8 +45,13 @@ export async function saveMlsOffer(formData: FormData) {
       ? { name: text(formData, "buyerName"), signer: "", street: text(formData, "buyerStreet"), city: text(formData, "buyerCity"), state: text(formData, "buyerState") || "AZ", zip: text(formData, "buyerZip"), phone: text(formData, "buyerPhone"), email: text(formData, "buyerEmail") }
       : null,
     legal: text(formData, "legal"),
+    wholesale,
+    additionalTerms: text(formData, "additionalTerms").slice(0, 4000),
+    sewer: listing?.sewer ?? "",
+    listing: { agentMls: listing?.listAgentMls ?? "", agentLicense: listing?.listAgentLicense ?? "", officeMls: listing?.listOfficeMls ?? "" },
   };
   if (packet.forms.length === 0) packet.forms = ["purchase_contract"];
+  packet.forms = packetForms(packet.forms, wholesale);
 
   const agreement = await prisma.agreement.create({
     data: {

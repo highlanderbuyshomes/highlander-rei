@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isAarFormKey, type AarFormKey } from "./aar-forms";
 import { renderPacket } from "./aar-render";
 import { formFiles, loadAgent } from "./aar-store";
-import { companyBuyer, type OfferAgent, type OfferBuyer } from "./aar-values";
+import { companyBuyer, packetForms, type OfferAgent, type OfferBuyer } from "./aar-values";
 import type { TdOffer } from "./transaction-desk";
 
 /** Saved with the offer in customFields.offerPacket. `buyer` null means the default buyer (Highlander). */
@@ -14,6 +14,10 @@ export type OfferPacketMeta = {
   forms: AarFormKey[];
   buyer: Omit<OfferBuyer, "signs"> | null;
   legal: string;
+  wholesale: boolean;
+  additionalTerms: string;
+  sewer: "sewer" | "septic" | "";
+  listing: { agentMls: string; agentLicense: string; officeMls: string };
   emailedTo?: string;
   emailedAt?: string;
 };
@@ -29,6 +33,10 @@ export function readPacketMeta(customFields: unknown): OfferPacketMeta {
     forms: forms.length ? forms : ["purchase_contract"],
     buyer: s(b.name).trim() ? { name: s(b.name), signer: s(b.signer), street: s(b.street), city: s(b.city), state: s(b.state), zip: s(b.zip), phone: s(b.phone), email: s(b.email) } : null,
     legal: s(m.legal),
+    wholesale: m.wholesale === true,
+    additionalTerms: s(m.additionalTerms),
+    sewer: m.sewer === "sewer" || m.sewer === "septic" ? m.sewer : "",
+    listing: { agentMls: s(obj(m.listing).agentMls), agentLicense: s(obj(m.listing).agentLicense), officeMls: s(obj(m.listing).officeMls) },
     emailedTo: s(m.emailedTo) || undefined,
     emailedAt: s(m.emailedAt) || undefined,
   };
@@ -54,7 +62,11 @@ export async function buildOfferPdf(id: string) {
   if (!loaded) return null;
   const agent = await loadAgent();
   const { offer, meta } = loaded;
-  const files = await formFiles(meta.forms);
-  const { pdf, missing } = await renderPacket({ offer, agent, buyer: buyerFor(meta, agent), forms: meta.forms, legal: meta.legal }, files);
+  const forms = packetForms(meta.forms, meta.wholesale);
+  const files = await formFiles(forms);
+  const { pdf, missing } = await renderPacket({
+    offer, agent, buyer: buyerFor(meta, agent), forms, legal: meta.legal,
+    wholesale: meta.wholesale, additionalTerms: meta.additionalTerms, sewer: meta.sewer, listing: meta.listing,
+  }, files);
   return { pdf, missing, offer, meta, fileName: packetFileName(offer), customFields: loaded.customFields };
 }
