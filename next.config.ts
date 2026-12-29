@@ -4,6 +4,8 @@ import { withMicrofrontends } from "@vercel/microfrontends/next/config";
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/agreements/sign": ["./public/fonts/Satisfy-Regular.ttf"],
+    // Offer packets type signatures and initials in this font (PDF download and Email to listing agent).
+    "/admin/offers/**": ["./public/fonts/Satisfy-Regular.ttf"],
   },
   experimental: {
     serverActions: {

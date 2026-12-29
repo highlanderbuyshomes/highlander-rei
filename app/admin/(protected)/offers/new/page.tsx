@@ -2,13 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
 import { loadMlsOfferPrefill } from "@/lib/offers/load-mls-offer";
-import { defaultOfferTerms, TD_TEMPLATE } from "@/lib/offers/transaction-desk";
-import { saveMlsOffer } from "./actions";
+import { defaultOfferTerms } from "@/lib/offers/transaction-desk";
+import { emailOfferPacket, saveMlsOffer } from "./actions";
+import { AAR_FORMS, AAR_FORM_ORDER } from "@/lib/offers/aar-forms";
+import { loadAgent, loadForms } from "@/lib/offers/aar-store";
+import { loadOffer } from "@/lib/offers/offer-packet";
 import styles from "../offers.module.css";
 
 export const metadata: Metadata = { title: "Submit an Offer | Highlander REI" };
 
 const money = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
+
+const MAIL: Record<string, string> = {
+  sent: "Emailed to the listing agent, with you copied.",
+  nokey: "Email isn't set up (RESEND_API_KEY).",
+  noagent: "This offer has no listing agent email. Add it, save again, then email.",
+  forms: "Couldn't build the PDF. Check the forms in Settings → Offer forms.",
+  missing: "That offer wasn't found.",
+  failed: "The email didn't go through. Try again, or download the PDF and send it yourself.",
+};
 
 function Field({ label, name, defaultValue, type = "text", required, placeholder, hint }: { label: string; name: string; defaultValue?: string | number | null; type?: string; required?: boolean; placeholder?: string; hint?: string }) {
   return <label className={styles.offerField}>
@@ -18,19 +30,21 @@ function Field({ label, name, defaultValue, type = "text", required, placeholder
   </label>;
 }
 
-export default async function NewMlsOfferPage({ searchParams }: { searchParams: Promise<{ mls?: string; saved?: string; error?: string }> }) {
+export default async function NewMlsOfferPage({ searchParams }: { searchParams: Promise<{ mls?: string; saved?: string; error?: string; mail?: string }> }) {
   await requireAdmin();
-  const { mls, saved, error } = await searchParams;
+  const { mls, saved, error, mail } = await searchParams;
   const mlsNumber = mls?.trim() ?? "";
   const listing = mlsNumber ? await loadMlsOfferPrefill(mlsNumber) : null;
   const d = defaultOfferTerms();
+  const [agent, stored, savedOffer] = await Promise.all([loadAgent(), loadForms(), saved ? loadOffer(saved) : null]);
+  const agentReady = Boolean(agent.agentName.trim() && agent.firmName.trim());
 
   return (
     <main className={styles.shell}>
       <header className={styles.header}>
         <div>
           <h1>Submit an Offer</h1>
-          <p>{TD_TEMPLATE} · Transaction Desk</p>
+          <p>Arizona REALTORS® forms, filled by Highlander</p>
         </div>
         <Link className={styles.newOffer} href="/admin/offers">Pipeline</Link>
       </header>
@@ -41,9 +55,23 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
           <button type="submit" className={styles.offerSecondary}>Load listing</button>
         </form>
 
-        {saved && <div className={styles.offerSaved}>
-          Offer saved for {listing?.streetAddress ?? `MLS ${mlsNumber}`}. Ask Claude: <strong>“Enter the offer for MLS {mlsNumber} in Transaction Desk.”</strong> It fills the contract and stops before signing or sending.
+        {savedOffer && <div className={styles.offerSaved}>
+          <p><strong>Offer saved</strong> for {savedOffer.offer.streetAddress}: {savedOffer.meta.forms.map((f) => AAR_FORMS[f].name).join(", ")}.</p>
+          {savedOffer.meta.forms.some((f) => !stored[f]) && <p>Not uploaded yet, so left out: {savedOffer.meta.forms.filter((f) => !stored[f]).map((f) => AAR_FORMS[f].name).join(", ")}. Add {savedOffer.meta.forms.filter((f) => !stored[f]).length > 1 ? "them" : "it"} in <Link href="/admin/settings?tab=offers">Settings → Offer forms</Link>.</p>}
+          <div className={styles.offerActions}>
+            <a className={styles.newOffer} href={`/admin/offers/${savedOffer.id}/offer-pdf`} target="_blank" rel="noopener noreferrer">Download offer PDF</a>
+            <form action={emailOfferPacket}>
+              <input type="hidden" name="id" value={savedOffer.id} />
+              <input type="hidden" name="mls" value={mlsNumber} />
+              <button type="submit" className={styles.offerSecondary} disabled={!savedOffer.offer.listAgentEmail}>
+                {savedOffer.offer.listAgentEmail ? `Email to ${savedOffer.offer.listAgent || savedOffer.offer.listAgentEmail}` : "No listing agent email"}
+              </button>
+            </form>
+          </div>
+          {savedOffer.meta.emailedAt && <p>Emailed to {savedOffer.meta.emailedTo} on {new Date(savedOffer.meta.emailedAt).toLocaleString("en-US", { timeZone: "America/Phoenix", dateStyle: "medium", timeStyle: "short" })}.</p>}
+          {mail && MAIL[mail] && <p className={mail === "sent" ? undefined : styles.offerMailError}>{MAIL[mail]}</p>}
         </div>}
+        {!agentReady && <div className={styles.offerError}>Add your agent and brokerage details in <Link href="/admin/settings?tab=offers">Settings → Offer forms</Link> so they go on the contract.</div>}
         {error === "price" && <div className={styles.offerError}>Enter an offer price.</div>}
         {mlsNumber && !listing && <div className={styles.offerError}>MLS {mlsNumber} isn&apos;t in the synced ARMLS data.</div>}
 
@@ -58,7 +86,8 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
               <Field label="County" name="county" defaultValue={listing.county} />
               <Field label="ZIP" name="zip" defaultValue={listing.zip} required />
               <Field label="Seller name(s)" name="sellers" placeholder="Leave blank if unknown" />
-              <Field label="APN" name="apn" placeholder="Leave blank if unknown" />
+              <Field label="APN" name="apn" defaultValue={listing.apn} placeholder="Leave blank if unknown" />
+              <Field label="Legal description" name="legal" defaultValue={listing.legal} placeholder="Leave blank if unknown" />
             </div>
           </section>
 
@@ -110,6 +139,35 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
               <Field label="Email" name="listAgentEmail" type="email" defaultValue={listing.listAgentEmail} />
             </div>
             <label className={`${styles.offerField} ${styles.offerNotes}`}><span>Notes for this offer</span><textarea name="notes" rows={3} /></label>
+          </section>
+
+          <section className={styles.offerCard}>
+            <h2>Buyer</h2>
+            <fieldset className={styles.offerChecks}><legend>Who is buying</legend>
+              <label><input type="radio" name="buyerKind" value="company" defaultChecked />{agent.companyName || "Highlander REI LLC"}{agent.agentName ? `, signed by ${agent.agentName}` : ""}</label>
+              <label><input type="radio" name="buyerKind" value="other" />Another buyer (they sign the offer themselves)</label>
+            </fieldset>
+            <div className={styles.offerGrid}>
+              <Field label="Buyer name" name="buyerName" placeholder="Only for another buyer" />
+              <Field label="Email" name="buyerEmail" type="email" />
+              <Field label="Phone" name="buyerPhone" />
+              <Field label="Street" name="buyerStreet" />
+              <Field label="City" name="buyerCity" />
+              <Field label="ZIP" name="buyerZip" />
+            </div>
+          </section>
+
+          <section className={styles.offerCard}>
+            <h2>Forms in this offer</h2>
+            <div className={styles.offerFormList}>
+              {AAR_FORM_ORDER.map((key) => {
+                const f = AAR_FORMS[key];
+                return <label key={key}>
+                  <input type="checkbox" name="forms" value={key} defaultChecked={key === "purchase_contract" || key === "seller_comp"} />
+                  <span><strong>{f.name}</strong><small>{f.hint}{stored[key] ? "" : " Not uploaded yet."}</small></span>
+                </label>;
+              })}
+            </div>
           </section>
 
           <button type="submit" className={styles.newOffer}>Save offer</button>
