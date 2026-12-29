@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AAR_FORMS, AAR_FORM_ORDER } from "./aar-forms";
-import { additionalTermsText, companyBuyer, defaultForms, EMPTY_AGENT, formValues, initialsOf, packetForms, parseComp, WHOLESALE_TERMS, wrapLines, type OfferAgent, type PacketInput } from "./aar-values";
+import { ADDENDA, builtBefore1978, requiredAddenda, additionalTermsText, companyBuyer, defaultForms, EMPTY_AGENT, formValues, initialsOf, packetForms, parseComp, WHOLESALE_TERMS, wrapLines, type OfferAgent, type PacketInput } from "./aar-values";
 import { sewerOf } from "./load-mls-offer";
 import { readPacketMeta, buyerFor } from "./offer-packet";
 import type { TdOffer } from "./transaction-desk";
@@ -47,7 +47,7 @@ describe("form positions", () => {
       const values = formValues(key, full);
       const unused = AAR_FORMS[key].fields.map((f) => f.key).filter((k) => !(k in values));
       // Either-or answers: only one of each pair is ever filled.
-      const optional = new Set(["sellerIn9c", "salePct", "compAmtCheck", "compAmt", "escrowStreet", "escrowCity", "escrowState", "escrowZip", "septic", "listAgentPhone"]);
+      const optional = new Set(["sellerIn9c", "salePct", "compAmtCheck", "compAmt", "escrowStreet", "escrowCity", "escrowState", "escrowZip", "septic", "listAgentPhone", "leadInitials1978", "leadInitialsPre1978", "addendaOther", "addendaOtherCheck", ...ADDENDA.map(([, , f]) => f)]);
       expect(unused.filter((k) => !optional.has(k)), key).toEqual([]);
     }
   });
@@ -118,6 +118,24 @@ describe("formValues", () => {
     expect(v.compPctCheck).toBe("X");
     expect(v.compPct).toBe("2.5");
     expect(v.agentSign).toBe("Pat Agent");
+  });
+});
+
+describe("1f addenda and year built", () => {
+  it("require lead-based paint before 1978 and H.O.A. in an HOA", () => {
+    expect(builtBefore1978(1965)).toBe(true);
+    expect(builtBefore1978(1978)).toBe(false);
+    expect(builtBefore1978(null)).toBeNull();
+    expect(requiredAddenda({ yearBuilt: 1965, hoa: true, addenda: ["solar"], sewer: "septic" })).toEqual(["hoa", "lead_paint", "wastewater", "solar"]);
+    expect(requiredAddenda({ yearBuilt: 1999, hoa: false })).toEqual([]);
+  });
+  it("tick the 1f boxes and the matching 4d initials", () => {
+    const old = formValues("purchase_contract", input({ yearBuilt: 1960, hoa: true, addenda: ["short_sale"], addendaOther: "Pool Barrier" }));
+    expect([old.addendaHoa, old.addendaLeadPaint, old.addendaShortSale, old.addendaOtherCheck, old.addendaOther]).toEqual(["X", "X", "X", "X", "Pool Barrier"]);
+    expect(old.leadInitialsPre1978).toBe("PA");
+    expect(old.leadInitials1978).toBeUndefined();
+    const fresh = formValues("purchase_contract", input({ yearBuilt: 2004 }));
+    expect([fresh.addendaHoa, fresh.addendaLeadPaint, fresh.leadInitials1978]).toEqual([undefined, undefined, "PA"]);
   });
 });
 

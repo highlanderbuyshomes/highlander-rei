@@ -129,8 +129,22 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "coeDay", page: 2, x: 177, y: 517, w: 30 },
       { key: "coeYear", page: 2, x: 240, y: 517, w: 20 },
       // 1f — addenda
-      { key: "addendaAdditionalClause", page: 2, x: 169, y: 700, w: 8, kind: "check" },
+      { key: "addendaAdditionalClause", page: 2, x: 169, y: 699, w: 8, kind: "check" },
       { key: "addendaSellerComp", page: 2, x: 443, y: 712, w: 8, kind: "check" },
+      { key: "addendaBuyerContingency", page: 2, x: 259, y: 699, w: 8, kind: "check" },
+      { key: "addendaWaterWell", page: 2, x: 352, y: 699, w: 8, kind: "check" },
+      { key: "addendaHoa", page: 2, x: 454, y: 699, w: 8, kind: "check" },
+      { key: "addendaLeadPaint", page: 2, x: 67, y: 712, w: 8, kind: "check" },
+      { key: "addendaLoanAssumption", page: 2, x: 195, y: 712, w: 8, kind: "check" },
+      { key: "addendaWastewater", page: 2, x: 278, y: 712, w: 8, kind: "check" },
+      { key: "addendaSellerFinancing", page: 2, x: 67, y: 724.5, w: 8, kind: "check" },
+      { key: "addendaShortSale", page: 2, x: 145, y: 724.5, w: 8, kind: "check" },
+      { key: "addendaSolar", page: 2, x: 202, y: 724.5, w: 8, kind: "check" },
+      { key: "addendaOtherCheck", page: 2, x: 284, y: 724.5, w: 8, kind: "check" },
+      { key: "addendaOther", page: 2, x: 324, y: 723, w: 254 },
+      // 4d — lead-based paint: buyer initials the line that fits the year built
+      { key: "leadInitialsPre1978", page: 5, x: 474, y: 670, w: 52, kind: "initials" },
+      { key: "leadInitials1978", page: 5, x: 474, y: 695, w: 52, kind: "initials" },
       // 2h — type of financing: the blank after Seller Carryback
       { key: "financingOther", page: 4, x: 479, y: 154.5, w: 8, kind: "check" },
       { key: "financingOtherText", page: 4, x: 490, y: 152, w: 88 },

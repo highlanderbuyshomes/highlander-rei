@@ -7,6 +7,7 @@ import { emailOfferPacket, saveMlsOffer } from "./actions";
 import { AAR_FORMS, AAR_FORM_ORDER } from "@/lib/offers/aar-forms";
 import { loadAgent, loadForms } from "@/lib/offers/aar-store";
 import { loadOffer } from "@/lib/offers/offer-packet";
+import { ADDENDA, builtBefore1978 } from "@/lib/offers/aar-values";
 import styles from "../offers.module.css";
 
 export const metadata: Metadata = { title: "Submit an Offer | Highlander REI" };
@@ -155,6 +156,44 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
               <Field label="City" name="buyerCity" />
               <Field label="ZIP" name="buyerZip" />
             </div>
+          </section>
+
+          <section className={styles.offerCard}>
+            <h2>Property & addenda (1f)</h2>
+            <div className={styles.offerGrid}>
+              <Field label="Year built" name="yearBuilt" type="number" defaultValue={listing.yearBuilt ? String(listing.yearBuilt) : ""} placeholder="From the MLS" />
+            </div>
+            <div className={styles.offerFormList}>
+              <label>
+                <input type="radio" name="builtEra" value="1978plus" defaultChecked={builtBefore1978(listing.yearBuilt) === false} />
+                <span><strong>Built 1978 or later</strong><small>Buyer initials line 182 (4d).</small></span>
+              </label>
+              <label>
+                <input type="radio" name="builtEra" value="pre1978" defaultChecked={builtBefore1978(listing.yearBuilt) === true} />
+                <span><strong>Built before 1978</strong><small>Lead-Based Paint Disclosure is required: ticked in 1f, and Buyer initials line 181.</small></span>
+              </label>
+              <label>
+                <input type="radio" name="hoa" value="yes" defaultChecked={listing.hoa === true} />
+                <span><strong>In an HOA</strong><small>The H.O.A. addendum is required: ticked in 1f.</small></span>
+              </label>
+              <label>
+                <input type="radio" name="hoa" value="no" defaultChecked={listing.hoa === false} />
+                <span><strong>No HOA</strong></span>
+              </label>
+            </div>
+            <h3 className={styles.offerSubhead}>Other addenda to tick in 1f</h3>
+            <div className={styles.offerFormList}>
+              {ADDENDA.filter(([key]) => key !== "hoa" && key !== "lead_paint").map(([key, label]) => (
+                <label key={key}>
+                  <input type="checkbox" name="addenda" value={key} defaultChecked={key === "wastewater" && listing.sewer === "septic"} />
+                  <span><strong>{label}</strong></span>
+                </label>
+              ))}
+            </div>
+            <div className={styles.offerGrid}>
+              <Field label="Other addendum" name="addendaOther" placeholder="Name it to tick Other" />
+            </div>
+            <p className={styles.offerHint}>Additional Clause and Seller Compensation are ticked when those forms go with the offer. A septic listing ticks On-site Wastewater on its own.</p>
           </section>
 
           <section className={styles.offerCard}>

@@ -130,14 +130,16 @@ export async function stampPdf(
         } catch { /* skip if PNG embedding fails */ }
       } else if (sigData) {
         const fontSize = fitText(signatureFont, sigData, Math.max(1, fieldW - 8), Math.min(fieldH * 0.6, 16));
-        page.drawText(sigData, {
-          x: x + 4,
-          y: y + fieldH / 2 - fontSize / 3,
-          size: fontSize,
-          font: signatureFont,
-          color: rgb(0.05, 0.05, 0.05),
-          maxWidth: fieldW - 8,
-        });
+        for (const dx of [0, 0.35]) {
+          page.drawText(sigData, {
+            x: x + 4 + dx,
+            y: y + fieldH / 2 - fontSize / 3 + dx / 3,
+            size: fontSize,
+            font: signatureFont,
+            color: rgb(0, 0, 0),
+            maxWidth: fieldW - 8,
+          });
+        }
         page.drawLine({
           start: { x, y: y + 2 },
           end:   { x: x + fieldW, y: y + 2 },
@@ -153,14 +155,17 @@ export async function stampPdf(
       const fieldFont = field.type === "initials" ? signatureFont : font;
       const maxFontSize = field.type === "initials" ? Math.min(fieldH * 0.72, 14) : Math.min(fieldH * 0.6, 10);
       const fontSize = fitText(fieldFont, value, Math.max(1, fieldW - 6), maxFontSize);
-      page.drawText(value, {
-        x: x + 3,
-        y: y + fieldH / 2 - fontSize / 3,
-        size: fontSize,
-        font: fieldFont,
-        color: rgb(0.05, 0.05, 0.05),
-        maxWidth: fieldW - 6,
-      });
+      // Script initials get a second pass so they read as ink, not a hairline.
+      for (const dx of field.type === "initials" ? [0, 0.35] : [0]) {
+        page.drawText(value, {
+          x: x + 3 + dx,
+          y: y + fieldH / 2 - fontSize / 3 + dx / 3,
+          size: fontSize,
+          font: fieldFont,
+          color: rgb(0, 0, 0),
+          maxWidth: fieldW - 6,
+        });
+      }
     }
   }
 

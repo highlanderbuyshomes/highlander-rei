@@ -8,7 +8,7 @@ import { PERSONAL_PROPERTY, TD_TEMPLATE, type PersonalProperty, type TdOffer } f
 import { AAR_FORMS, isAarFormKey } from "@/lib/offers/aar-forms";
 import { loadAgent } from "@/lib/offers/aar-store";
 import { loadMlsOfferPrefill } from "@/lib/offers/load-mls-offer";
-import { packetForms } from "@/lib/offers/aar-values";
+import { isAddendumKey, packetForms } from "@/lib/offers/aar-values";
 import { buildOfferPdf, type OfferPacketMeta } from "@/lib/offers/offer-packet";
 
 const money = (v: FormDataEntryValue | null) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -48,6 +48,10 @@ export async function saveMlsOffer(formData: FormData) {
     wholesale,
     additionalTerms: text(formData, "additionalTerms").slice(0, 4000),
     sewer: listing?.sewer ?? "",
+    addenda: formData.getAll("addenda").filter(isAddendumKey),
+    addendaOther: text(formData, "addendaOther").slice(0, 80),
+    yearBuilt: yearOf(text(formData, "yearBuilt"), text(formData, "builtEra")),
+    hoa: text(formData, "hoa") === "yes",
     listing: { agentMls: listing?.listAgentMls ?? "", agentLicense: listing?.listAgentLicense ?? "", officeMls: listing?.listOfficeMls ?? "" },
   };
   if (packet.forms.length === 0) packet.forms = ["purchase_contract"];
@@ -74,6 +78,15 @@ export async function saveMlsOffer(formData: FormData) {
     },
   });
   redirect(`/admin/offers/new?mls=${encodeURIComponent(mlsNumber)}&saved=${agreement.id}`);
+}
+
+/** The year built. The era picked decides lead-based paint; a typed year that disagrees with it gives way. */
+function yearOf(year: string, era: string): number | null {
+  const y = Number(year);
+  const typed = Number.isInteger(y) && y > 1700 && y <= new Date().getFullYear() + 2 ? y : null;
+  if (era === "pre1978") return typed && typed < 1978 ? typed : 1977;
+  if (era === "1978plus") return typed && typed >= 1978 ? typed : 1978;
+  return typed;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
