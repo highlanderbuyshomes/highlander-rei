@@ -72,10 +72,10 @@ export async function buildOfferPdf(id: string) {
   const { offer, meta } = loaded;
   const forms = packetForms(meta.forms, meta.wholesale);
   const files = await formFiles(forms);
-  const { pdf, missing } = await renderPacket({
+  const { pdf, missing, layout } = await renderPacket({
     offer, agent, buyer: buyerFor(meta, agent), forms, legal: meta.legal,
     wholesale: meta.wholesale, additionalTerms: meta.additionalTerms, sewer: meta.sewer, listing: meta.listing,
     addenda: meta.addenda, addendaOther: meta.addendaOther, yearBuilt: meta.yearBuilt, hoa: meta.hoa,
   }, files);
-  return { pdf, missing, offer, meta, fileName: packetFileName(offer), customFields: loaded.customFields };
+  return { pdf, missing, layout, offer, meta, fileName: packetFileName(offer), customFields: loaded.customFields };
 }

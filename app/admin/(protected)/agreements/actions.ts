@@ -1,5 +1,6 @@
 "use server";
 
+import { offerAgreementFields, prepareOfferForSigning } from "@/lib/offers/offer-esign-store";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { put } from "@vercel/blob";
@@ -15,6 +16,7 @@ const TYPE_LABELS: Record<string, string> = {
   flex_equity:  "Flex Equity Program",
   listing:      "Listing Agreement",
   aif_novation: "AIF / Novation Agreement",
+  mls_offer:    "Purchase Offer",
 };
 const AGREEMENT_TYPES = new Set(Object.keys(TYPE_LABELS));
 const AGREEMENT_STATUSES = new Set(["draft", "sent", "signed", "completed", "void"]);
@@ -773,12 +775,22 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
   });
   if (!agreement) return { ok: false, error: "Agreement not found." };
   if (agreement.signers.length === 0) return { ok: false, error: "Add at least one signer before sending." };
+  if (agreement.type === "mls_offer") {
+    const prepared = await prepareOfferForSigning(agreement.id);
+    if (!prepared.ok) return { ok: false, error: prepared.error };
+    const fresh = await prisma.agreement.findUnique({ where: { id: agreement.id }, select: { pdfUrl: true, customFields: true } });
+    agreement.pdfUrl = fresh?.pdfUrl ?? prepared.pdfUrl;
+    agreement.customFields = fresh?.customFields ?? agreement.customFields;
+    const offerFields = offerAgreementFields(agreement, agreement.signers.length) ?? [];
+    const issues = getAgreementFieldIssues(offerFields, agreement.signers.length);
+    if (issues.length > 0) return { ok: false, error: issues[0] };
+  }
   if (!agreement.pdfUrl) return { ok: false, error: "Attach or generate the agreement PDF before sending signing links." };
   const savedFields = Array.isArray(agreement.customFields)
     ? (agreement.customFields as AgreementField[]).filter((field) => !isAgreementDataField(field))
     : [];
   let fields: AgreementField[] | null = savedFields.length > 0 ? savedFields : null;
-  if (!fields) {
+  if (!fields && agreement.type !== "mls_offer") {
     const template = await prisma.agreementTemplate.findUnique({
       where: { type: agreement.type },
       include: { fields: { orderBy: { page: "asc" } } },
@@ -799,9 +811,9 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
       signerCount: agreement.signers.length,
     });
   }
-  const fieldIssues = getAgreementFieldIssues(fields, agreement.signers.length);
+  const fieldIssues = agreement.type === "mls_offer" ? [] : getAgreementFieldIssues(fields, agreement.signers.length);
   if (fieldIssues.length > 0) return { ok: false, error: fieldIssues[0] };
-  if (savedFields.length === 0 && fields.length > 0) {
+  if (agreement.type !== "mls_offer" && fields && savedFields.length === 0 && fields.length > 0) {
     await prisma.agreement.update({
       where: { id: agreementId },
       data: { customFields: fields },
@@ -927,6 +939,9 @@ export async function saveAgreementFields(
   fields: AgreementField[]
 ) {
   await requireAdmin();
+  const target = await prisma.agreement.findUnique({ where: { id: agreementId }, select: { type: true } });
+  // An offer's boxes come from the Arizona REALTORS® forms map; saving an array here would erase the offer.
+  if (target?.type === "mls_offer") throw new Error("Offer signature boxes are placed automatically.");
   const signerCount = await prisma.agreementSigner.count({ where: { agreementId } });
   const signingFields = fields.filter((field) => !isAgreementDataField(field));
   const issues = getAgreementFieldIssues(signingFields, signerCount);

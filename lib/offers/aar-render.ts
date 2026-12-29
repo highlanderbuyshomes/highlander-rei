@@ -51,7 +51,7 @@ export type FormFile = { form: AarFormKey; bytes: Uint8Array | ArrayBuffer };
  * One PDF with the chosen forms in packet order. `files` holds each form's uploaded blank; a form without
  * one is skipped and named in `missing`.
  */
-export async function renderPacket(input: PacketInput, files: FormFile[]): Promise<{ pdf: Uint8Array; missing: AarFormKey[] }> {
+export async function renderPacket(input: PacketInput, files: FormFile[]): Promise<{ pdf: Uint8Array; missing: AarFormKey[]; layout: { form: AarFormKey; page: number }[] }> {
   const out = await PDFDocument.create();
   out.registerFontkit(fontkit);
   const fonts = {
@@ -62,6 +62,7 @@ export async function renderPacket(input: PacketInput, files: FormFile[]): Promi
   };
   const byForm = new Map(files.map((f) => [f.form, f.bytes]));
   const missing: AarFormKey[] = [];
+  const layout: { form: AarFormKey; page: number }[] = [];
 
   for (const key of AAR_FORM_ORDER) {
     if (!input.forms.includes(key)) continue;
@@ -75,6 +76,7 @@ export async function renderPacket(input: PacketInput, files: FormFile[]): Promi
     copied.forEach((page, i) => {
       out.addPage(page);
       const pageNo = keep[i];
+      layout.push({ form: key, page: pageNo });
       for (const f of form.fields) {
         if (f.page !== pageNo) continue;
         const v = values[f.key];
@@ -84,7 +86,7 @@ export async function renderPacket(input: PacketInput, files: FormFile[]): Promi
   }
 
   if (out.getPageCount() === 0) throw new Error("None of the chosen forms are uploaded yet. Add them in Settings → Offer forms.");
-  return { pdf: await out.save(), missing };
+  return { pdf: await out.save(), missing, layout };
 }
 
 /** True when pdf-lib can open the file for filling (locked "print only" PDFs can't be). */

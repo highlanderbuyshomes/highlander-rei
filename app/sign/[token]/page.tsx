@@ -2,12 +2,14 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import SignatureForm from "./SignatureForm";
 import { getInitialSigningFields, isAgreementDataField, type AgreementField } from "@/lib/agreement-fields";
+import { offerAgreementFields, prepareOfferForSigning, readOfferEsign } from "@/lib/offers/offer-esign-store";
 
 const TYPE_LABELS: Record<string, string> = {
   cash_offer:   "Cash Offer",
   flex_equity:  "Flex Equity Program",
   listing:      "Listing Agreement",
   aif_novation: "AIF / Novation Agreement",
+  mls_offer:    "Purchase Offer",
 };
 
 export default async function SignPage({ params }: { params: Promise<{ token: string }> }) {
@@ -19,8 +21,13 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
   });
 
   if (signer) {
-    const a = signer.agreement;
+    let a = signer.agreement;
     const alreadySigned = !!signer.signedAt;
+    // An offer opened before it was sent: build its packet now so there is something to sign.
+    if (a.type === "mls_offer" && !readOfferEsign(a.customFields)) {
+      const prepared = await prepareOfferForSigning(a.id);
+      if (prepared.ok) a = (await prisma.agreement.findUnique({ where: { id: a.id } })) ?? a;
+    }
 
     const template = await prisma.agreementTemplate.findUnique({
       where: { type: a.type },
@@ -33,7 +40,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
           .map((field, index) => ({ ...field, id: field.id ?? `cf-${index}` }))
       : [];
     const customFields = savedCustomFields.length > 0 ? savedCustomFields : null;
-    const agreementFields = customFields ?? getInitialSigningFields((template?.fields ?? []).map((field) => ({
+    const agreementFields = offerAgreementFields(a, signerCount) ?? customFields ?? getInitialSigningFields((template?.fields ?? []).map((field) => ({
       ...field,
       label: field.label ?? undefined,
     })), {

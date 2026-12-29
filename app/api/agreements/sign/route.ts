@@ -4,6 +4,7 @@ import { stampPdf } from "@/lib/stamp-pdf";
 import { put } from "@vercel/blob";
 import { Resend } from "resend";
 import { getInitialSigningFields, isAgreementDataField, resolveAgreementFields, type AgreementField } from "@/lib/agreement-fields";
+import { offerAgreementFields } from "@/lib/offers/offer-esign-store";
 
 const MAX_REQUEST_SIZE = 750_000;
 const MAX_SIGNATURE_SIZE = 500_000;
@@ -14,6 +15,7 @@ const TYPE_LABELS: Record<string, string> = {
   flex_equity:  "Flex Equity Program",
   listing:      "Listing Agreement",
   aif_novation: "AIF / Novation Agreement",
+  mls_offer:    "Purchase Offer",
 };
 
 function invalid(error: string, status = 400) {
@@ -66,7 +68,10 @@ async function finalizeAgreement(agreementId: string) {
 
       let stampFields: { id: string; type: string; page: number; x: number; y: number; width: number; height: number; signerIndex: number }[];
 
-      if (customFields) {
+      const offerFields = offerAgreementFields(agreement, agreement.signers.length);
+      if (offerFields) {
+        stampFields = offerFields.map((f, i) => ({ ...f, id: f.id ?? `of-${i}` }));
+      } else if (customFields) {
         stampFields = customFields.map((f, i) => ({ ...f, id: f.id ?? `cf-${i}` }));
       } else {
         const template = await prisma.agreementTemplate.findUnique({
@@ -209,8 +214,12 @@ export async function POST(req: NextRequest) {
             .filter((field) => !isAgreementDataField(field))
             .map((field, index) => ({ ...field, id: field.id ?? `cf-${index}` }))
         : [];
-      let signingFields = savedFields;
-      if (signingFields.length === 0) {
+      const offerFields = offerAgreementFields(
+        signer.agreement,
+        await prisma.agreementSigner.count({ where: { agreementId: signer.agreementId } }),
+      );
+      let signingFields = offerFields ?? savedFields;
+      if (signingFields.length === 0 && !offerFields) {
         const template = await prisma.agreementTemplate.findUnique({
           where: { type: signer.agreement.type },
           include: { fields: { orderBy: { page: "asc" } } },
