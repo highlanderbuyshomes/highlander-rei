@@ -135,3 +135,6 @@
 .offerFormList span { display: flex; flex-direction: column; gap: 2px; }
 .offerFormList small { color: #8a8a84; font-size: 12px; }
 .offerChecks + .offerGrid { margin-top: 12px; }
+.offerSubhead { margin: 16px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #8a8a84; }
+.offerFormList + .offerGrid, .offerGrid + .offerFormList { margin-top: 12px; }
+.offerHint { margin: 12px 0 0; color: #8a8a84; font-size: 12px; }

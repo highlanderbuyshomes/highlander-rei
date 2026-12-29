@@ -11,6 +11,9 @@ export type MlsOfferPrefill = {
   /** Assessor's parcel number and legal description, when the MLS feed has them. */
   apn: string;
   legal: string;
+  /** Year built and HOA, for the 1f addenda (lead-based paint before 1978; H.O.A.). */
+  yearBuilt: number | null;
+  hoa: boolean | null;
   /** 6f: what the listing says the home is on. */
   sewer: "sewer" | "septic" | "";
   /** Seller's broker codes for 9a. */
@@ -58,6 +61,8 @@ export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPr
     apn: str(raw.ParcelNumber),
     legal: str(raw.TaxLegalDescription),
     sewer: sewerOf(raw.Sewer),
+    yearBuilt: typeof raw.YearBuilt === "number" ? raw.YearBuilt : Number(raw.YearBuilt) || null,
+    hoa: typeof raw.AssociationYN === "boolean" ? raw.AssociationYN : null,
     listAgentMls: str(raw.ListAgentMlsId),
     listAgentLicense: str(raw.ListAgentStateLicense),
     listOfficeMls: str(raw.ListOfficeMlsId),

@@ -39,7 +39,10 @@ function draw(page: PDFPage, f: AarField, value: string, fonts: Fonts) {
   // The date beside a signature is written like the signature service writes it.
   const font = script ? fonts.script : f.key.endsWith("SignDate") ? fonts.sans : fonts.text;
   const max = f.size ?? (f.kind === "sign" ? 15 : f.kind === "initials" ? 12 : 10);
-  page.drawText(value, { x: f.x, y: y + 1, size: fit(font, value, f.w, max), font, color: INK });
+  const size = fit(font, value, f.w, max);
+  page.drawText(value, { x: f.x, y: y + 1, size, font, color: INK });
+  // The script face is hairline-thin; a second pass a hair to the right gives it a pen's weight.
+  if (script) page.drawText(value, { x: f.x + 0.35, y: y + 1.1, size, font, color: INK });
 }
 
 export type FormFile = { form: AarFormKey; bytes: Uint8Array | ArrayBuffer };
@@ -52,7 +55,7 @@ export async function renderPacket(input: PacketInput, files: FormFile[]): Promi
   const out = await PDFDocument.create();
   out.registerFontkit(fontkit);
   const fonts = {
-    text: await out.embedFont(StandardFonts.Courier),
+    text: await out.embedFont(StandardFonts.CourierBold),
     sans: await out.embedFont(StandardFonts.Helvetica),
     bold: await out.embedFont(StandardFonts.HelveticaBold),
     script: await out.embedFont(await readFile(path.join(process.cwd(), "public/fonts/Satisfy-Regular.ttf")), { subset: true }),

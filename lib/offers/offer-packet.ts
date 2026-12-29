@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isAarFormKey, type AarFormKey } from "./aar-forms";
 import { renderPacket } from "./aar-render";
 import { formFiles, loadAgent } from "./aar-store";
-import { companyBuyer, packetForms, type OfferAgent, type OfferBuyer } from "./aar-values";
+import { companyBuyer, isAddendumKey, packetForms, type AddendumKey, type OfferAgent, type OfferBuyer } from "./aar-values";
 import type { TdOffer } from "./transaction-desk";
 
 /** Saved with the offer in customFields.offerPacket. `buyer` null means the default buyer (Highlander). */
@@ -17,6 +17,10 @@ export type OfferPacketMeta = {
   wholesale: boolean;
   additionalTerms: string;
   sewer: "sewer" | "septic" | "";
+  addenda: AddendumKey[];
+  addendaOther: string;
+  yearBuilt: number | null;
+  hoa: boolean;
   listing: { agentMls: string; agentLicense: string; officeMls: string };
   emailedTo?: string;
   emailedAt?: string;
@@ -36,6 +40,10 @@ export function readPacketMeta(customFields: unknown): OfferPacketMeta {
     wholesale: m.wholesale === true,
     additionalTerms: s(m.additionalTerms),
     sewer: m.sewer === "sewer" || m.sewer === "septic" ? m.sewer : "",
+    addenda: Array.isArray(m.addenda) ? m.addenda.filter(isAddendumKey) : [],
+    addendaOther: s(m.addendaOther),
+    yearBuilt: typeof m.yearBuilt === "number" ? m.yearBuilt : null,
+    hoa: m.hoa === true,
     listing: { agentMls: s(obj(m.listing).agentMls), agentLicense: s(obj(m.listing).agentLicense), officeMls: s(obj(m.listing).officeMls) },
     emailedTo: s(m.emailedTo) || undefined,
     emailedAt: s(m.emailedAt) || undefined,
@@ -67,6 +75,7 @@ export async function buildOfferPdf(id: string) {
   const { pdf, missing, layout } = await renderPacket({
     offer, agent, buyer: buyerFor(meta, agent), forms, legal: meta.legal,
     wholesale: meta.wholesale, additionalTerms: meta.additionalTerms, sewer: meta.sewer, listing: meta.listing,
+    addenda: meta.addenda, addendaOther: meta.addendaOther, yearBuilt: meta.yearBuilt, hoa: meta.hoa,
   }, files);
   return { pdf, missing, layout, offer, meta, fileName: packetFileName(offer), customFields: loaded.customFields };
 }

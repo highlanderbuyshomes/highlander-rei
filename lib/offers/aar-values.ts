@@ -73,12 +73,47 @@ export type PacketInput = {
   wholesale?: boolean;
   /** Typed into 8a Additional Terms, above the wholesale terms. */
   additionalTerms?: string;
+  /** 1f boxes ticked on the offer (HOA and lead-based paint are added when the property needs them). */
+  addenda?: AddendumKey[];
+  /** 1f Other: the addendum's name. */
+  addendaOther?: string;
+  /** Year the home was built; before 1978 needs the Lead-Based Paint Disclosure (4d). */
+  yearBuilt?: number | null;
+  /** In a homeowners' association: the H.O.A. addendum is required. */
+  hoa?: boolean;
   /** 6f, from the MLS listing. */
   sewer?: "sewer" | "septic" | "";
   /** Seller's broker codes from the MLS listing (9a). */
   listing?: { agentMls?: string; agentLicense?: string; officeMls?: string };
   now?: Date;
 };
+
+/** The 1f addenda boxes besides Additional Clause and Seller Compensation (those follow the forms chosen). */
+export const ADDENDA = [
+  ["buyer_contingency", "Buyer Contingency", "addendaBuyerContingency"],
+  ["water_well", "Domestic Water Well", "addendaWaterWell"],
+  ["hoa", "H.O.A.", "addendaHoa"],
+  ["lead_paint", "Lead-Based Paint Disclosure", "addendaLeadPaint"],
+  ["loan_assumption", "Loan Assumption", "addendaLoanAssumption"],
+  ["wastewater", "On-site Wastewater Treatment Facility", "addendaWastewater"],
+  ["seller_financing", "Seller Financing", "addendaSellerFinancing"],
+  ["short_sale", "Short Sale", "addendaShortSale"],
+  ["solar", "Solar Addendum", "addendaSolar"],
+] as const;
+export type AddendumKey = (typeof ADDENDA)[number][0];
+export const isAddendumKey = (v: unknown): v is AddendumKey => ADDENDA.some(([k]) => k === v);
+
+/** Built before 1978: federal lead-based paint disclosure applies. Unknown year → null. */
+export const builtBefore1978 = (year: number | null | undefined) => (year && year > 1700 ? year < 1978 : null);
+
+/** The 1f boxes to tick: what was chosen, plus HOA, lead-based paint and septic when the property needs them. */
+export function requiredAddenda(input: Pick<PacketInput, "addenda" | "hoa" | "yearBuilt" | "sewer">): AddendumKey[] {
+  const set = new Set<AddendumKey>(input.addenda ?? []);
+  if (input.hoa) set.add("hoa");
+  if (builtBefore1978(input.yearBuilt)) set.add("lead_paint");
+  if (input.sewer === "septic") set.add("wastewater");
+  return ADDENDA.map(([k]) => k).filter((k) => set.has(k));
+}
 
 /** 8a Additional Terms on a wholesale deal, as Steven writes them. */
 export const WHOLESALE_TERMS = [
@@ -201,6 +236,13 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
     }
     if (input.forms.includes("additional_clause")) out.addendaAdditionalClause = X;
     if (input.forms.includes("seller_comp")) out.addendaSellerComp = X;
+    for (const key of requiredAddenda(input)) out[ADDENDA.find(([k]) => k === key)![2]] = X;
+    if (input.addendaOther?.trim()) {
+      out.addendaOtherCheck = X;
+      set("addendaOther", input.addendaOther);
+    }
+    const pre1978 = builtBefore1978(input.yearBuilt);
+    if (b.signs && pre1978 !== null) set(pre1978 ? "leadInitialsPre1978" : "leadInitials1978", initialsOf(b.signer || b.name));
     if (input.sewer === "sewer") out.sewer = X;
     if (input.sewer === "septic") out.septic = X;
     if (o.warrantyCost == null) out.warrantyDeclined = X;
