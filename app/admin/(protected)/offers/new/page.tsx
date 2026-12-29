@@ -5,9 +5,10 @@ import { loadMlsOfferPrefill } from "@/lib/offers/load-mls-offer";
 import { defaultOfferTerms } from "@/lib/offers/transaction-desk";
 import { emailOfferPacket, saveMlsOffer } from "./actions";
 import { AAR_FORMS, AAR_FORM_ORDER } from "@/lib/offers/aar-forms";
-import { loadAgent, loadForms } from "@/lib/offers/aar-store";
+import { loadAgent, loadForms, loadTitlePresets } from "@/lib/offers/aar-store";
 import { loadOffer } from "@/lib/offers/offer-packet";
-import { ADDENDA, builtBefore1978 } from "@/lib/offers/aar-values";
+import { ADDENDA, builtBefore1978, secondBuyer } from "@/lib/offers/aar-values";
+import TitleFields from "./TitleFields";
 import styles from "../offers.module.css";
 
 export const metadata: Metadata = { title: "Submit an Offer | Highlander REI" };
@@ -37,7 +38,8 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
   const mlsNumber = mls?.trim() ?? "";
   const listing = mlsNumber ? await loadMlsOfferPrefill(mlsNumber) : null;
   const d = defaultOfferTerms();
-  const [agent, stored, savedOffer] = await Promise.all([loadAgent(), loadForms(), saved ? loadOffer(saved) : null]);
+  const [agent, stored, savedOffer, titles] = await Promise.all([loadAgent(), loadForms(), saved ? loadOffer(saved) : null, loadTitlePresets()]);
+  const second = secondBuyer(agent);
   const agentReady = Boolean(agent.agentName.trim() && agent.firmName.trim());
 
   return (
@@ -112,12 +114,7 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
 
           <section className={styles.offerCard}>
             <h2>Title / escrow</h2>
-            <div className={styles.offerGrid}>
-              <Field label="Title company" name="titleCompany" />
-              <Field label="Escrow officer" name="titleOfficer" />
-              <Field label="Phone" name="titlePhone" />
-              <Field label="Email" name="titleEmail" type="email" />
-            </div>
+            <TitleFields presets={titles} />
           </section>
 
           <section className={styles.offerCard}>
@@ -146,6 +143,7 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
             <h2>Buyer</h2>
             <fieldset className={styles.offerChecks}><legend>Who is buying</legend>
               <label><input type="radio" name="buyerKind" value="company" defaultChecked />{agent.companyName || "Highlander REI LLC"}{agent.agentName ? `, signed by ${agent.agentName}` : ""}</label>
+              <label><input type="radio" name="buyerKind" value="second" />{second.name}{second.signer ? `, signed by ${second.signer} through E-Sign` : ""}</label>
               <label><input type="radio" name="buyerKind" value="other" />Another buyer (they sign the offer themselves)</label>
             </fieldset>
             <div className={styles.offerGrid}>

@@ -2,8 +2,8 @@
 // Arizona REALTORS® forms the offer writer fills.
 import { AAR_FORMS, AAR_FORM_ORDER } from "@/lib/offers/aar-forms";
 import type { StoredForms } from "@/lib/offers/aar-store";
-import type { OfferAgent } from "@/lib/offers/aar-values";
-import { saveOfferAgent, uploadOfferForm } from "./offer-actions";
+import type { OfferAgent, TitlePreset } from "@/lib/offers/aar-values";
+import { deleteTitlePreset, saveOfferAgent, saveTitlePreset, uploadOfferForm } from "./offer-actions";
 import { btnPrimary, btnSecondary, card as baseCard, cardTitle, errBox, field, fieldLabel, okBox, pill } from "../_ui/look";
 
 const card = `${baseCard} p-5 sm:p-6`;
@@ -11,10 +11,13 @@ const card = `${baseCard} p-5 sm:p-6`;
 const OK: Record<string, string> = {
   "offer-agent": "Offer details saved.",
   "offer-form": "Form uploaded.",
+  "offer-title": "Title company saved.",
+  "offer-title-removed": "Title company removed.",
   "offer-form-pages": "Form uploaded, but its page count isn't the revision Highlander was set up for. Check a test offer before sending one.",
 };
 const ERR: Record<string, string> = {
   "offer-save": "Couldn't save. Try again.",
+  "offer-title": "Give the title company a name.",
   "offer-form": "Pick which form you're uploading.",
   "offer-nofile": "Choose a PDF first.",
   "offer-notpdf": "That file isn't a PDF Highlander can open.",
@@ -32,7 +35,7 @@ function Input({ name, label, value, placeholder, type = "text", className = "" 
   );
 }
 
-export default function OfferFormsPanel({ agent: a, forms, ok, err }: { agent: OfferAgent; forms: StoredForms; ok?: string; err?: string }) {
+export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { agent: OfferAgent; forms: StoredForms; titles: TitlePreset[]; ok?: string; err?: string }) {
   return (
     <div className="flex flex-col gap-4">
       {ok && OK[ok] && <div className={okBox}>{OK[ok]}</div>}
@@ -62,7 +65,7 @@ export default function OfferFormsPanel({ agent: a, forms, ok, err }: { agent: O
 
         <div className="border-t border-line pt-5">
           <h2 className={cardTitle}>Default buyer</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">The buyer on new offers, signed by you.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">The buyer on new offers, signed by you (the agent name above).</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="companyName" label="Buyer entity" value={a.companyName} className="sm:col-span-3" />
@@ -71,6 +74,21 @@ export default function OfferFormsPanel({ agent: a, forms, ok, err }: { agent: O
           <div className="grid grid-cols-2 gap-3">
             <Input name="companyState" label="State" value={a.companyState} />
             <Input name="companyZip" label="ZIP" value={a.companyZip} />
+          </div>
+        </div>
+
+        <div className="border-t border-line pt-5">
+          <h2 className={cardTitle}>Second buyer</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Pick it on Submit an Offer. Its signer signs through E-Sign; Highlander never types their signature.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Input name="company2Name" label="Buyer entity" value={a.company2Name} className="sm:col-span-2" />
+          <Input name="company2Signer" label="Signed by" value={a.company2Signer} />
+          <Input name="company2Street" label="Street" value={a.company2Street} />
+          <Input name="company2City" label="City" value={a.company2City} />
+          <div className="grid grid-cols-2 gap-3">
+            <Input name="company2State" label="State" value={a.company2State} />
+            <Input name="company2Zip" label="ZIP" value={a.company2Zip} />
           </div>
         </div>
 
@@ -88,6 +106,36 @@ export default function OfferFormsPanel({ agent: a, forms, ok, err }: { agent: O
           <button type="submit" className={`${btnPrimary} h-9 px-4`}>Save</button>
         </div>
       </form>
+
+      <div className={card}>
+        <h2 className={cardTitle}>Title companies</h2>
+        <p className="mt-1 text-xs leading-relaxed text-muted">Saved companies to pick on Submit an Offer. They fill section 3a: company, office address, email and phone.</p>
+        {titles.length > 0 && (
+          <ul className="mt-4 divide-y divide-line">
+            {titles.map((t) => (
+              <li key={t.id} className="flex items-start justify-between gap-3 py-3">
+                <div className="min-w-0 text-sm">
+                  <div className="font-medium text-ink">{t.name}{t.officer && <span className="font-normal text-muted"> · {t.officer}</span>}</div>
+                  <div className="mt-0.5 text-xs text-muted">{[t.street, t.city, [t.state, t.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "No address"}{(t.email || t.phone) && ` · ${[t.email, t.phone].filter(Boolean).join(" · ")}`}</div>
+                </div>
+                <form action={deleteTitlePreset}>
+                  <input type="hidden" name="id" value={t.id} />
+                  <button type="submit" className={`${btnSecondary} h-8 px-3`}>Remove</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={saveTitlePreset} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
+          {([["name", "Title company", "sm:col-span-2"], ["officer", "Escrow officer", ""], ["street", "Street", ""], ["city", "City", ""], ["state", "State", ""], ["zip", "ZIP", ""], ["email", "Email", ""], ["phone", "Phone", ""]] as const).map(([name, label, cls]) => (
+            <label key={name} className={cls}>
+              <span className={fieldLabel}>{label}</span>
+              <input name={name} defaultValue={name === "state" ? "AZ" : ""} required={name === "name"} className={field} />
+            </label>
+          ))}
+          <div className="flex items-end"><button type="submit" className={`${btnPrimary} h-9 px-4`}>Save title company</button></div>
+        </form>
+      </div>
 
       <div className={card}>
         <h2 className={cardTitle}>Blank forms</h2>

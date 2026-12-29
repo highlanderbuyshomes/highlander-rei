@@ -10,7 +10,7 @@ import HubSettingsPanel from "./HubSettingsPanel";
 import DialerOutcomesPanel from "./DialerOutcomesPanel";
 import PhoneNumbersPanel from "./PhoneNumbersPanel";
 import OfferFormsPanel from "./OfferFormsPanel";
-import type { OfferAgent } from "@/lib/offers/aar-values";
+import type { OfferAgent, TitlePreset } from "@/lib/offers/aar-values";
 import type { StoredForms } from "@/lib/offers/aar-store";
 import type { NumberSetup } from "@/lib/hub/telnyx-setup";
 import type { TextLine } from "@/lib/hub/text-lines";
@@ -68,7 +68,7 @@ export function SettingsView(p: {
   /** Grok connector link (carries GROK_API_SECRET; only drawn behind the admin login) and whether XAI_API_KEY is set. */
   grok?: { url: string | null; xaiReady: boolean } | null;
   /** Settings → Offer forms: the agent profile and uploaded blank forms. */
-  offerSetup?: { agent: OfferAgent; forms: StoredForms } | null;
+  offerSetup?: { agent: OfferAgent; forms: StoredForms; titles: TitlePreset[] } | null;
 }) {
   const { tab, success, error } = p;
   return (
@@ -219,7 +219,7 @@ export function SettingsView(p: {
 
         {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} setup={p.numberSetup ?? null} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} ok={success} err={error} />}
 
-        {tab === "offers" && p.offerSetup && <OfferFormsPanel agent={p.offerSetup.agent} forms={p.offerSetup.forms} ok={success} err={error} />}
+        {tab === "offers" && p.offerSetup && <OfferFormsPanel agent={p.offerSetup.agent} forms={p.offerSetup.forms} titles={p.offerSetup.titles} ok={success} err={error} />}
 
         {tab === "arv" && (
           <>

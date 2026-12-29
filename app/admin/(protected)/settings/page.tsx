@@ -11,7 +11,7 @@ import { setupTelnyxNumbers } from "@/lib/hub/telnyx-setup";
 import { xaiReady } from "@/lib/fb-deals/xai";
 import { ghlConfig, locationUsers } from "@/lib/hub/ghl";
 import { hiddenTeamIds, shownInTeam } from "@/lib/hub/team";
-import { loadAgent, loadForms } from "@/lib/offers/aar-store";
+import { loadAgent, loadForms, loadTitlePresets } from "@/lib/offers/aar-store";
 
 export const metadata: Metadata = { title: "Settings | Highlander REI" };
 // "Run now" on the ARV accuracy tab runs the backtest in a Server Action (~40 s).
@@ -49,7 +49,7 @@ export default async function SettingsPage({
   const myCell = activeTab === "numbers" ? ((await prisma.adminUser.findUnique({ where: { id: me.userId }, select: { forwardingPhone: true } }))?.forwardingPhone ?? null) : null;
   // The Grok connector link carries the secret: it's only drawn on this admin-only tab.
   const grokSecret = process.env.GROK_API_SECRET;
-  const offerSetup = activeTab === "offers" ? { agent: await loadAgent(), forms: await loadForms() } : null;
+  const offerSetup = activeTab === "offers" ? { agent: await loadAgent(), forms: await loadForms(), titles: await loadTitlePresets() } : null;
   const grok = activeTab === "connections" ? { url: grokSecret ? `https://highlanderrei.com/api/mcp/${encodeURIComponent(grokSecret)}` : null, xaiReady: xaiReady() } : null;
   const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
