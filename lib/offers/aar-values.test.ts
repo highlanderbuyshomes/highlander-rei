@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AAR_FORMS, AAR_FORM_ORDER } from "./aar-forms";
-import { ADDENDA, builtBefore1978, requiredAddenda, additionalTermsText, companyBuyer, defaultForms, EMPTY_AGENT, formValues, initialsOf, packetForms, parseComp, WHOLESALE_TERMS, wrapLines, type OfferAgent, type PacketInput } from "./aar-values";
+import { secondBuyer, ADDENDA, builtBefore1978, requiredAddenda, additionalTermsText, companyBuyer, defaultForms, EMPTY_AGENT, formValues, initialsOf, packetForms, parseComp, WHOLESALE_TERMS, wrapLines, type OfferAgent, type PacketInput } from "./aar-values";
 import { sewerOf } from "./load-mls-offer";
 import { readPacketMeta, buyerFor } from "./offer-packet";
 import type { TdOffer } from "./transaction-desk";
@@ -47,7 +47,7 @@ describe("form positions", () => {
       const values = formValues(key, full);
       const unused = AAR_FORMS[key].fields.map((f) => f.key).filter((k) => !(k in values));
       // Either-or answers: only one of each pair is ever filled.
-      const optional = new Set(["sellerIn9c", "salePct", "compAmtCheck", "compAmt", "escrowStreet", "escrowCity", "escrowState", "escrowZip", "septic", "listAgentPhone", "leadInitials1978", "leadInitialsPre1978", "addendaOther", "addendaOtherCheck", ...ADDENDA.map(([, , f]) => f)]);
+      const optional = new Set(["sellerIn9c", "salePct", "compAmtCheck", "compAmt", "septic", "listAgentPhone", "escrowStreet", "escrowCity", "escrowState", "escrowZip", "leadInitials1978", "leadInitialsPre1978", "addendaOther", "addendaOtherCheck", ...ADDENDA.map(([, , f]) => f)]);
       expect(unused.filter((k) => !optional.has(k)), key).toEqual([]);
     }
   });
@@ -136,6 +136,23 @@ describe("1f addenda and year built", () => {
     expect(old.leadInitials1978).toBeUndefined();
     const fresh = formValues("purchase_contract", input({ yearBuilt: 2004 }));
     expect([fresh.addendaHoa, fresh.addendaLeadPaint, fresh.leadInitials1978]).toEqual([undefined, undefined, "PA"]);
+  });
+});
+
+describe("title company and buyers", () => {
+  it("fill the title company's office address in 3a", () => {
+    const v = formValues("purchase_contract", input({ offer: { ...offer, titleStreet: "100 N Main St", titleCity: "Phoenix", titleState: "AZ", titleZip: "85004" } }));
+    expect([v.escrowStreet, v.escrowCity, v.escrowState, v.escrowZip]).toEqual(["100 N Main St", "Phoenix", "AZ", "85004"]);
+    expect(formValues("purchase_contract", input()).escrowState).toBeUndefined();
+  });
+  it("make True Home Capital LLC the buyer, signed by Fatthi Sadeddin, without typing his signature", () => {
+    const b = { ...secondBuyer(EMPTY_AGENT), signs: false };
+    expect([b.name, b.signer]).toEqual(["True Home Capital LLC", "Fatthi Sadeddin"]);
+    const v = formValues("purchase_contract", input({ buyer: b }));
+    expect(v.buyerName).toBe("True Home Capital LLC");
+    expect(v.buyerPrinted).toBe("True Home Capital LLC, by Fatthi Sadeddin");
+    expect(v.buyerSign).toBeUndefined();
+    expect(v.buyerInitials).toBeUndefined();
   });
 });
 

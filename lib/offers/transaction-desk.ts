@@ -35,6 +35,11 @@ export type TdOffer = {
   titleOfficer: string;
   titlePhone: string;
   titleEmail: string;
+  /** Title company's office, for 3a. */
+  titleStreet?: string;
+  titleCity?: string;
+  titleState?: string;
+  titleZip?: string;
   warrantyCost: number | null;
   warrantyPaidBy: WarrantyPayer;
   /** Seller Compensation Addendum, e.g. "2.5%" or "$7,500". */

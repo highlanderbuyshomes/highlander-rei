@@ -25,6 +25,13 @@ export type OfferAgent = {
   companyCity: string;
   companyState: string;
   companyZip: string;
+  /** The second buyer entity (True Home Capital LLC), signed by its own manager through E-Sign. */
+  company2Name: string;
+  company2Signer: string;
+  company2Street: string;
+  company2City: string;
+  company2State: string;
+  company2Zip: string;
   /** Buyer-Broker agreement defaults. */
   geoArea: string;
   buyerBrokerComp: string;
@@ -35,8 +42,25 @@ export const EMPTY_AGENT: OfferAgent = {
   agentName: "", agentMls: "", agentLicense: "", agentPhone: "", agentEmail: "",
   firmName: "", firmMls: "", firmLicense: "", firmStreet: "", firmCity: "", firmState: "AZ", firmZip: "",
   companyName: "Highlander REI LLC", companyStreet: "", companyCity: "", companyState: "AZ", companyZip: "",
+  company2Name: "True Home Capital LLC", company2Signer: "Fatthi Sadeddin", company2Street: "", company2City: "", company2State: "AZ", company2Zip: "",
   geoArea: "Maricopa County, Arizona", buyerBrokerComp: "", buyerBrokerDays: 180,
 };
+
+/** A saved title / escrow company. */
+export type TitlePreset = { id: string; name: string; officer: string; phone: string; email: string; street: string; city: string; state: string; zip: string };
+
+/**
+ * The second entity as the buyer. Its manager signs for it through E-Sign, so Highlander never types
+ * their signature.
+ */
+export function secondBuyer(agent: OfferAgent): Omit<OfferBuyer, "signs"> {
+  return {
+    name: agent.company2Name.trim() || "True Home Capital LLC",
+    signer: agent.company2Signer.trim(),
+    street: agent.company2Street, city: agent.company2City, state: agent.company2State || "AZ", zip: agent.company2Zip,
+    phone: "", email: "",
+  };
+}
 
 /** Who is buying. `signs` is true only when Highlander may put this buyer's signature on the offer. */
 export type OfferBuyer = {
@@ -248,6 +272,10 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
     if (o.warrantyCost == null) out.warrantyDeclined = X;
     set("additionalTerms", additionalTermsText(input));
     set("escrowCompany", join(o.titleCompany, o.titleOfficer ? `Attn: ${o.titleOfficer}` : ""));
+    set("escrowStreet", o.titleStreet);
+    set("escrowCity", o.titleCity);
+    if (o.titleStreet?.trim() || o.titleCity?.trim()) set("escrowState", o.titleState || "AZ");
+    set("escrowZip", o.titleZip);
     set("escrowEmail", o.titleEmail);
     set("escrowPhone", o.titlePhone);
     if (o.inspectionDays && o.inspectionDays !== 10) set("inspectionDays", o.inspectionDays);
