@@ -11,6 +11,12 @@ export type MlsOfferPrefill = {
   /** Assessor's parcel number and legal description, when the MLS feed has them. */
   apn: string;
   legal: string;
+  /** 6f: what the listing says the home is on. */
+  sewer: "sewer" | "septic" | "";
+  /** Seller's broker codes for 9a. */
+  listAgentMls: string;
+  listAgentLicense: string;
+  listOfficeMls: string;
   listPrice: number | null;
   status: string | null;
   listAgent: string;
@@ -24,6 +30,14 @@ export type MlsOfferPrefill = {
 };
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/** RESO Sewer (a list like ["Public Sewer"] or ["Septic Tank"]) as the contract's 6f box. */
+export function sewerOf(v: unknown): "sewer" | "septic" | "" {
+  const s = (Array.isArray(v) ? v.join(" ") : typeof v === "string" ? v : "").toLowerCase();
+  if (/septic/.test(s)) return "septic";
+  if (/sewer/.test(s)) return "sewer";
+  return "";
+}
 
 /** What an MLS offer can fill from the listing itself, plus the numbers to price it. */
 export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPrefill | null> {
@@ -43,6 +57,10 @@ export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPr
     zip: listing.property.zip,
     apn: str(raw.ParcelNumber),
     legal: str(raw.TaxLegalDescription),
+    sewer: sewerOf(raw.Sewer),
+    listAgentMls: str(raw.ListAgentMlsId),
+    listAgentLicense: str(raw.ListAgentStateLicense),
+    listOfficeMls: str(raw.ListOfficeMlsId),
     listPrice: listing.listPrice,
     status: listing.mlsStatus,
     listAgent: listing.agent?.fullName || str(raw.ListAgentFullName),

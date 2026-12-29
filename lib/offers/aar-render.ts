@@ -7,9 +7,10 @@ import fontkit from "@pdf-lib/fontkit";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { AAR_FORMS, AAR_FORM_ORDER, type AarField, type AarFormKey } from "./aar-forms";
-import { formValues, type PacketInput } from "./aar-values";
+import { formValues, wrapLines, type PacketInput } from "./aar-values";
 
-const INK = rgb(0.04, 0.09, 0.32);
+// Black, typed in a monospace face like the forms software fills them; signatures and initials in script.
+const INK = rgb(0, 0, 0);
 
 /** Largest size up to `max` at which `text` fits in `width`. */
 function fit(font: PDFFont, text: string, width: number, max: number) {
@@ -17,15 +18,26 @@ function fit(font: PDFFont, text: string, width: number, max: number) {
   return w <= width ? max : Math.max(5, (max * width) / w);
 }
 
-function draw(page: PDFPage, f: AarField, value: string, fonts: { text: PDFFont; bold: PDFFont; script: PDFFont }) {
+type Fonts = { text: PDFFont; sans: PDFFont; bold: PDFFont; script: PDFFont };
+
+function draw(page: PDFPage, f: AarField, value: string, fonts: Fonts) {
   const { height } = page.getSize();
   const y = height - f.y;
   if (f.kind === "check") {
     page.drawText("X", { x: f.x, y: y - 0.5, size: 9, font: fonts.bold, color: INK });
     return;
   }
+  if (f.kind === "lines") {
+    const size = f.size ?? 10;
+    const width = Math.max(10, Math.floor(f.w / fonts.text.widthOfTextAtSize("M", size)));
+    wrapLines(value, width).slice(0, f.maxLines ?? 1).forEach((line, i) => {
+      if (line) page.drawText(line, { x: f.x, y: y - i * (f.lineHeight ?? 14), size, font: fonts.text, color: INK });
+    });
+    return;
+  }
   const script = f.kind === "sign" || f.kind === "initials";
-  const font = script ? fonts.script : fonts.text;
+  // The date beside a signature is written like the signature service writes it.
+  const font = script ? fonts.script : f.key.endsWith("SignDate") ? fonts.sans : fonts.text;
   const max = f.size ?? (f.kind === "sign" ? 15 : f.kind === "initials" ? 12 : 10);
   page.drawText(value, { x: f.x, y: y + 1, size: fit(font, value, f.w, max), font, color: INK });
 }
@@ -40,7 +52,8 @@ export async function renderPacket(input: PacketInput, files: FormFile[]): Promi
   const out = await PDFDocument.create();
   out.registerFontkit(fontkit);
   const fonts = {
-    text: await out.embedFont(StandardFonts.Helvetica),
+    text: await out.embedFont(StandardFonts.Courier),
+    sans: await out.embedFont(StandardFonts.Helvetica),
     bold: await out.embedFont(StandardFonts.HelveticaBold),
     script: await out.embedFont(await readFile(path.join(process.cwd(), "public/fonts/Satisfy-Regular.ttf")), { subset: true }),
   };

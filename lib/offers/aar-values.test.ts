@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AAR_FORMS, AAR_FORM_ORDER } from "./aar-forms";
-import { companyBuyer, defaultForms, EMPTY_AGENT, formValues, initialsOf, parseComp, type OfferAgent, type PacketInput } from "./aar-values";
+import { additionalTermsText, companyBuyer, defaultForms, EMPTY_AGENT, formValues, initialsOf, packetForms, parseComp, WHOLESALE_TERMS, wrapLines, type OfferAgent, type PacketInput } from "./aar-values";
+import { sewerOf } from "./load-mls-offer";
 import { readPacketMeta, buyerFor } from "./offer-packet";
 import type { TdOffer } from "./transaction-desk";
 
@@ -38,12 +39,15 @@ describe("form positions", () => {
   });
 
   it("only use keys formValues can fill", () => {
-    const full = input({ forms: [...AAR_FORM_ORDER], offer: { ...offer, sellers: "Sam Seller", inspectionDays: 7 }, legal: "Lot 1" });
+    const full = input({
+      forms: [...AAR_FORM_ORDER], offer: { ...offer, sellers: "Sam Seller", inspectionDays: 7 }, legal: "Lot 1",
+      wholesale: true, sewer: "sewer", listing: { agentMls: "jl1", agentLicense: "SA9", officeMls: "lc01" },
+    });
     for (const key of AAR_FORM_ORDER) {
       const values = formValues(key, full);
       const unused = AAR_FORMS[key].fields.map((f) => f.key).filter((k) => !(k in values));
       // Either-or answers: only one of each pair is ever filled.
-      const optional = new Set(["sellerIn9c", "salePct", "compAmtCheck", "compAmt", "escrowStreet", "escrowCity", "escrowState", "escrowZip"]);
+      const optional = new Set(["sellerIn9c", "salePct", "compAmtCheck", "compAmt", "escrowStreet", "escrowCity", "escrowState", "escrowZip", "septic", "listAgentPhone"]);
       expect(unused.filter((k) => !optional.has(k)), key).toEqual([]);
     }
   });
@@ -57,7 +61,18 @@ describe("formValues", () => {
     expect(v.sellerNames).toBeUndefined();
     expect(v.price).toBe("250,000.00");
     expect(v.earnest).toBe("5,000.00");
-    expect([v.coeMonth, v.coeDay, v.coeYear]).toEqual(["January", "28", "27"]);
+    expect([v.coeMonth, v.coeDay, v.coeYear]).toEqual(["1", "28", "27"]);
+    expect(v.earnestNote).toBe("to be deposited with escrow company");
+    expect(v.balance).toBe("245,000.00");
+    expect(v.balanceNote).toBe("Cash / Hard Money");
+    expect(v.financingOther).toBe("X");
+    expect(v.financingOtherText).toBe("Cash / Hard Money");
+    expect(v.warrantyDeclined).toBe("X");
+    expect(v.addendaAdditionalClause).toBeUndefined();
+    expect(v.additionalTerms).toBeUndefined();
+    expect(v.listAgentName).toBe("Jo List");
+    expect(v.listFirmName).toBe("List Co");
+    expect(v.listAgencySeller).toBe("X");
     expect(v.addendaSellerComp).toBe("X");
     expect(v.inspectionDays).toBeUndefined();
     expect(v.escrowCompany).toBe("Sample Title, Attn: Lee");
@@ -90,10 +105,10 @@ describe("formValues", () => {
   it("fills the Seller Compensation Addendum with a dollar amount", () => {
     const v = formValues("seller_comp", input());
     expect(v.originBuyer).toBe("X");
-    expect(v.date).toBe("December 29, 2026");
+    expect(v.date).toBe("12/29/2026");
     expect(v.saleAmt).toBe("7,500.00");
     expect(v.salePct).toBeUndefined();
-    expect(v.premises).toBe("3413 N 67th Ln, Phoenix, AZ 85033");
+    expect(v.premises).toBe("3413 N 67th Ln Phoenix AZ 85033");
   });
 
   it("fills the Buyer-Broker term and compensation", () => {
@@ -106,7 +121,36 @@ describe("formValues", () => {
   });
 });
 
+describe("wholesale deals", () => {
+  it("add the wholesale terms to 8a after any typed terms, and tick Additional Clause", () => {
+    const v = formValues("purchase_contract", input({ wholesale: true, additionalTerms: "Buyer to close with cash.", forms: packetForms(["purchase_contract"], true) }));
+    expect(v.additionalTerms).toBe(`Buyer to close with cash.\n\n${WHOLESALE_TERMS}`);
+    expect(v.addendaAdditionalClause).toBe("X");
+  });
+  it("disclose Wholesale Buyer on the Additional Clause Addendum", () => {
+    const v = formValues("additional_clause", input({ wholesale: true, forms: ["purchase_contract", "additional_clause"] }));
+    expect([v.wholesaler, v.wholesaleBuyer, v.buyerInitials]).toEqual(["X", "X", "PA"]);
+    expect(v.date).toBe("12/29/2026");
+    expect(v.buyerPrinted).toBe("Highlander REI LLC");
+  });
+  it("always carry the Additional Clause Addendum", () => {
+    expect(packetForms(["purchase_contract"], true)).toEqual(["purchase_contract", "additional_clause"]);
+    expect(packetForms(["purchase_contract"], false)).toEqual(["purchase_contract"]);
+  });
+  it("fit the 8a lines", () => {
+    const lines = wrapLines(additionalTermsText({ wholesale: true }), 89);
+    expect(lines.every((l) => l.length <= 89)).toBe(true);
+    expect(lines).toHaveLength(13);
+    expect(lines.length).toBeLessThanOrEqual(46);
+  });
+});
+
 describe("helpers", () => {
+  it("reads the MLS sewer field", () => {
+    expect(sewerOf(["Public Sewer"])).toBe("sewer");
+    expect(sewerOf("Septic Tank")).toBe("septic");
+    expect(sewerOf(null)).toBe("");
+  });
   it("parses compensation", () => {
     expect(parseComp("2.5%")).toEqual({ pct: "2.5" });
     expect(parseComp("$7,500")).toEqual({ amt: "7,500.00" });
@@ -119,7 +163,7 @@ describe("helpers", () => {
     expect(defaultForms({ sellerComp: "2%" })).toEqual(["purchase_contract", "seller_comp"]);
   });
   it("reads saved packet details safely", () => {
-    expect(readPacketMeta(null)).toEqual({ forms: ["purchase_contract"], buyer: null, legal: "", emailedTo: undefined, emailedAt: undefined });
+    expect(readPacketMeta(null)).toMatchObject({ forms: ["purchase_contract"], buyer: null, legal: "", wholesale: false, additionalTerms: "", sewer: "" });
     expect(readPacketMeta({ offerPacket: { forms: ["seller_comp", "bogus"] } }).forms).toEqual(["seller_comp"]);
   });
 });

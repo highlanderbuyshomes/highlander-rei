@@ -7,12 +7,15 @@
  * baseline (just above the printed line). Pages are the uploaded file's own page numbers.
  */
 
-export type AarFormKey = "agency_disclosure" | "buyer_broker" | "purchase_contract" | "seller_comp";
+export type AarFormKey = "agency_disclosure" | "buyer_broker" | "purchase_contract" | "seller_comp" | "additional_clause";
 
-/** text: typed answer · check: an X in a box · sign: script signature · initials: script initials. */
-export type AarFieldKind = "text" | "check" | "sign" | "initials";
+/**
+ * text: typed answer · check: an X in a box · sign: script signature · initials: script initials ·
+ * lines: a block typed one line per printed contract line (`lineHeight` apart, at most `maxLines`).
+ */
+export type AarFieldKind = "text" | "check" | "sign" | "initials" | "lines";
 
-export type AarField = { key: string; page: number; x: number; y: number; w: number; kind?: AarFieldKind; size?: number };
+export type AarField = { key: string; page: number; x: number; y: number; w: number; kind?: AarFieldKind; size?: number; lineHeight?: number; maxLines?: number };
 
 export type AarForm = {
   key: AarFormKey;
@@ -116,6 +119,9 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       // 1c
       { key: "price", page: 2, x: 76, y: 316, w: 100 },
       { key: "earnest", page: 2, x: 76, y: 332, w: 100 },
+      { key: "earnestNote", page: 2, x: 246, y: 332, w: 330 },
+      { key: "balance", page: 2, x: 76, y: 348, w: 100 },
+      { key: "balanceNote", page: 2, x: 250, y: 348, w: 326 },
       { key: "emWire", page: 2, x: 277.5, y: 429.5, w: 8, kind: "check" },
       { key: "emEscrow", page: 2, x: 382.5, y: 442.5, w: 8, kind: "check" },
       // 1d — COE date
@@ -123,7 +129,11 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "coeDay", page: 2, x: 177, y: 517, w: 30 },
       { key: "coeYear", page: 2, x: 240, y: 517, w: 20 },
       // 1f — addenda
+      { key: "addendaAdditionalClause", page: 2, x: 169, y: 700, w: 8, kind: "check" },
       { key: "addendaSellerComp", page: 2, x: 443, y: 712, w: 8, kind: "check" },
+      // 2h — type of financing: the blank after Seller Carryback
+      { key: "financingOther", page: 4, x: 479, y: 154.5, w: 8, kind: "check" },
+      { key: "financingOtherText", page: 4, x: 490, y: 152, w: 88 },
       // 3a — escrow/title company
       { key: "escrowCompany", page: 4, x: 68, y: 444, w: 508 },
       { key: "escrowStreet", page: 4, x: 68, y: 475, w: 248 },
@@ -132,6 +142,13 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "escrowZip", page: 4, x: 526, y: 475, w: 50 },
       { key: "escrowEmail", page: 4, x: 68, y: 504, w: 248 },
       { key: "escrowPhone", page: 4, x: 320, y: 504, w: 140 },
+      // 6f — sewer / septic
+      { key: "sewer", page: 7, x: 68.5, y: 129.5, w: 8, kind: "check" },
+      { key: "septic", page: 7, x: 140, y: 129.5, w: 8, kind: "check" },
+      // 6k — Buyer declines a home warranty
+      { key: "warrantyDeclined", page: 8, x: 68.5, y: 148.5, w: 8, kind: "check" },
+      // 8a — additional terms, one per printed line 344–389
+      { key: "additionalTerms", page: 9, x: 68, y: 89.5, w: 510, size: 9.5, kind: "lines", lineHeight: 14, maxLines: 46 },
       // 6a — inspection period (only when it isn't the printed ten days)
       { key: "inspectionDays", page: 6, x: 349, y: 464, w: 36 },
       // 8f / 8n buyer initials
@@ -161,6 +178,17 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "buyerPrinted", page: 11, x: 68, y: 282, w: 252 },
       { key: "buyerAddress", page: 11, x: 68, y: 305, w: 252 },
       { key: "buyerCityStateZip", page: 11, x: 68, y: 328, w: 252 },
+      // 9a — seller's broker, from the MLS listing
+      { key: "listAgentName", page: 11, x: 68, y: 393, w: 224 },
+      { key: "listAgentMls", page: 11, x: 298, y: 393, w: 142 },
+      { key: "listAgentLicense", page: 11, x: 448, y: 393, w: 130 },
+      { key: "listFirmName", page: 11, x: 68, y: 440, w: 296 },
+      { key: "listFirmMls", page: 11, x: 372, y: 440, w: 206 },
+      { key: "listAgentPhone", page: 11, x: 68, y: 487, w: 124 },
+      { key: "listAgentEmail", page: 11, x: 346, y: 487, w: 232 },
+      // 9b — agency confirmation: Seller · 9c — seller's printed name
+      { key: "listAgencySeller", page: 11, x: 68.5, y: 526, w: 8, kind: "check" },
+      { key: "sellerPrinted", page: 11, x: 68, y: 624, w: 252 },
       ...contractFooterInitials,
     ],
   },
@@ -186,9 +214,31 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "signerIsBuyer", page: 1, x: 151.5, y: 584, w: 8, kind: "check" },
     ],
   },
+
+  additional_clause: {
+    key: "additional_clause",
+    name: "Additional Clause Addendum",
+    revision: "11/2025",
+    pageCount: 4,
+    pages: [1, 2, 3, 4],
+    hint: "Wholesale deals: discloses that Buyer is a wholesale buyer who may assign the contract.",
+    fields: [
+      { key: "buyerName", page: 1, x: 80, y: 151, w: 496 },
+      { key: "sellerNames", page: 1, x: 78, y: 175, w: 498 },
+      { key: "premises", page: 1, x: 130, y: 199, w: 446 },
+      { key: "date", page: 1, x: 74, y: 223, w: 300 },
+      { key: "wholesaler", page: 2, x: 48, y: 431.5, w: 8, kind: "check" },
+      { key: "wholesaleBuyer", page: 2, x: 75.5, y: 480.5, w: 8, kind: "check" },
+      { key: "buyerInitials", page: 2, x: 318, y: 539, w: 40, kind: "initials" },
+      { key: "buyerSign", page: 4, x: 72, y: 253, w: 184, kind: "sign" },
+      { key: "buyerSignDate", page: 4, x: 262, y: 253, w: 50 },
+      { key: "buyerPrinted", page: 4, x: 70, y: 272, w: 250 },
+      { key: "sellerNames", page: 4, x: 70, y: 305, w: 250 },
+    ],
+  },
 };
 
 /** The order forms go into one offer PDF. */
-export const AAR_FORM_ORDER: AarFormKey[] = ["agency_disclosure", "buyer_broker", "purchase_contract", "seller_comp"];
+export const AAR_FORM_ORDER: AarFormKey[] = ["agency_disclosure", "buyer_broker", "purchase_contract", "seller_comp", "additional_clause"];
 
 export const isAarFormKey = (v: unknown): v is AarFormKey => typeof v === "string" && (AAR_FORM_ORDER as string[]).includes(v);

@@ -158,6 +158,17 @@ export default async function NewMlsOfferPage({ searchParams }: { searchParams: 
           </section>
 
           <section className={styles.offerCard}>
+            <h2>Additional terms (8a)</h2>
+            <label className={`${styles.offerField} ${styles.offerNotes}`}><span>Terms typed into 8a</span><textarea name="additionalTerms" rows={3} placeholder="Optional" /></label>
+            <div className={styles.offerFormList}>
+              <label>
+                <input type="checkbox" name="wholesale" />
+                <span><strong>Wholesale Additional Terms</strong><small>Adds your wholesale terms to 8a and includes the Additional Clause Addendum with Wholesale Buyer disclosed.</small></span>
+              </label>
+            </div>
+          </section>
+
+          <section className={styles.offerCard}>
             <h2>Forms in this offer</h2>
             <div className={styles.offerFormList}>
               {AAR_FORM_ORDER.map((key) => {
