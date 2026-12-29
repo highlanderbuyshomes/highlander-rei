@@ -515,7 +515,7 @@ function DealIntelligence({ candidates, threshold, onThresholdChange }: { candid
               <td><div className={styles.scoreCell}><strong>{candidate.dealScore}</strong><span><i style={{ width: `${candidate.dealScore}%` }} /></span></div></td>
               <td><strong className={(candidate.listToArvPct ?? 100) <= threshold ? styles.ruleMatch : ""}>{pct(candidate.listToArvPct)}</strong></td>
               <td><ReasonInfo reasons={candidate.reasons} /></td>
-              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/offers/new?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={reachOf(candidate)} /><MlsSiteLinks listing={candidate} iconOnly /><FbPackageButton className={styles.iconLink} seed={fbSeed(candidate)} /></div></div></td>
+              <td><div className={styles.dealActions}><a className={styles.offerButton} href={`/admin/agreements/generate?mls=${encodeURIComponent(candidate.mlsNumber)}`}>Submit an Offer</a><div className={styles.iconRow}><RowReach className={styles.iconLink} listing={reachOf(candidate)} /><MlsSiteLinks listing={candidate} iconOnly /><FbPackageButton className={styles.iconLink} seed={fbSeed(candidate)} /></div></div></td>
             </tr>;
           })}</tbody>
         </table>

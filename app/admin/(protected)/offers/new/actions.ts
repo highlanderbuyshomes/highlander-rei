@@ -10,6 +10,7 @@ import { loadAgent, upsertTitlePreset } from "@/lib/offers/aar-store";
 import { loadMlsOfferPrefill } from "@/lib/offers/load-mls-offer";
 import { isAddendumKey, packetForms, secondBuyer } from "@/lib/offers/aar-values";
 import { buildOfferPdf, type OfferPacketMeta } from "@/lib/offers/offer-packet";
+import { ensureFollowUp } from "@/lib/offers/followup";
 
 const money = (v: FormDataEntryValue | null) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? n : null; };
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -19,7 +20,7 @@ export async function saveMlsOffer(formData: FormData) {
   await requireAdmin();
   const price = money(formData.get("price"));
   const mlsNumber = text(formData, "mlsNumber");
-  if (!mlsNumber || price == null) redirect(`/admin/offers/new?mls=${encodeURIComponent(mlsNumber)}&error=price`);
+  if (!mlsNumber || price == null) redirect(`/admin/agreements/generate?mls=${encodeURIComponent(mlsNumber)}&error=price`);
 
   const offer: TdOffer = {
     mlsNumber,
@@ -75,6 +76,7 @@ export async function saveMlsOffer(formData: FormData) {
       sellers: offer.sellers,
       companyBuyer: packet.buyer?.name ?? (agent.companyName || "Highlander REI LLC"),
       offerPrice: String(offer.price),
+      listPrice: listing?.listPrice ? String(listing.listPrice) : null,
       closingDate: offer.closeOfEscrow,
       earnestMoney: String(offer.earnestMoney),
       inspectionPeriod: String(offer.inspectionDays),
@@ -87,7 +89,7 @@ export async function saveMlsOffer(formData: FormData) {
       customFields: { mlsOffer: offer, offerPacket: packet, transactionDesk: { template: TD_TEMPLATE, status: "ready" }, offerPipelineStage: "offer_made" },
     },
   });
-  redirect(`/admin/offers/new?mls=${encodeURIComponent(mlsNumber)}&saved=${agreement.id}`);
+  redirect(`/admin/agreements/generate?mls=${encodeURIComponent(mlsNumber)}&saved=${agreement.id}`);
 }
 
 /** The year built. The era picked decides lead-based paint; a typed year that disagrees with it gives way. */
@@ -106,7 +108,7 @@ export async function emailOfferPacket(formData: FormData) {
   await requireAdmin();
   const id = text(formData, "id");
   const mls = text(formData, "mls");
-  const back = (q: string) => redirect(`/admin/offers/new?mls=${encodeURIComponent(mls)}&saved=${encodeURIComponent(id)}&${q}`);
+  const back = (q: string) => redirect(`/admin/agreements/generate?mls=${encodeURIComponent(mls)}&saved=${encodeURIComponent(id)}&${q}`);
   const key = process.env.RESEND_API_KEY;
   if (!key) back("mail=nokey");
 
@@ -147,5 +149,7 @@ export async function emailOfferPacket(formData: FormData) {
     where: { id },
     data: { customFields: { ...customFields, offerPacket: { ...meta, emailedTo: to, emailedAt: new Date().toISOString() } } as object },
   });
+  // The listing agent's follow-up emails start with the offer (Offer History shows and stops them).
+  await ensureFollowUp(id, "on_market").catch(() => undefined);
   back("mail=sent");
 }

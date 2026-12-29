@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import { isResoConfigured } from "@/lib/integrations/reso";
 import { SettingsView, type SettingsTab } from "./settings-view";
+import TemplatesView from "../agreements/TemplatesView";
 import type { ArvAccuracySummary } from "@/lib/search/backtest";
 import { loadHubSettings } from "@/lib/hub/settings";
 import { loadOutcomes } from "@/lib/hub/dialer-store";
@@ -20,11 +21,11 @@ export const maxDuration = 300;
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; error?: string; success?: string }>;
+  searchParams: Promise<{ tab?: string; error?: string; success?: string; type?: string; q?: string }>;
 }) {
   const me = await requireAdmin();
   const params = await searchParams;
-  const activeTab = (["password", "team", "connections", "boards", "dialer", "numbers", "arv", "offers"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
+  const activeTab = (["password", "team", "connections", "boards", "dialer", "numbers", "arv", "offers", "templates"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
   const [team, ghlUsers, hiddenIds] =
     activeTab === "team"
       ? await Promise.all([
@@ -67,6 +68,7 @@ export default async function SettingsPage({
       numberSetup={numberSetup}
       grok={grok}
       offerSetup={offerSetup}
+      templates={activeTab === "templates" ? <TemplatesView searchParams={{ type: params.type, q: params.q }} /> : null}
       myCell={myCell}
       ghlProblem={ghlProblem}
       arvRun={arvRun && { createdAt: arvRun.createdAt, summary: arvRun.summary as unknown as ArvAccuracySummary }}

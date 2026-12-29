@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { upsertTemplate } from "./template-actions";
 import TemplateRow from "./TemplateRow";
-import { btnSecondary, card, chip, field, pageWide, th } from "../_ui/look";
+import { btnSecondary, card, chip, field, th } from "../_ui/look";
 
 export const TEMPLATE_TYPES = [
   {
@@ -75,29 +75,29 @@ export function TemplatesBody({
 }) {
   const hasFilter = !!(typeFilter || q);
   return (
-    <main className={`${pageWide} space-y-4`}>
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto">
-          <Link href="/admin/agreements?tab=templates" className={chip(!typeFilter)}>
+          <Link href="/admin/settings?tab=templates" className={chip(!typeFilter)}>
             All templates
             <span className="text-xs tabular-nums opacity-70">{TEMPLATE_TYPES.length}</span>
           </Link>
           {TEMPLATE_TYPES.map(({ type, name }) => {
             const active = typeFilter === type;
             return (
-              <Link key={type} href={active ? "/admin/agreements?tab=templates" : `/admin/agreements?tab=templates&type=${type}`} className={chip(active)}>
+              <Link key={type} href={active ? "/admin/settings?tab=templates" : `/admin/settings?tab=templates&type=${type}`} className={chip(active)}>
                 {name}
               </Link>
             );
           })}
         </div>
-        <form method="GET" action="/admin/agreements" className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+        <form method="GET" action="/admin/settings" className="flex w-full gap-2 sm:ml-auto sm:w-auto">
           <input type="hidden" name="tab" value="templates" />
           {typeFilter && <input type="hidden" name="type" value={typeFilter} />}
           <input name="q" defaultValue={q ?? ""} placeholder="Search templates…" className={`${field} sm:w-60`} />
           <button type="submit" className={btnSecondary}>Search</button>
           {hasFilter && (
-            <Link href="/admin/agreements?tab=templates" className={btnSecondary}>
+            <Link href="/admin/settings?tab=templates" className={btnSecondary}>
               Clear
             </Link>
           )}
@@ -134,6 +134,6 @@ export function TemplatesBody({
         })}
         {!filtered.length && <p className="px-5 py-10 text-center text-sm text-muted">No templates match.</p>}
       </div>
-    </main>
+    </div>
   );
 }

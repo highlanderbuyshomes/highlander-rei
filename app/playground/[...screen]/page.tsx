@@ -71,7 +71,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
       let body: React.ReactNode;
       if (templates) {
         const filtered = TEMPLATE_TYPES.filter((t) => (!typeFilter || t.type === typeFilter) && (!search || `${t.name} ${t.description}`.toLowerCase().includes(search.toLowerCase())));
-        body = <TemplatesBody filtered={filtered} byType={templateInfo(now)} typeFilter={typeFilter || undefined} q={search || undefined} />;
+        body = <main className={`${pageWide} space-y-4`}><TemplatesBody filtered={filtered} byType={templateInfo(now)} typeFilter={typeFilter || undefined} q={search || undefined} /></main>;
       } else {
         const filters = { tab: parseTab(q("status")), range: parseRange(q("sent")), q: search, type: typeFilter };
         const all = agreements(now).filter((r) => (!filters.type || r.type === filters.type) && (!search || `${r.address} ${r.sellers}`.toLowerCase().includes(search.toLowerCase())));
@@ -85,7 +85,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
       return (
         <Shell active="sign" title="E-Sign">
           <div className="flex min-h-[calc(100vh-56px)] flex-col bg-canvas">
-            <ESignHeader activeTab={templates ? "templates" : "agreements"} />
+            <ESignHeader activeTab="documents" />
             {body}
           </div>
         </Shell>
