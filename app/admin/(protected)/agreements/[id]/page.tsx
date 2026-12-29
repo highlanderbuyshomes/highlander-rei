@@ -1,3 +1,4 @@
+import { offerAgreementFields } from "@/lib/offers/offer-esign-store";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -41,7 +42,7 @@ export default async function AgreementDetailPage({
   const savedSigningFields = Array.isArray(a.customFields)
     ? (a.customFields as FieldInput[]).filter((field) => !isAgreementDataField(field))
     : [];
-  const signingFields = savedSigningFields.length > 0
+  const signingFields = offerAgreementFields(a, a.signers.length) ?? (savedSigningFields.length > 0
     ? savedSigningFields
     : getInitialSigningFields(template?.fields.map((field) => ({
         id: field.id,
@@ -57,7 +58,7 @@ export default async function AgreementDetailPage({
         type: a.type,
         seller2Name: a.seller2Name,
         signerCount: a.signers.length,
-      });
+      }));
   const sendBlockedReasons = getAgreementFieldIssues(signingFields, a.signers.length);
 
   return (
