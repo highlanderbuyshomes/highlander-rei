@@ -9,13 +9,16 @@ import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
 import DialerOutcomesPanel from "./DialerOutcomesPanel";
 import PhoneNumbersPanel from "./PhoneNumbersPanel";
+import OfferFormsPanel from "./OfferFormsPanel";
+import type { OfferAgent } from "@/lib/offers/aar-values";
+import type { StoredForms } from "@/lib/offers/aar-store";
 import type { NumberSetup } from "@/lib/hub/telnyx-setup";
 import type { TextLine } from "@/lib/hub/text-lines";
 import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pill, subTab, subTabRow } from "../_ui/look";
 
-export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "arv";
+export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "arv" | "offers";
 
 const TABS: { key: SettingsTab; label: string }[] = [
   { key: "password", label: "Password" },
@@ -25,6 +28,7 @@ const TABS: { key: SettingsTab; label: string }[] = [
   { key: "dialer", label: "Dialer" },
   { key: "numbers", label: "Phone Numbers" },
   { key: "arv", label: "ARV Accuracy" },
+  { key: "offers", label: "Offer Forms" },
 ];
 
 const errorMsg: Record<string, string> = {
@@ -63,6 +67,8 @@ export function SettingsView(p: {
   lastLiveSync: string | null;
   /** Grok connector link (carries GROK_API_SECRET; only drawn behind the admin login) and whether XAI_API_KEY is set. */
   grok?: { url: string | null; xaiReady: boolean } | null;
+  /** Settings → Offer forms: the agent profile and uploaded blank forms. */
+  offerSetup?: { agent: OfferAgent; forms: StoredForms } | null;
 }) {
   const { tab, success, error } = p;
   return (
@@ -212,6 +218,8 @@ export function SettingsView(p: {
         {tab === "dialer" && p.dialerOutcomes && <DialerOutcomesPanel outcomes={p.dialerOutcomes} ok={success} err={error} />}
 
         {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} setup={p.numberSetup ?? null} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} ok={success} err={error} />}
+
+        {tab === "offers" && p.offerSetup && <OfferFormsPanel agent={p.offerSetup.agent} forms={p.offerSetup.forms} ok={success} err={error} />}
 
         {tab === "arv" && (
           <>

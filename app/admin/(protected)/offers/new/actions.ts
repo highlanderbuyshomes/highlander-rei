@@ -1,9 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { PERSONAL_PROPERTY, TD_TEMPLATE, type PersonalProperty, type TdOffer } from "@/lib/offers/transaction-desk";
+import { AAR_FORMS, isAarFormKey } from "@/lib/offers/aar-forms";
+import { loadAgent } from "@/lib/offers/aar-store";
+import { buildOfferPdf, type OfferPacketMeta } from "@/lib/offers/offer-packet";
 
 const money = (v: FormDataEntryValue | null) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? n : null; };
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -30,13 +34,24 @@ export async function saveMlsOffer(formData: FormData) {
     listAgent: text(formData, "listAgent"), listOffice: text(formData, "listOffice"), listAgentPhone: text(formData, "listAgentPhone"), listAgentEmail: text(formData, "listAgentEmail"),
   };
 
+  const agent = await loadAgent();
+  const outside = text(formData, "buyerKind") === "other" && text(formData, "buyerName");
+  const packet: OfferPacketMeta = {
+    forms: formData.getAll("forms").filter(isAarFormKey),
+    buyer: outside
+      ? { name: text(formData, "buyerName"), signer: "", street: text(formData, "buyerStreet"), city: text(formData, "buyerCity"), state: text(formData, "buyerState") || "AZ", zip: text(formData, "buyerZip"), phone: text(formData, "buyerPhone"), email: text(formData, "buyerEmail") }
+      : null,
+    legal: text(formData, "legal"),
+  };
+  if (packet.forms.length === 0) packet.forms = ["purchase_contract"];
+
   const agreement = await prisma.agreement.create({
     data: {
       type: "mls_offer",
       status: "draft",
       address: offer.streetAddress,
       sellers: offer.sellers,
-      companyBuyer: "True Home Capital LLC",
+      companyBuyer: packet.buyer?.name ?? (agent.companyName || "Highlander REI LLC"),
       offerPrice: String(offer.price),
       closingDate: offer.closeOfEscrow,
       earnestMoney: String(offer.earnestMoney),
@@ -47,8 +62,59 @@ export async function saveMlsOffer(formData: FormData) {
       agentPhone: offer.listAgentPhone || null,
       brokerageName: offer.listOffice || null,
       notes: text(formData, "notes") || null,
-      customFields: { mlsOffer: offer, transactionDesk: { template: TD_TEMPLATE, status: "ready" }, offerPipelineStage: "offer_made" },
+      customFields: { mlsOffer: offer, offerPacket: packet, transactionDesk: { template: TD_TEMPLATE, status: "ready" }, offerPipelineStage: "offer_made" },
     },
   });
   redirect(`/admin/offers/new?mls=${encodeURIComponent(mlsNumber)}&saved=${agreement.id}`);
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** Emails the filled offer PDF to the listing agent, from Highlander, with a short cover note. */
+export async function emailOfferPacket(formData: FormData) {
+  await requireAdmin();
+  const id = text(formData, "id");
+  const mls = text(formData, "mls");
+  const back = (q: string) => redirect(`/admin/offers/new?mls=${encodeURIComponent(mls)}&saved=${encodeURIComponent(id)}&${q}`);
+  const key = process.env.RESEND_API_KEY;
+  if (!key) back("mail=nokey");
+
+  let built: Awaited<ReturnType<typeof buildOfferPdf>> = null;
+  try {
+    built = await buildOfferPdf(id);
+  } catch {
+    back("mail=forms");
+  }
+  if (!built) back("mail=missing");
+  const { offer, pdf, fileName, missing, meta, customFields } = built!;
+  const to = offer.listAgentEmail.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) back("mail=noagent");
+
+  const agent = await loadAgent();
+  const from = process.env.RESEND_FROM_EMAIL ?? "noreply@highlanderrei.com";
+  const first = offer.listAgent.trim().split(/\s+/)[0] || "there";
+  const price = offer.price.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const forms = meta.forms.filter((f) => !missing.includes(f)).map((f) => AAR_FORMS[f].name);
+  const sig = [agent.agentName, agent.firmName, agent.agentPhone, agent.agentEmail].filter(Boolean).map(esc).join("<br/>");
+
+  const { error } = await new Resend(key).emails.send({
+    from: agent.agentName ? `${agent.agentName} <${from.replace(/^.*<|>.*$/g, "")}>` : from,
+    to,
+    ...(agent.agentEmail ? { replyTo: agent.agentEmail, cc: agent.agentEmail } : {}),
+    subject: `Offer: ${offer.streetAddress} (${price})`,
+    html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#111110">
+<p>Hi ${esc(first)},</p>
+<p>Attached is our offer on <strong>${esc(offer.streetAddress)}</strong>, ${esc(offer.city)}: ${esc(price)} with close of escrow on ${esc(offer.closeOfEscrow)}.</p>
+<p>Included: ${forms.map(esc).join(", ")}.</p>
+<p>Please confirm you received it. Thank you!</p>
+<p>${sig}</p></div>`,
+    attachments: [{ filename: fileName, content: Buffer.from(pdf) }],
+  });
+  if (error) back("mail=failed");
+
+  await prisma.agreement.update({
+    where: { id },
+    data: { customFields: { ...customFields, offerPacket: { ...meta, emailedTo: to, emailedAt: new Date().toISOString() } } as object },
+  });
+  back("mail=sent");
 }

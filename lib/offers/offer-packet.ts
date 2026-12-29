@@ -1,0 +1,60 @@
+/**
+ * One saved offer (an mls_offer agreement) as a filled Arizona REALTORS® packet: which forms go with it, who
+ * the buyer is, and the finished PDF.
+ */
+import { prisma } from "@/lib/prisma";
+import { isAarFormKey, type AarFormKey } from "./aar-forms";
+import { renderPacket } from "./aar-render";
+import { formFiles, loadAgent } from "./aar-store";
+import { companyBuyer, type OfferAgent, type OfferBuyer } from "./aar-values";
+import type { TdOffer } from "./transaction-desk";
+
+/** Saved with the offer in customFields.offerPacket. `buyer` null means the default buyer (Highlander). */
+export type OfferPacketMeta = {
+  forms: AarFormKey[];
+  buyer: Omit<OfferBuyer, "signs"> | null;
+  legal: string;
+  emailedTo?: string;
+  emailedAt?: string;
+};
+
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+export function readPacketMeta(customFields: unknown): OfferPacketMeta {
+  const m = obj(obj(customFields).offerPacket);
+  const forms = Array.isArray(m.forms) ? m.forms.filter(isAarFormKey) : [];
+  const b = obj(m.buyer);
+  const s = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    forms: forms.length ? forms : ["purchase_contract"],
+    buyer: s(b.name).trim() ? { name: s(b.name), signer: s(b.signer), street: s(b.street), city: s(b.city), state: s(b.state), zip: s(b.zip), phone: s(b.phone), email: s(b.email) } : null,
+    legal: s(m.legal),
+    emailedTo: s(m.emailedTo) || undefined,
+    emailedAt: s(m.emailedAt) || undefined,
+  };
+}
+
+/** An outside buyer never gets a signature typed for them: they sign the offer themselves. */
+export const buyerFor = (meta: OfferPacketMeta, agent: OfferAgent): OfferBuyer =>
+  meta.buyer ? { ...meta.buyer, signs: false } : companyBuyer(agent);
+
+export async function loadOffer(id: string) {
+  const a = await prisma.agreement.findUnique({ where: { id }, select: { id: true, type: true, address: true, customFields: true } });
+  if (!a || a.type !== "mls_offer") return null;
+  const offer = obj(a.customFields).mlsOffer as TdOffer | undefined;
+  if (!offer?.streetAddress) return null;
+  return { id: a.id, offer, meta: readPacketMeta(a.customFields), customFields: obj(a.customFields) };
+}
+
+export const packetFileName = (offer: TdOffer) =>
+  `Offer - ${offer.streetAddress.replace(/[^\w .#-]+/g, "").trim() || "property"}.pdf`;
+
+export async function buildOfferPdf(id: string) {
+  const loaded = await loadOffer(id);
+  if (!loaded) return null;
+  const agent = await loadAgent();
+  const { offer, meta } = loaded;
+  const files = await formFiles(meta.forms);
+  const { pdf, missing } = await renderPacket({ offer, agent, buyer: buyerFor(meta, agent), forms: meta.forms, legal: meta.legal }, files);
+  return { pdf, missing, offer, meta, fileName: packetFileName(offer), customFields: loaded.customFields };
+}

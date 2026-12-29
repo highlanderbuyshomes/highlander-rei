@@ -8,6 +8,9 @@ export type MlsOfferPrefill = {
   city: string;
   county: string;
   zip: string;
+  /** Assessor's parcel number and legal description, when the MLS feed has them. */
+  apn: string;
+  legal: string;
   listPrice: number | null;
   status: string | null;
   listAgent: string;
@@ -38,6 +41,8 @@ export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPr
     city: listing.property.city,
     county: listing.property.county ?? str(raw.CountyOrParish),
     zip: listing.property.zip,
+    apn: str(raw.ParcelNumber),
+    legal: str(raw.TaxLegalDescription),
     listPrice: listing.listPrice,
     status: listing.mlsStatus,
     listAgent: listing.agent?.fullName || str(raw.ListAgentFullName),
