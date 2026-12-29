@@ -6,9 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { PERSONAL_PROPERTY, TD_TEMPLATE, type PersonalProperty, type TdOffer } from "@/lib/offers/transaction-desk";
 import { AAR_FORMS, isAarFormKey } from "@/lib/offers/aar-forms";
-import { loadAgent } from "@/lib/offers/aar-store";
+import { loadAgent, upsertTitlePreset } from "@/lib/offers/aar-store";
 import { loadMlsOfferPrefill } from "@/lib/offers/load-mls-offer";
-import { isAddendumKey, packetForms } from "@/lib/offers/aar-values";
+import { isAddendumKey, packetForms, secondBuyer } from "@/lib/offers/aar-values";
 import { buildOfferPdf, type OfferPacketMeta } from "@/lib/offers/offer-packet";
 
 const money = (v: FormDataEntryValue | null) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -29,6 +29,7 @@ export async function saveMlsOffer(formData: FormData) {
     closeOfEscrow: text(formData, "closeOfEscrow"), inspectionDays: Number(text(formData, "inspectionDays")) || 10,
     offerExpiresDate: text(formData, "offerExpiresDate"), offerExpiresTime: text(formData, "offerExpiresTime") || "5:00 PM",
     titleCompany: text(formData, "titleCompany"), titleOfficer: text(formData, "titleOfficer"), titlePhone: text(formData, "titlePhone"), titleEmail: text(formData, "titleEmail"),
+    titleStreet: text(formData, "titleStreet"), titleCity: text(formData, "titleCity"), titleState: text(formData, "titleState") || "AZ", titleZip: text(formData, "titleZip"),
     warrantyCost: money(formData.get("warrantyCost")), warrantyPaidBy: text(formData, "warrantyPaidBy") === "buyer" ? "buyer" : "seller",
     sellerComp: text(formData, "sellerComp"),
     possession: text(formData, "possession") === "other" ? "other" : "close_of_escrow",
@@ -39,9 +40,18 @@ export async function saveMlsOffer(formData: FormData) {
   const [agent, listing] = await Promise.all([loadAgent(), loadMlsOfferPrefill(mlsNumber).catch(() => null)]);
   const wholesale = formData.get("wholesale") === "on";
   const outside = text(formData, "buyerKind") === "other" && text(formData, "buyerName");
+  const second = text(formData, "buyerKind") === "second";
+  if (formData.get("saveTitle") === "on" && offer.titleCompany) {
+    await upsertTitlePreset({
+      name: offer.titleCompany, officer: offer.titleOfficer, phone: offer.titlePhone, email: offer.titleEmail,
+      street: offer.titleStreet ?? "", city: offer.titleCity ?? "", state: offer.titleState || "AZ", zip: offer.titleZip ?? "",
+    }).catch(() => undefined);
+  }
   const packet: OfferPacketMeta = {
     forms: formData.getAll("forms").filter(isAarFormKey),
-    buyer: outside
+    buyer: second
+      ? secondBuyer(agent)
+      : outside
       ? { name: text(formData, "buyerName"), signer: "", street: text(formData, "buyerStreet"), city: text(formData, "buyerCity"), state: text(formData, "buyerState") || "AZ", zip: text(formData, "buyerZip"), phone: text(formData, "buyerPhone"), email: text(formData, "buyerEmail") }
       : null,
     legal: text(formData, "legal"),

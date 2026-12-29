@@ -5,7 +5,7 @@
 import { get, put } from "@vercel/blob";
 import { kvGet, kvSet } from "@/lib/hub/db";
 import { AAR_FORM_ORDER, type AarFormKey } from "./aar-forms";
-import { EMPTY_AGENT, type OfferAgent } from "./aar-values";
+import { EMPTY_AGENT, type OfferAgent, type TitlePreset } from "./aar-values";
 import type { FormFile } from "./aar-render";
 
 export const OFFER_AGENT_KEY = "offer_agent";
@@ -20,6 +20,24 @@ export async function loadAgent(): Promise<OfferAgent> {
 }
 
 export const saveAgent = (agent: OfferAgent) => kvSet(OFFER_AGENT_KEY, agent);
+
+export const OFFER_TITLE_KEY = "offer_title_companies";
+
+export async function loadTitlePresets(): Promise<TitlePreset[]> {
+  const saved = await kvGet<TitlePreset[]>(OFFER_TITLE_KEY).catch(() => null);
+  return Array.isArray(saved) ? [...saved].sort((a, b) => a.name.localeCompare(b.name)) : [];
+}
+
+export const saveTitlePresets = (list: TitlePreset[]) => kvSet(OFFER_TITLE_KEY, list.slice(0, 50));
+
+/** Adds a title company, or updates the one with the same name. */
+export async function upsertTitlePreset(p: Omit<TitlePreset, "id">): Promise<void> {
+  const list = await loadTitlePresets();
+  const i = list.findIndex((x) => x.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+  if (i >= 0) list[i] = { ...list[i], ...p };
+  else list.push({ ...p, id: crypto.randomUUID() });
+  await saveTitlePresets(list);
+}
 
 export async function loadForms(): Promise<StoredForms> {
   return (await kvGet<StoredForms>(OFFER_FORMS_KEY).catch(() => null)) ?? {};
