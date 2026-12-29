@@ -1,0 +1,24 @@
+name: Offer follow-ups
+
+# Sends due offer follow-up emails (E-Sign → Offer History). Hourly on weekdays; the endpoint itself only
+# sends during Arizona business hours. The repo is public: the endpoint returns counts only.
+on:
+  schedule:
+    - cron: "5 15-23 * * 1-5"
+  workflow_dispatch:
+
+concurrency:
+  group: offer-followups
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Send due follow-ups
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 300 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://highlanderrei.com/api/cron/offer-followups"

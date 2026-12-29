@@ -1,15 +1,20 @@
-// E-Sign's Documents / Templates tabs and the New agreement button, in a row under the admin header.
+// E-Sign's sections, each its own page: Dashboard, Generate Offer, Offer History and Documents. Templates live
+// in Settings → Templates.
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { SubTabs } from "../../hub-nav";
 import { btnPrimary } from "../../_ui/look";
 
-export function ESignHeader({ activeTab }: { activeTab: "agreements" | "templates" }) {
-  const TABS = [
-    { key: "agreements", label: "Documents", href: "/admin/agreements" },
-    { key: "templates", label: "Templates", href: "/admin/agreements?tab=templates" },
-  ];
+export type ESignTab = "dashboard" | "generate" | "history" | "documents";
 
+const TABS: { key: ESignTab; label: string; href: string }[] = [
+  { key: "dashboard", label: "Dashboard", href: "/admin/agreements/dashboard" },
+  { key: "generate", label: "Generate Offer", href: "/admin/agreements/generate" },
+  { key: "history", label: "Offer History", href: "/admin/agreements/history" },
+  { key: "documents", label: "Documents", href: "/admin/agreements" },
+];
+
+export function ESignHeader({ activeTab }: { activeTab: ESignTab }) {
   return (
     <div className="border-b border-line bg-white">
       <SubTabs

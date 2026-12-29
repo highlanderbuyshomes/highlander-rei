@@ -1,6 +1,7 @@
 "use server";
 
 import { offerAgreementFields, prepareOfferForSigning } from "@/lib/offers/offer-esign-store";
+import { ensureFollowUp, kindFor } from "@/lib/offers/followup";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { put } from "@vercel/blob";
@@ -928,6 +929,8 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
     where: { id: agreementId },
     data:  { status: "sent" },
   });
+  // Offers to sellers get follow-up emails until they sign (E-Sign → Offer History).
+  if (agreement.type !== "listing") await ensureFollowUp(agreementId, kindFor(agreement.type)).catch(() => undefined);
 
   revalidatePath("/admin/agreements");
   revalidatePath(`/admin/agreements/${agreementId}`);

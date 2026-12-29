@@ -138,3 +138,8 @@
 .offerSubhead { margin: 16px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #8a8a84; }
 .offerFormList + .offerGrid, .offerGrid + .offerFormList { margin-top: 12px; }
 .offerHint { margin: 12px 0 0; color: #8a8a84; font-size: 12px; }
+.offerMatches { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.offerMatches li + li { border-top: 1px solid #ececea; }
+.offerMatches a { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; color: inherit; text-decoration: none; font-size: 13px; }
+.offerMatches a:hover strong { text-decoration: underline; }
+.offerMatches span { color: #8a8a84; font-size: 12px; }

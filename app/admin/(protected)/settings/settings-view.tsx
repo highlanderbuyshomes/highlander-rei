@@ -18,7 +18,7 @@ import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pill, subTab, subTabRow } from "../_ui/look";
 
-export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "arv" | "offers";
+export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "arv" | "offers" | "templates";
 
 const TABS: { key: SettingsTab; label: string }[] = [
   { key: "password", label: "Password" },
@@ -29,6 +29,7 @@ const TABS: { key: SettingsTab; label: string }[] = [
   { key: "numbers", label: "Phone Numbers" },
   { key: "arv", label: "ARV Accuracy" },
   { key: "offers", label: "Offer Forms" },
+  { key: "templates", label: "Templates" },
 ];
 
 const errorMsg: Record<string, string> = {
@@ -69,6 +70,8 @@ export function SettingsView(p: {
   grok?: { url: string | null; xaiReady: boolean } | null;
   /** Settings → Offer forms: the agent profile and uploaded blank forms. */
   offerSetup?: { agent: OfferAgent; forms: StoredForms; titles: TitlePreset[] } | null;
+  /** E-Sign agreement templates (server-rendered, passed in from page.tsx). */
+  templates?: React.ReactNode;
 }) {
   const { tab, success, error } = p;
   return (
@@ -218,6 +221,8 @@ export function SettingsView(p: {
         {tab === "dialer" && p.dialerOutcomes && <DialerOutcomesPanel outcomes={p.dialerOutcomes} ok={success} err={error} />}
 
         {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} setup={p.numberSetup ?? null} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} ok={success} err={error} />}
+
+        {tab === "templates" && p.templates}
 
         {tab === "offers" && p.offerSetup && <OfferFormsPanel agent={p.offerSetup.agent} forms={p.offerSetup.forms} titles={p.offerSetup.titles} ok={success} err={error} />}
 
