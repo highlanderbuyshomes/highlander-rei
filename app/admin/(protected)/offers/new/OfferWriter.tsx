@@ -60,13 +60,6 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
 
   return (
     <main className={styles.shell}>
-      <header className={styles.header}>
-        <div>
-          <h1>Generate Offer</h1>
-          <p>Arizona REALTORS® forms, filled by Highlander</p>
-        </div>
-        <Link className={styles.newOffer} href="/admin/agreements/history">Offer History</Link>
-      </header>
 
       <div className={styles.offerPage}>
         <form action={GENERATE_PATH} className={styles.offerLookup}>
@@ -80,7 +73,7 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
             {matches.map((m) => (
               <li key={m.mlsNumber}>
                 <Link href={`${GENERATE_PATH}?mls=${encodeURIComponent(m.mlsNumber)}`}>
-                  <strong>{m.property.streetAddress}, {m.property.city} {m.property.zip}</strong>
+                  <strong>{m.property.streetAddress.toLowerCase().includes(m.property.city.toLowerCase()) ? m.property.streetAddress : `${m.property.streetAddress}, ${m.property.city} ${m.property.zip}`}</strong>
                   <span>MLS {m.mlsNumber} · {m.mlsStatus ?? "—"} · {money(m.listPrice)}</span>
                 </Link>
               </li>

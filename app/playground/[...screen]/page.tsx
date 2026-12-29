@@ -85,7 +85,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
       return (
         <Shell active="sign" title="E-Sign">
           <div className="flex min-h-[calc(100vh-56px)] flex-col bg-canvas">
-            <ESignHeader activeTab="documents" />
+            <ESignHeader title={templates ? "Templates" : "Documents"} />
             {body}
           </div>
         </Shell>

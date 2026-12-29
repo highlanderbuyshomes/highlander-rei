@@ -7,6 +7,7 @@
  * it from the layout (wrapped in <ShellHeader>).
  */
 
+import { ESIGN_PAGES, esignPageFor } from "./agreements/_ui/esign-header";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -88,7 +89,7 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
           </div>
           {navItemsFor(role).map((p) => {
             const on = p.key === active;
-            return (
+            const link = (
               <Link key={p.key} href={p.href} onClick={() => setOpen(false)} aria-current={on ? "page" : undefined} className={item(on)}>
                 <span className={badge(on)}>
                   <Icon size={17}>{p.icon}</Icon>
@@ -96,6 +97,22 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
                 <span className="font-medium">{p.label}</span>
                 {on && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-light" />}
               </Link>
+            );
+            // The current page's sections (E-Sign's pages, the boards …) under it, since phones have no hover.
+            const subs = on ? SUBMENUS[p.key]?.items : undefined;
+            return subs ? (
+              <div key={p.key}>
+                {link}
+                <div className="mb-1 ml-11 flex flex-col">
+                  {subs.map((s) => (
+                    <Link key={s.key} href={s.href} onClick={() => setOpen(false)} className="rounded-md px-2 py-1.5 text-sm text-ink/75 hover:bg-canvas hover:text-ink">
+                      {s.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              link
             );
           })}
         </nav>
@@ -182,6 +199,11 @@ const SUBMENUS: Partial<Record<AdminPage, { items: readonly Sub[]; current: (pat
       },
     ]),
   ),
+  // E-Sign's pages pop out from the rail; each is its own page.
+  sign: {
+    items: ESIGN_PAGES,
+    current: (path: string) => esignPageFor(path),
+  },
   marketing: {
     items: [
       { key: "email", label: "Email Marketing", href: "/admin/marketing" },

@@ -1,32 +1,34 @@
-// E-Sign's sections, each its own page: Dashboard, Generate Offer, Offer History and Documents. Templates live
-// in Settings → Templates.
-import Link from "next/link";
-import { Plus } from "lucide-react";
-import { SubTabs } from "../../hub-nav";
-import { btnPrimary } from "../../_ui/look";
+// The heading on each E-Sign page. E-Sign's pages (Dashboard, Generate Offer, Offer History, Documents) are
+// separate pages reached from the left menu, not tabs.
+import type { ReactNode } from "react";
 
 export type ESignTab = "dashboard" | "generate" | "history" | "documents";
 
-const TABS: { key: ESignTab; label: string; href: string }[] = [
+export const ESIGN_PAGES: { key: ESignTab; label: string; href: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/admin/agreements/dashboard" },
   { key: "generate", label: "Generate Offer", href: "/admin/agreements/generate" },
   { key: "history", label: "Offer History", href: "/admin/agreements/history" },
   { key: "documents", label: "Documents", href: "/admin/agreements" },
 ];
 
-export function ESignHeader({ activeTab }: { activeTab: ESignTab }) {
+/** Which E-Sign page a path is. */
+export function esignPageFor(path: string): ESignTab {
+  if (path.startsWith("/admin/agreements/dashboard")) return "dashboard";
+  if (path.startsWith("/admin/agreements/generate")) return "generate";
+  if (path.startsWith("/admin/agreements/history")) return "history";
+  return "documents";
+}
+
+export function ESignHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <div className="border-b border-line bg-white">
-      <SubTabs
-        label="E-Sign sections"
-        items={TABS.map((t) => ({ ...t, on: t.key === activeTab }))}
-        right={
-          <Link href="/admin/agreements/new" className={`${btnPrimary} my-1.5 h-8 px-3`}>
-            <Plus className="h-4 w-4" strokeWidth={2} />
-            New agreement
-          </Link>
-        }
-      />
+      <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold text-ink">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      </div>
     </div>
   );
 }
