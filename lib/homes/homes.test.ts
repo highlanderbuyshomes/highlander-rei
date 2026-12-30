@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { homesEmail } from "./emails";
+import { homeTypes, misfit, searchFromBuyBox, searchReady, type ListingFacts } from "./search";
+import { applyEvent, searchTitle, type HomeBuyer } from "./store";
+
+const box = {
+  id: "g:abc",
+  cities: ["Avondale", "85323"],
+  counties: ["Maricopa County"],
+  priceRanges: ["$300k - $400k"],
+  minBeds: 3,
+  minBaths: 2,
+  minSqft: 1500,
+  maxSqft: null,
+  minYear: null,
+  propertyTypes: ["Single Family", "Land"],
+};
+
+const home: ListingFacts = {
+  mls: "7000001", status: "Active", price: 365000, listDate: "2026-12-28T00:00:00Z", address: "123 W Main St", city: "Avondale", zip: "85323",
+  county: "Maricopa", beds: 3, baths: 2, sqft: 1620, lotSqft: 6000, yearBuilt: 2004, subType: "Single Family Residence", pool: false, dom: 2,
+  remarks: "", office: "Sample Realty", latitude: null, longitude: null,
+};
+
+describe("searchFromBuyBox", () => {
+  it("turns a buy box into a home search", () => {
+    const s = searchFromBuyBox(box);
+    expect(s.cities).toEqual(["Avondale"]);
+    expect(s.zips).toEqual(["85323"]);
+    expect(s.counties).toEqual(["Maricopa"]);
+    expect([s.priceMin, s.priceMax]).toEqual([300000, 400000]);
+    expect(s.types).toEqual(["house"]);
+    expect(searchReady(s)).toBe(true);
+    expect(searchTitle({ ...s, counties: [], zips: [] })).toBe("3+ bd · 2+ ba · 1,500+ sq ft · under $400K in Avondale");
+  });
+
+  it("needs an area", () => {
+    expect(searchReady(searchFromBuyBox({ ...box, cities: [], counties: [] }))).toBe(false);
+  });
+});
+
+describe("misfit", () => {
+  const s = searchFromBuyBox({ ...box, counties: [] });
+  it("accepts a home that fits", () => expect(misfit(home, s)).toBeNull());
+  it("checks each rule", () => {
+    expect(misfit({ ...home, city: "Goodyear", zip: "85338" }, s)).toBe("area");
+    expect(misfit({ ...home, price: 420000 }, s)).toBe("price");
+    expect(misfit({ ...home, beds: 2 }, s)).toBe("beds");
+    expect(misfit({ ...home, baths: 1.5 }, s)).toBe("baths");
+    expect(misfit({ ...home, sqft: 1200 }, s)).toBe("sqft");
+    expect(misfit({ ...home, subType: "Condominium" }, s)).toBe("type");
+  });
+  it("matches a zip in the buy box", () => expect(misfit({ ...home, city: "Phoenix" }, s)).toBeNull());
+  it("reads property types", () => expect(homeTypes(["Townhome", "Condo", "Duplex"])).toEqual(["townhouse", "condo"]));
+});
+
+describe("applyEvent", () => {
+  const blank = (): HomeBuyer => ({ id: "g:1", token: "t".repeat(16), name: "A", email: "", phone: "", alerts: "off", createdAt: "", lastAlertAt: null, lastCheckedAt: null, lastSeenAt: null, sent: [], saved: [], passed: [], events: [] });
+  it("keeps saved and passed apart", () => {
+    const b = blank();
+    applyEvent(b, "1", "save");
+    applyEvent(b, "1", "pass");
+    expect(b.saved).toEqual([]);
+    expect(b.passed).toEqual(["1"]);
+  });
+  it("counts a quick reopen as one view", () => {
+    const b = blank();
+    applyEvent(b, "1", "view", "2026-12-30T10:00:00Z");
+    applyEvent(b, "1", "view", "2026-12-30T10:20:00Z");
+    applyEvent(b, "1", "view", "2026-12-30T12:00:00Z");
+    expect(b.events.filter((e) => e.kind === "view")).toHaveLength(2);
+  });
+});
+
+describe("homesEmail", () => {
+  const brand = { name: "Steven Culebro", first: "Steven", phone: "602-555-0100", email: "s@example.com", brokerage: "eXp Realty", license: "", initials: "SC" };
+  it("shows each home with its listing office and a link to the page", () => {
+    const m = homesEmail({ brand, firstName: "Azuvena", kind: "welcome", searchTitle: "3+ bd in Avondale", homes: [{ ...home, photo: "https://cdn.example/1.jpg", url: "https://x/homes/t/7000001" }], total: 12, link: "https://x/homes/t" });
+    expect(m.subject).toBe("Azuvena, your home search is ready");
+    expect(m.html).toContain("$365,000");
+    expect(m.html).toContain("Listing courtesy of Sample Realty");
+    expect(m.html).toContain("See all 12 homes");
+    expect(m.html).toContain("STEVEN CULEBRO");
+  });
+  it("marks a test copy", () => {
+    const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", searchTitle: "x", homes: [{ ...home, photo: null, url: "u" }], total: 1, link: "l", test: { buyerName: "Azuvena Quijada" } });
+    expect(m.subject).toBe("[Test] 1 new home for you in Avondale");
+    expect(m.html).toContain("exactly what Azuvena Quijada would receive");
+  });
+});

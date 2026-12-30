@@ -1,0 +1,25 @@
+name: Home alerts
+
+# Emails retail buyers (Marketing → Home alerts) the new listings that fit their buy box, after the hourly
+# MLS sync. Instant alerts go any hour 6am–9pm Arizona time; daily ones at 7am. The repo is public: the
+# endpoint returns counts only.
+on:
+  schedule:
+    - cron: "45 13-23,0-4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: home-alerts
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Send home alerts
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 300 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://highlanderrei.com/api/cron/home-alerts"

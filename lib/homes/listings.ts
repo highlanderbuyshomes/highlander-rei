@@ -1,0 +1,137 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { kvGet, kvSet } from "@/lib/hub/db";
+import { DEFAULT_API_URL, isResoConfigured } from "@/lib/integrations/reso";
+import { misfit, type ListingFacts } from "./search";
+import type { HomeSearch } from "./store";
+
+// Listings for a home search, from the hourly ARMLS sync (MlsListing + Property),
+// plus photos fetched from the feed on demand and cached.
+
+/** What a buyer can still get: on the market or coming soon. */
+export const FOR_SALE = ["Active", "Coming Soon"];
+
+const insensitive = (v: string) => ({ equals: v, mode: "insensitive" as const });
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+type Row = Prisma.MlsListingGetPayload<{ include: { property: true } }>;
+
+export function factsOf(r: Row): ListingFacts {
+  const raw = (r.rawJson ?? {}) as Record<string, unknown>;
+  const praw = (r.property.rawJson ?? {}) as Record<string, unknown>;
+  const pool = [raw.PoolPrivateYN, praw.PoolPrivateYN, raw.PrivatePoolYN, praw.PrivatePoolYN].some((v) => v === true || v === "Y" || v === "Yes");
+  return {
+    mls: r.mlsNumber,
+    status: r.mlsStatus ?? "",
+    price: r.listPrice,
+    listDate: r.listDate ? r.listDate.toISOString() : null,
+    address: r.property.streetAddress,
+    city: r.property.city,
+    zip: r.property.zip,
+    county: r.property.county,
+    beds: r.property.beds,
+    baths: r.property.baths,
+    sqft: r.property.sqft,
+    lotSqft: r.property.lotSqft,
+    yearBuilt: r.property.yearBuilt,
+    subType: r.property.propertyType ?? str(raw.PropertySubType),
+    pool,
+    dom: r.dom ?? num(raw.DaysOnMarket),
+    remarks: str(raw.PublicRemarks) || str(raw.Remarks),
+    office: str(raw.ListOfficeName),
+    latitude: r.property.latitude,
+    longitude: r.property.longitude,
+  };
+}
+
+/** Homes for sale that fit the search, newest first. `since` keeps only ones listed on or after it. */
+export async function homesFor(s: HomeSearch, opts: { since?: Date; limit?: number } = {}): Promise<ListingFacts[]> {
+  const area: Prisma.PropertyWhereInput[] = [
+    ...s.cities.map((c) => ({ city: insensitive(c) })),
+    ...s.counties.map((c) => ({ county: insensitive(c) })),
+    ...s.zips.map((z) => ({ zip: { startsWith: z } })),
+  ];
+  if (!area.length) return [];
+  const rows = await prisma.mlsListing.findMany({
+    where: {
+      mlsStatus: { in: FOR_SALE },
+      ...(s.priceMin != null || s.priceMax != null ? { listPrice: { ...(s.priceMin != null ? { gte: s.priceMin } : {}), ...(s.priceMax != null ? { lte: s.priceMax } : {}) } } : {}),
+      ...(opts.since ? { listDate: { gte: opts.since } } : {}),
+      property: {
+        OR: area,
+        ...(s.bedsMin != null ? { beds: { gte: s.bedsMin } } : {}),
+        ...(s.bathsMin != null ? { baths: { gte: s.bathsMin } } : {}),
+        ...(s.sqftMin != null || s.sqftMax != null ? { sqft: { ...(s.sqftMin != null ? { gte: s.sqftMin } : {}), ...(s.sqftMax != null ? { lte: s.sqftMax } : {}) } } : {}),
+      },
+    },
+    include: { property: true },
+    orderBy: [{ listDate: "desc" }, { updatedAt: "desc" }],
+    take: Math.min(400, (opts.limit ?? 60) * 3),
+  });
+  // Leased land (park homes) isn't a home a retail buyer can finance.
+  const owned = rows.filter((r) => {
+    const raw = (r.rawJson ?? {}) as Record<string, unknown>;
+    return raw.LandLeaseYN !== true && !/land lease|leasehold/i.test(str(raw.Ownership));
+  });
+  return owned.map(factsOf).filter((l) => !misfit(l, s)).slice(0, opts.limit ?? 60);
+}
+
+export async function homeByMls(mls: string): Promise<ListingFacts | null> {
+  const r = await prisma.mlsListing.findUnique({ where: { mlsNumber: mls }, include: { property: true } });
+  return r ? factsOf(r) : null;
+}
+
+// ── Photos ───────────────────────────────────────────────────────────────────
+
+type PhotoCache = Record<string, { at: number; urls: string[] }>;
+const PHOTOS_KEY = "home_photos";
+const PHOTO_TTL = 12 * 3_600_000;
+const MAX_PHOTOS = 30;
+
+type ResoMedia = { MediaURL?: string; Order?: number; MediaCategory?: string; MediaType?: string };
+
+async function fetchPhotos(mlsNumbers: string[]): Promise<Record<string, string[]>> {
+  const out: Record<string, string[]> = {};
+  if (!isResoConfigured() || !mlsNumbers.length) return out;
+  const apiUrl = (process.env.RESO_API_URL || DEFAULT_API_URL).replace(/\/$/, "");
+  for (let i = 0; i < mlsNumbers.length; i += 20) {
+    const ids = mlsNumbers.slice(i, i + 20).map((m) => `'${m.replace(/'/g, "''")}'`).join(",");
+    const base = `${apiUrl}/Property?$filter=${encodeURIComponent(`ListingId in (${ids})`)}&$expand=Media&$top=20`;
+    const get = (u: string) => fetch(u, { headers: { Authorization: `Bearer ${process.env.RESO_ACCESS_TOKEN}`, Accept: "application/json" }, cache: "no-store" });
+    try {
+      // Ask for just the photos; if the feed won't $select alongside $expand, take the whole listing.
+      let res = await get(`${base}&$select=ListingId,Media`);
+      if (!res.ok) res = await get(base);
+      if (!res.ok) continue;
+      const body = (await res.json()) as { value?: { ListingId?: string; Media?: ResoMedia[] }[] };
+      for (const p of body.value ?? []) {
+        if (!p.ListingId) continue;
+        out[p.ListingId] = (p.Media ?? [])
+          .filter((m) => m.MediaURL && !/video|tour|document|pdf/i.test(`${m.MediaCategory ?? ""} ${m.MediaType ?? ""}`))
+          .sort((a, b) => (a.Order ?? 0) - (b.Order ?? 0))
+          .map((m) => m.MediaURL!)
+          .slice(0, MAX_PHOTOS);
+      }
+    } catch {
+      // No photos is a placeholder card, not a broken page.
+    }
+  }
+  return out;
+}
+
+/** Photo URLs per MLS number (cached 12 hours). Listings the feed has no photos for map to []. */
+export async function photosFor(mlsNumbers: string[]): Promise<Record<string, string[]>> {
+  const now = Date.now();
+  const cache = (await kvGet<PhotoCache>(PHOTOS_KEY).catch(() => null)) ?? {};
+  const stale = mlsNumbers.filter((m) => !cache[m] || now - cache[m].at > PHOTO_TTL);
+  if (stale.length) {
+    const fresh = await fetchPhotos(stale);
+    for (const m of stale) if (fresh[m] || !cache[m]) cache[m] = { at: now, urls: fresh[m] ?? cache[m]?.urls ?? [] };
+    // Keep the cache small: drop entries nobody has asked for in three days.
+    for (const [m, v] of Object.entries(cache)) if (now - v.at > 3 * 24 * 3_600_000) delete cache[m];
+    await kvSet(PHOTOS_KEY, cache).catch(() => {});
+  }
+  return Object.fromEntries(mlsNumbers.map((m) => [m, cache[m]?.urls ?? []]));
+}
