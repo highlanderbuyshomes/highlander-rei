@@ -8,13 +8,23 @@ import type { HomeBuyer } from "./store";
 
 export type AgentBrand = { name: string; first: string; phone: string; email: string; brokerage: string; license: string; initials: string };
 
+/** "2134793113" → "(213) 479-3113". */
+export function prettyPhone(p: string): string {
+  const d = p.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p.trim();
+}
+
+/**
+ * Steven Culebro as retail buyers see him (pages and emails). The phone is stevenculebro.com's public line,
+ * not the offer-writing agent phone in Settings; HOMES_AGENT_PHONE overrides it.
+ */
 export async function agentBrand(): Promise<AgentBrand> {
   const a = await loadAgent().catch(() => null);
   const name = a?.agentName?.trim() || "Steven Culebro";
   return {
     name,
     first: name.split(/\s+/)[0],
-    phone: a?.agentPhone?.trim() ?? "",
+    phone: prettyPhone(process.env.HOMES_AGENT_PHONE || "(602) 780-1049"),
     email: a?.agentEmail?.trim() ?? "",
     brokerage: a?.firmName?.trim() ?? "",
     license: a?.agentLicense?.trim() ?? "",

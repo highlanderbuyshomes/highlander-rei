@@ -55,9 +55,9 @@ export function homesEmail(i: {
 ${i.test ? `<div style="background:${SC.accent};color:#0a0e1a;font-size:13px;padding:10px 16px;text-align:center">Test copy: this is exactly what ${esc(i.test.buyerName)} would receive.</div>` : ""}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SC.bg}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:584px">
-  <tr><td style="background:${SC.bar};padding:20px 24px">
-    <img src="${LOGO}" height="44" alt="${esc(i.brand.name)} Real Estate" style="display:inline-block;height:44px;width:auto;border:0;vertical-align:middle">
-    <span style="display:inline-block;vertical-align:middle;margin-left:14px;padding-left:14px;border-left:1px solid rgba(255,255,255,0.25);font-size:11px;letter-spacing:2px;color:#ffffff">${i.brand.brokerage ? esc(i.brand.brokerage.toUpperCase()) : "REALTOR®"}</span>
+  <tr><td style="background:${SC.paper};padding:20px 24px;border-bottom:1px solid ${SC.line}">
+    <img src="${LOGO}" height="48" alt="${esc(i.brand.name)} Real Estate" style="display:inline-block;height:48px;width:auto;border:0;vertical-align:middle">
+    <span style="display:inline-block;vertical-align:middle;margin-left:14px;padding-left:14px;border-left:1px solid ${SC.line};font-size:11px;letter-spacing:2px;color:${SC.ink}">${i.brand.brokerage ? esc(i.brand.brokerage.toUpperCase()) : "REALTOR®"}</span>
   </td></tr>
   <tr><td style="background:${SC.paper};padding:30px 24px 10px">
     <div style="font-size:11px;letter-spacing:2px;color:${SC.accent};text-transform:uppercase">&#8212;&#8212;&nbsp; ${i.kind === "welcome" ? "Your private home search" : "New on the market"}</div>
