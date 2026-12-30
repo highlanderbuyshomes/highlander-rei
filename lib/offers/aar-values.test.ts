@@ -42,6 +42,7 @@ describe("form positions", () => {
     const full = input({
       forms: [...AAR_FORM_ORDER], offer: { ...offer, sellers: "Sam Seller", inspectionDays: 7 }, legal: "Lot 1",
       wholesale: true, sewer: "sewer", listing: { agentMls: "jl1", agentLicense: "SA9", officeMls: "lc01" },
+      buyer2: { ...companyBuyer(agent), name: "Second Buyer LLC", signer: "Sam Second" },
     });
     for (const key of AAR_FORM_ORDER) {
       const values = formValues(key, full);
@@ -200,5 +201,21 @@ describe("helpers", () => {
   it("reads saved packet details safely", () => {
     expect(readPacketMeta(null)).toMatchObject({ forms: ["purchase_contract"], buyer: null, legal: "", wholesale: false, additionalTerms: "", sewer: "" });
     expect(readPacketMeta({ offerPacket: { forms: ["seller_comp", "bogus"] } }).forms).toEqual(["seller_comp"]);
+  });
+});
+
+describe("two buyers", () => {
+  it("names both, types Highlander's signature, and leaves True Home Capital's for E-Sign", () => {
+    const v = formValues("purchase_contract", input({ buyer: companyBuyer(agent), buyer2: { ...secondBuyer(agent), signs: false } }));
+    expect(v.buyerName).toBe("Highlander REI LLC and True Home Capital LLC");
+    expect(v.buyerSign).toBe("Pat Agent");
+    expect(v.buyer2Printed).toBe("True Home Capital LLC, by Fatthi Sadeddin");
+    expect(v.buyer2Sign).toBeUndefined();
+    expect(v.buyer2Initials).toBeUndefined();
+  });
+  it("reads buyer 2 back from a saved offer", () => {
+    const meta = readPacketMeta({ offerPacket: { forms: ["purchase_contract"], buyer2: { company: true } } });
+    expect(meta.buyer2?.company).toBe(true);
+    expect(readPacketMeta({ offerPacket: {} }).buyer2).toBe(null);
   });
 });

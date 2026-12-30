@@ -13,6 +13,8 @@ import type { TdOffer } from "./transaction-desk";
 export type OfferPacketMeta = {
   forms: AarFormKey[];
   buyer: Omit<OfferBuyer, "signs"> | null;
+  /** A second buyer: Highlander itself (`company`), True Home Capital, or anyone else. Null for one buyer. */
+  buyer2: (Omit<OfferBuyer, "signs"> & { company?: boolean }) | null;
   legal: string;
   wholesale: boolean;
   additionalTerms: string;
@@ -36,6 +38,11 @@ export function readPacketMeta(customFields: unknown): OfferPacketMeta {
   return {
     forms: forms.length ? forms : ["purchase_contract"],
     buyer: s(b.name).trim() ? { name: s(b.name), signer: s(b.signer), street: s(b.street), city: s(b.city), state: s(b.state), zip: s(b.zip), phone: s(b.phone), email: s(b.email) } : null,
+    buyer2: (() => {
+      const b2 = obj(m.buyer2);
+      if (b2.company === true) return { name: "", signer: "", street: "", city: "", state: "", zip: "", phone: "", email: "", company: true };
+      return s(b2.name).trim() ? { name: s(b2.name), signer: s(b2.signer), street: s(b2.street), city: s(b2.city), state: s(b2.state), zip: s(b2.zip), phone: s(b2.phone), email: s(b2.email) } : null;
+    })(),
     legal: s(m.legal),
     wholesale: m.wholesale === true,
     additionalTerms: s(m.additionalTerms),
@@ -53,6 +60,18 @@ export function readPacketMeta(customFields: unknown): OfferPacketMeta {
 /** An outside buyer never gets a signature typed for them: they sign the offer themselves. */
 export const buyerFor = (meta: OfferPacketMeta, agent: OfferAgent): OfferBuyer =>
   meta.buyer ? { ...meta.buyer, signs: false } : companyBuyer(agent);
+
+/** The second buyer, if any. Highlander as buyer 2 is signed like buyer 1; anyone else signs through E-Sign. */
+export function buyer2For(meta: OfferPacketMeta, agent: OfferAgent): OfferBuyer | null {
+  if (!meta.buyer2) return null;
+  if (meta.buyer2.company) return companyBuyer(agent);
+  const { company: _company, ...b } = meta.buyer2;
+  void _company;
+  return { ...b, signs: false };
+}
+
+/** Does buyer 2 sign through E-Sign (anyone but Highlander itself)? */
+export const buyer2SignsInEsign = (meta: OfferPacketMeta) => !!meta.buyer2 && !meta.buyer2.company;
 
 export async function loadOffer(id: string) {
   const a = await prisma.agreement.findUnique({ where: { id }, select: { id: true, type: true, address: true, customFields: true } });
@@ -73,7 +92,7 @@ export async function buildOfferPdf(id: string) {
   const forms = packetForms(meta.forms, meta.wholesale);
   const files = await formFiles(forms);
   const { pdf, missing, layout } = await renderPacket({
-    offer, agent, buyer: buyerFor(meta, agent), forms, legal: meta.legal,
+    offer, agent, buyer: buyerFor(meta, agent), buyer2: buyer2For(meta, agent), forms, legal: meta.legal,
     wholesale: meta.wholesale, additionalTerms: meta.additionalTerms, sewer: meta.sewer, listing: meta.listing,
     addenda: meta.addenda, addendaOther: meta.addendaOther, yearBuilt: meta.yearBuilt, hoa: meta.hoa,
   }, files);

@@ -90,6 +90,8 @@ export type PacketInput = {
   offer: TdOffer;
   agent: OfferAgent;
   buyer: OfferBuyer;
+  /** A second buyer on the same offer, e.g. Highlander REI LLC and True Home Capital LLC together. */
+  buyer2?: OfferBuyer | null;
   forms: AarFormKey[];
   /** Legal description, when known (Premises line 7). */
   legal?: string;
@@ -232,9 +234,27 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
     set(`${prefix}Sign`, who);
     set(`${prefix}SignDate`, signDate);
   };
+  const b2 = input.buyer2 ?? null;
+  /** Both buyers' names for the "BUYER:" lines. */
+  const buyerNames = b2 ? `${b.name} and ${b2.name}` : b.name;
+  /** Buyer 2's signature block, typed only when Highlander may sign for them. */
+  const buyer2 = (opts: { printed?: boolean; address?: boolean; initials?: boolean }) => {
+    if (!b2) return;
+    if (b2.signs) {
+      set("buyer2Sign", b2.signer || b2.name);
+      set("buyer2SignDate", signDate);
+      if (opts.initials) set("buyer2Initials", initialsOf(b2.signer || b2.name));
+    }
+    if (opts.printed) set("buyer2Printed", b2.signer && b2.signer !== b2.name ? `${b2.name}, by ${b2.signer}` : b2.name);
+    if (opts.address) {
+      set("buyer2Address", b2.street);
+      set("buyer2CityStateZip", cityStateZip(b2.city, b2.state, b2.zip));
+    }
+  };
 
   if (form === "purchase_contract") {
-    set("buyerName", b.name);
+    set("buyerName", buyerNames);
+    buyer2({ printed: true, address: true, initials: true });
     if (o.sellers.trim()) set("sellerNames", o.sellers);
     else out.sellerIn9c = X;
     set("street", o.streetAddress);
@@ -314,7 +334,8 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
   }
 
   if (form === "additional_clause") {
-    set("buyerName", b.name);
+    set("buyerName", buyerNames);
+    buyer2({ printed: true, initials: !!input.wholesale });
     set("sellerNames", o.sellers);
     set("premises", premises);
     set("date", fullMdy(today));
@@ -330,7 +351,8 @@ export function formValues(form: AarFormKey, input: PacketInput): Record<string,
   if (form === "seller_comp") {
     out.originBuyer = X;
     set("date", fullMdy(today));
-    set("buyerName", b.name);
+    set("buyerName", buyerNames);
+    buyer2({});
     set("sellerNames", o.sellers);
     set("premises", premises);
     const comp = parseComp(o.sellerComp);

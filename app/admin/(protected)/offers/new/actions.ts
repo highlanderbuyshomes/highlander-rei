@@ -76,6 +76,16 @@ export async function saveMlsOffer(formData: FormData) {
       : outside
       ? { name: text(formData, "buyerName"), signer: "", street: text(formData, "buyerStreet"), city: text(formData, "buyerCity"), state: text(formData, "buyerState") || "AZ", zip: text(formData, "buyerZip"), phone: text(formData, "buyerPhone"), email: text(formData, "buyerEmail") }
       : null,
+    buyer2: (() => {
+      const k = text(formData, "buyer2Kind");
+      // The same entity twice is one buyer.
+      if (k && k !== "other" && k === text(formData, "buyerKind")) return null;
+      if (k === "company") return { name: "", signer: "", street: "", city: "", state: "", zip: "", phone: "", email: "", company: true };
+      if (k === "second") return secondBuyer(agent);
+      if (k === "other" && text(formData, "buyer2Name"))
+        return { name: text(formData, "buyer2Name"), signer: "", street: text(formData, "buyer2Street"), city: text(formData, "buyer2City"), state: "AZ", zip: text(formData, "buyer2Zip"), phone: text(formData, "buyer2Phone"), email: text(formData, "buyer2Email") };
+      return null;
+    })(),
     legal: text(formData, "legal") || listing?.legal || "",
     wholesale,
     additionalTerms: text(formData, "additionalTerms").slice(0, 4000),

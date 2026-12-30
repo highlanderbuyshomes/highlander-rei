@@ -9,6 +9,8 @@ import { loadAgent, loadForms, loadTitlePresets } from "@/lib/offers/aar-store";
 import { loadOffer } from "@/lib/offers/offer-packet";
 import { ADDENDA, builtBefore1978, secondBuyer } from "@/lib/offers/aar-values";
 import TitleFields from "./TitleFields";
+import BuyerPicker from "./BuyerPicker";
+import PropertyAddenda from "./PropertyAddenda";
 import styles from "../offers.module.css";
 
 const money = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
@@ -176,43 +178,32 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
 
           <section className={styles.offerCard}>
             <h2>Buyer</h2>
-            <fieldset className={styles.offerChecks}>
-              <label><input type="radio" name="buyerKind" value="company" defaultChecked={buyerKind === "company"} />{agent.companyName || "Highlander REI LLC"}{agent.agentName ? ` · ${agent.agentName}` : ""}</label>
-              <label><input type="radio" name="buyerKind" value="second" defaultChecked={buyerKind === "second"} />{second.name}{second.signer ? ` · ${second.signer}` : ""}</label>
-              <label><input type="radio" name="buyerKind" value="other" defaultChecked={buyerKind === "other"} />Another buyer</label>
-            </fieldset>
-            {/* Shown only when "Another buyer" is picked (CSS :has). */}
-            <div className={`${styles.offerGrid} ${styles.otherBuyer}`}>
-              <Field label="Buyer name" name="buyerName" defaultValue={other?.name} />
-              <Field label="Email" name="buyerEmail" type="email" defaultValue={other?.email} />
-              <Field label="Phone" name="buyerPhone" defaultValue={other?.phone} />
-              <Field label="Street" name="buyerStreet" defaultValue={other?.street} />
-              <Field label="City" name="buyerCity" defaultValue={other?.city} />
-              <Field label="ZIP" name="buyerZip" defaultValue={other?.zip} />
-            </div>
+            <BuyerPicker
+              company={{ person: agent.agentName, entity: agent.companyName || "Highlander REI LLC", autoSign: Boolean(agent.agentName.trim()) }}
+              second={{ person: second.signer, entity: second.name }}
+              initial={{
+                kind: buyerKind,
+                other: other ?? undefined,
+                kind2: !m?.buyer2 ? "" : m.buyer2.company ? "company" : m.buyer2.name === second.name ? "second" : "other",
+                other2: m?.buyer2 && !m.buyer2.company && m.buyer2.name !== second.name ? m.buyer2 : undefined,
+              }}
+            />
           </section>
 
           <section className={styles.offerCard}>
             <h2>Property &amp; addenda</h2>
-            <div className={styles.offerGrid}>
-              <Field label="Year built" name="yearBuilt" type="number" defaultValue={(m?.yearBuilt ?? L.yearBuilt) ? String(m?.yearBuilt ?? L.yearBuilt) : ""} />
-              <label className={styles.offerField}><span>Built</span>
-                <select name="builtEra" defaultValue={{ true: "pre1978", false: "1978plus", null: "" }[String(builtBefore1978(m ? m.yearBuilt : L.yearBuilt)) as "true" | "false" | "null"]}>
-                  <option value="">Unknown</option><option value="1978plus">1978 or later</option><option value="pre1978">Before 1978 (lead paint)</option>
-                </select>
-              </label>
-              <label className={styles.offerField}><span>HOA</span>
-                <select name="hoa" defaultValue={{ true: "yes", false: "no", null: "" }[String((m ? m.hoa : L.hoa) ?? null) as "true" | "false" | "null"]}>
-                  <option value="">Unknown</option><option value="no">No</option><option value="yes">Yes</option>
-                </select>
-              </label>
-              <Field label="Other addendum" name="addendaOther" defaultValue={m?.addendaOther} />
-            </div>
-            <fieldset className={styles.offerChecks}><legend>Addenda</legend>
-              {ADDENDA.filter(([key]) => key !== "hoa" && key !== "lead_paint").map(([key, label]) => (
-                <label key={key}><input type="checkbox" name="addenda" value={key} defaultChecked={m ? m.addenda.includes(key) : key === "wastewater" && L.sewer === "septic"} />{label}</label>
-              ))}
-            </fieldset>
+            <PropertyAddenda
+              addenda={ADDENDA.map(([key, label]) => [key, label])}
+              fromMls={{ yearBuilt: !m && !!L.yearBuilt, hoa: !m && L.hoa !== null }}
+              initial={{
+                yearBuilt: m?.yearBuilt ?? L.yearBuilt,
+                era: ({ true: "pre1978", false: "1978plus", null: "" } as const)[String(builtBefore1978(m ? m.yearBuilt : L.yearBuilt)) as "true" | "false" | "null"],
+                hoa: ({ true: "yes", false: "no", null: "" } as const)[String((m ? m.hoa : L.hoa) ?? null) as "true" | "false" | "null"],
+                septic: (m?.sewer ?? L.sewer) === "septic",
+                chosen: m ? m.addenda : [],
+                other: m?.addendaOther ?? "",
+              }}
+            />
           </section>
 
           <section className={styles.offerCard}>

@@ -33,7 +33,11 @@ export type AarForm = {
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 /** Buyer initials in the footer box of contract pages 2–10 (the contract's "Page 1 of 10" … "Page 9 of 10"). */
-const contractFooterInitials: AarField[] = range(2, 10).map((page) => ({ key: "buyerInitials", page, x: 470, y: 762, w: 46, kind: "initials" }));
+const contractFooterInitials: AarField[] = range(2, 10).flatMap((page): AarField[] => [
+  { key: "buyerInitials", page, x: 470, y: 762, w: 46, kind: "initials" },
+  // The footer box's second BUYER slot, for a second buyer.
+  { key: "buyer2Initials", page, x: 525, y: 762, w: 44, kind: "initials" },
+]);
 
 export const AAR_FORMS: Record<AarFormKey, AarForm> = {
   agency_disclosure: {
@@ -168,6 +172,8 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       // 8f / 8n buyer initials
       { key: "buyerInitials", page: 10, x: 474, y: 245, w: 30, kind: "initials" },
       { key: "buyerInitials", page: 10, x: 474, y: 618, w: 30, kind: "initials" },
+      { key: "buyer2Initials", page: 10, x: 533, y: 245, w: 30, kind: "initials" },
+      { key: "buyer2Initials", page: 10, x: 533, y: 618, w: 30, kind: "initials" },
       // 8o — terms of acceptance
       { key: "expiresMonthDay", page: 10, x: 82, y: 663, w: 190 },
       { key: "expiresYear", page: 10, x: 280, y: 663, w: 66 },
@@ -192,6 +198,11 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "buyerPrinted", page: 11, x: 68, y: 282, w: 252 },
       { key: "buyerAddress", page: 11, x: 68, y: 305, w: 252 },
       { key: "buyerCityStateZip", page: 11, x: 68, y: 328, w: 252 },
+      { key: "buyer2Sign", page: 11, x: 335, y: 258, w: 188, kind: "sign" },
+      { key: "buyer2SignDate", page: 11, x: 529, y: 258, w: 50 },
+      { key: "buyer2Printed", page: 11, x: 327, y: 282, w: 252 },
+      { key: "buyer2Address", page: 11, x: 327, y: 305, w: 252 },
+      { key: "buyer2CityStateZip", page: 11, x: 327, y: 328, w: 252 },
       // 9a — seller's broker, from the MLS listing
       { key: "listAgentName", page: 11, x: 68, y: 393, w: 224 },
       { key: "listAgentMls", page: 11, x: 298, y: 393, w: 142 },
@@ -225,6 +236,8 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "saleAmt", page: 1, x: 269, y: 279, w: 58 },
       { key: "buyerSign", page: 1, x: 44, y: 571, w: 206, kind: "sign" },
       { key: "buyerSignDate", page: 1, x: 256, y: 571, w: 48 },
+      { key: "buyer2Sign", page: 1, x: 332, y: 571, w: 206, kind: "sign" },
+      { key: "buyer2SignDate", page: 1, x: 544, y: 571, w: 44 },
       { key: "signerIsBuyer", page: 1, x: 151.5, y: 584, w: 8, kind: "check" },
     ],
   },
@@ -247,6 +260,10 @@ export const AAR_FORMS: Record<AarFormKey, AarForm> = {
       { key: "buyerSign", page: 4, x: 72, y: 253, w: 184, kind: "sign" },
       { key: "buyerSignDate", page: 4, x: 262, y: 253, w: 50 },
       { key: "buyerPrinted", page: 4, x: 70, y: 272, w: 250 },
+      { key: "buyer2Initials", page: 2, x: 376, y: 539, w: 40, kind: "initials" },
+      { key: "buyer2Sign", page: 4, x: 333, y: 253, w: 184, kind: "sign" },
+      { key: "buyer2SignDate", page: 4, x: 523, y: 253, w: 50 },
+      { key: "buyer2Printed", page: 4, x: 331, y: 272, w: 250 },
       { key: "sellerNames", page: 4, x: 70, y: 305, w: 250 },
     ],
   },

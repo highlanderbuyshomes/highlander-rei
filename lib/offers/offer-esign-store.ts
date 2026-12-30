@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { AAR_FORM_ORDER, AAR_FORMS, isAarFormKey } from "./aar-forms";
 import { packetForms } from "./aar-values";
 import { offerSigningFields, type PacketPage } from "./offer-esign";
-import { buildOfferPdf, readPacketMeta } from "./offer-packet";
+import { buildOfferPdf, buyer2SignsInEsign, readPacketMeta } from "./offer-packet";
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
@@ -29,7 +29,7 @@ export function offerAgreementFields(agreement: { type: string; customFields: un
   const forms = packetForms(meta.forms, meta.wholesale);
   const layout = readOfferEsign(agreement.customFields)?.layout
     ?? AAR_FORM_ORDER.filter((f) => forms.includes(f)).flatMap((form) => AAR_FORMS[form].pages.map((page) => ({ form, page })));
-  return offerSigningFields(layout, { signerCount, outsideBuyer: !!meta.buyer, wholesale: meta.wholesale });
+  return offerSigningFields(layout, { signerCount, outsideBuyer: !!meta.buyer, wholesale: meta.wholesale, buyer2: buyer2SignsInEsign(meta) });
 }
 
 /**
