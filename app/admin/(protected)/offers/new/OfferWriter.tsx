@@ -65,7 +65,7 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
   const buyerKind = !m?.buyer ? "company" : m.buyer.name === second.name ? "second" : "other";
   const other = buyerKind === "other" ? m?.buyer : null;
   // The form shows for a synced listing, or for a saved offer even if its listing has since left the sync.
-  const L = listing ?? (e ? { mlsNumber: e.mlsNumber, streetAddress: e.streetAddress, city: e.city, county: e.county, zip: e.zip, apn: e.apn, legal: m?.legal ?? "", status: null, listPrice: null, arv: null, arvRangePct: null, asIs: null, conservativeArv: null, listAgent: e.listAgent, listOffice: e.listOffice, listAgentPhone: e.listAgentPhone, listAgentEmail: e.listAgentEmail, yearBuilt: m?.yearBuilt ?? null, hoa: m?.hoa ?? null, sewer: m?.sewer ?? "" } : null);
+  const L = listing ?? (e ? { mlsNumber: e.mlsNumber, streetAddress: e.streetAddress, city: e.city, county: e.county, zip: e.zip, apn: e.apn, legal: m?.legal ?? "", sellers: e.sellers ?? "", status: null, listPrice: null, arv: null, arvRangePct: null, asIs: null, conservativeArv: null, listAgent: e.listAgent, listOffice: e.listOffice, listAgentPhone: e.listAgentPhone, listAgentEmail: e.listAgentEmail, yearBuilt: m?.yearBuilt ?? null, hoa: m?.hoa ?? null, sewer: m?.sewer ?? "" } : null);
 
   return (
     <main className={styles.shell}>
@@ -124,7 +124,7 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
               <Field label="City" name="city" defaultValue={e?.city ?? L.city} required />
               <Field label="County" name="county" defaultValue={e?.county ?? L.county} />
               <Field label="ZIP" name="zip" defaultValue={e?.zip ?? L.zip} required />
-              <Field label="Seller(s)" name="sellers" defaultValue={e?.sellers} />
+              <Field label="Seller(s)" name="sellers" defaultValue={e?.sellers || L.sellers} />
               <Field label="APN" name="apn" defaultValue={e?.apn ?? L.apn} />
               <Field label="Legal description" name="legal" defaultValue={m?.legal ?? L.legal} wide />
             </div>
