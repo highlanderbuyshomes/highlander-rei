@@ -4,6 +4,7 @@ import { agentBrand, firstName } from "@/lib/homes/portal";
 import { buyerByToken } from "@/lib/homes/store";
 import { BrandFooter, BrandHeader, ContactBar } from "../../_ui";
 import HomeActions from "./HomeActions";
+import Gallery from "../../Gallery";
 
 export const dynamic = "force-dynamic";
 
@@ -37,17 +38,7 @@ export default async function HomePage({ params, searchParams }: { params: Promi
       <BrandHeader brand={brand} back={{ href: `/homes/${token}${preview ? "?preview=1" : ""}`, label: "All homes" }} />
       <main className="mx-auto max-w-4xl">
         <div className="relative">
-          {photos.length ? (
-            <div className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto bg-[#ebe8e2] [scrollbar-width:none] sm:mt-6">
-              {photos.map((src, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={src} src={src} alt={i === 0 ? full : `Photo ${i + 1}`} loading={i < 2 ? "eager" : "lazy"} className="h-full w-full shrink-0 snap-center object-cover" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid aspect-[4/3] place-items-center bg-[#ebe8e2] text-[12px] uppercase tracking-[0.14em] text-[#1a1a1a]/40 sm:mt-6">Photos coming soon</div>
-          )}
-          {photos.length > 1 && <span className="pointer-events-none absolute bottom-3 right-3 bg-[#111111]/75 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-white">{photos.length} photos · swipe</span>}
+          <div className="aspect-[4/3] w-full sm:mt-6"><Gallery photos={photos} alt={full} eager variant="hero" /></div>
         </div>
 
         <div className="px-4 pt-6 sm:px-0">
