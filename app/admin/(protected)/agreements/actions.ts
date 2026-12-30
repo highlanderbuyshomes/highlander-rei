@@ -11,6 +11,12 @@ import { randomUUID } from "crypto";
 import { Resend } from "resend";
 import { AGREEMENT_DATA_FIELDS, getAgreementFieldIssues, getInitialSigningFields, isAgreementDataField, isTemplateAnnotationField, resolveAgreementFields, type AgreementField } from "@/lib/agreement-fields";
 import { stampAgreementData } from "@/lib/stamp-pdf";
+import { signRequestEmail } from "@/lib/esign/emails";
+import { loadAgent } from "@/lib/offers/aar-store";
+import { readOfferEsign } from "@/lib/offers/offer-esign-store";
+import { offerSignerLabels } from "@/lib/offers/offer-esign";
+import { buyer2SignsInEsign, readPacketMeta } from "@/lib/offers/offer-packet";
+import { AAR_FORMS } from "@/lib/offers/aar-forms";
 
 const TYPE_LABELS: Record<string, string> = {
   cash_offer:   "Cash Offer",
@@ -42,15 +48,6 @@ function validatePdf(file: File) {
   if (file.size > MAX_PDF_SIZE) throw new Error("Agreement PDFs must be 20 MB or smaller.");
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;",
-  })[char] ?? char);
-}
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -874,44 +871,54 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
     : agreement.signers.filter((signer) => !signer.signedAt);
   if (recipients.length === 0) return { ok: false, error: "All signers have already completed this agreement." };
 
+  // What the email says about the document: for an offer, the terms, its forms and who each signer signs as.
+  const agent = await loadAgent().catch(() => null);
+  const sender = { name: agent?.agentName ?? "", company: agent?.companyName || "Highlander REI", phone: agent?.agentPhone ?? "", email: agent?.agentEmail ?? "" };
+  const typeLabel = TYPE_LABELS[agreement.type] ?? agreement.type;
+  const usd = (v: string | null) => {
+    const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
+    return n ? n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }) : "";
+  };
+  const longDay = (v: string | null) => {
+    const d = v ? new Date(`${v}T12:00:00`) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+  };
+  const isOffer = agreement.type === "mls_offer";
+  const meta = isOffer ? readPacketMeta(agreement.customFields) : null;
+  const layout = isOffer ? readOfferEsign(agreement.customFields)?.layout ?? [] : [];
+  const documents = [...new Set(layout.map((p) => AAR_FORMS[p.form].name))];
+  const roles = meta ? offerSignerLabels(!!meta.buyer, agreement.signers.length, buyer2SignsInEsign(meta)) : [];
+  const details: [string, string][] = [
+    [isOffer ? "Offer price" : "Price", usd(agreement.offerPrice)],
+    ["Earnest money", usd(agreement.earnestMoney)],
+    ["Buyer", agreement.companyBuyer ?? ""],
+    ["Close of escrow", longDay(agreement.closingDate)],
+  ];
+
   let sent = 0;
   for (const signer of recipients) {
     const signingUrl = `${baseUrl}/sign/${encodeURIComponent(signer.token)}`;
-    const typeLabel = TYPE_LABELS[agreement.type] ?? agreement.type;
-    const safeName = escapeHtml(signer.name);
-    const safeTypeLabel = escapeHtml(typeLabel);
-    const safeAddress = escapeHtml(agreement.address);
-    const safeSigningUrl = escapeHtml(signingUrl);
+    const index = agreement.signers.findIndex((s) => s.id === signer.id);
+    const mail = signRequestEmail({
+      base: baseUrl,
+      signerName: signer.name,
+      role: roles[index],
+      typeLabel,
+      address: agreement.address,
+      details,
+      documents,
+      pages: layout.length || undefined,
+      url: signingUrl,
+      sender,
+    });
 
     const { error } = await resend.emails.send({
-      from: fromEmail,
+      from: `${sender.company} <${fromEmail.replace(/^.*<([^>]+)>.*$/, "$1")}>`,
       to: signer.email,
-      subject: `Action required: Please sign your ${typeLabel}`,
-      html: `
-        <div style="margin:0;padding:32px 12px;background:#f4f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111110">
-          <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e8e8ec;border-radius:18px;overflow:hidden">
-            <div style="padding:22px 24px;border-bottom:1px solid #eeeeef">
-              <span style="font-size:14px;font-weight:750;letter-spacing:1.7px">HIGHLANDER REI</span>
-            </div>
-            <div style="padding:30px 24px 26px">
-              <span style="display:inline-block;padding:6px 10px;border-radius:20px;background:#f2f2f4;color:#666670;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase">Signature requested</span>
-              <h1 style="font-size:25px;line-height:1.2;letter-spacing:-.5px;margin:20px 0 10px">Hi ${safeName}, your agreement is ready.</h1>
-              <p style="font-size:14px;color:#666670;line-height:1.65;margin:0 0 22px">Use our guided signing flow to review the exact PDF, choose your signature and initials, and finish securely.</p>
-              <div style="padding:16px 17px;border:1px solid #e8e8ec;border-radius:13px;margin-bottom:20px">
-                <div style="font-size:11px;color:#888891;text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:6px">${safeTypeLabel}</div>
-                <div style="font-size:14px;color:#111110;font-weight:700;line-height:1.5">${safeAddress}</div>
-              </div>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">
-                <tr><td align="center" bgcolor="#111110" style="border-radius:12px">
-                  <a href="${safeSigningUrl}" target="_blank" style="display:block;background:#111110;color:#ffffff;padding:15px 18px;border-radius:12px;font-size:14px;font-weight:700;text-align:center;text-decoration:none">Start signing</a>
-                </td></tr>
-              </table>
-              <p style="font-size:11px;color:#aaaab2;line-height:1.55;margin:20px 0 0;word-break:break-all">If the button does not open, tap this secure link:<br/><a href="${safeSigningUrl}" target="_blank" style="color:#1a56db;text-decoration:underline">${safeSigningUrl}</a></p>
-            </div>
-          </div>
-          <p style="max-width:560px;margin:16px auto 0;text-align:center;font-size:10px;color:#aaaab2;letter-spacing:.3px">Secured by Highlander REI · Legally binding electronic signatures</p>
-          </div>
-      `,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+      ...(sender.email ? { replyTo: sender.email } : {}),
     });
     if (error) {
       console.error("Signing email delivery failed:", { signerId: signer.id, error });
