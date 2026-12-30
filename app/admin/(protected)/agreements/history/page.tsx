@@ -34,8 +34,8 @@ function FollowUpCell({ r }: { r: OfferRow }) {
         ? `${f.sent.length}/${total} sent · next ${r.followUpNext.dueAt.toLocaleDateString("en-US", { timeZone: "America/Phoenix", month: "short", day: "numeric" })}`
         : `All ${total} sent`;
   return (
-    <div className="flex items-center gap-2">
-      <span className={`text-xs ${running ? "text-ink" : "text-muted"}`}>{line}</span>
+    <div className="flex flex-col items-start gap-1">
+      <span className={`text-xs leading-snug ${running ? "text-ink" : "text-muted"}`}>{line}</span>
       <form action={running ? stopOfferFollowUp : startOfferFollowUp}>
         <input type="hidden" name="id" value={r.id} />
         <button type="submit" className="h-7 rounded-md border border-line px-2 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-40" disabled={!running && !r.contactEmail}>
@@ -99,38 +99,54 @@ export default async function OfferHistoryPage({ searchParams }: { searchParams:
           <span className="ml-auto text-xs text-muted">{rows.length} {rows.length === 1 ? "offer" : "offers"}{total ? ` · ${money(total)} offered` : ""}</span>
         </div>
 
-        <div className={`mt-3 overflow-x-auto ${card}`}>
-          <table className="w-full min-w-[1180px] text-sm">
+        <div className={`mt-3 overflow-hidden ${card}`}>
+          {/* Fixed layout so the table always fits the page; long text truncates instead of widening it. */}
+          <table className="w-full table-fixed text-sm">
+            <colgroup>
+              <col />
+              <col className="w-[150px]" />
+              <col className="w-[140px]" />
+              <col className="w-[22%]" />
+              <col className="w-[170px]" />
+              <col className="w-[136px]" />
+            </colgroup>
             <thead>
               <tr className="border-b border-line bg-canvas/60 text-left">
-                {["Created", "Type", "Status", "Address", "Offer", "List", "% of list", "Sent to", "Buyer", "Follow-up", ""].map((h, i) => (
+                {["Property", "Status", "Offer", "Sent to", "Follow-up", ""].map((h, i) => (
                   <th key={i} className={`${th} whitespace-nowrap px-3 py-2.5 font-medium`}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {rows.length === 0 && (
-                <tr><td colSpan={11} className="px-3 py-10 text-center text-sm text-muted">No offers here. Write one in <Link href="/admin/agreements/generate" className="underline">Generate Offer</Link>.</td></tr>
+                <tr><td colSpan={6} className="px-3 py-10 text-center text-sm text-muted">No offers here. Write one in <Link href="/admin/agreements/generate" className="underline">Generate Offer</Link>.</td></tr>
               )}
               {rows.map((r) => (
                 <tr key={r.id} className="align-middle">
-                  <td className="whitespace-nowrap px-3 py-3 text-muted">{day(r.createdAt)}</td>
-                  <td className="px-3 py-3"><span className={pill(r.kind === "on_market" ? "navy" : "gray")}>{r.kind === "on_market" ? "On-market" : "Direct"}</span></td>
-                  <td className="px-3 py-3"><span className={pill(STAGE_TONE[r.stage])}>{r.stageLabel}</span></td>
-                  <td className="max-w-[240px] px-3 py-3">
-                    <Link href={`/admin/agreements/${r.id}`} className="block truncate font-medium text-ink hover:underline">{r.address || "No address"}</Link>
-                    {r.mlsNumber && <div className="text-xs text-muted">MLS {r.mlsNumber}</div>}
+                  <td className="px-3 py-3">
+                    <Link href={`/admin/agreements/${r.id}`} className="block truncate font-medium text-ink hover:underline" title={r.address}>{r.address || "No address"}</Link>
+                    <div className="truncate text-xs text-muted">
+                      {day(r.createdAt)}{r.mlsNumber ? ` · MLS ${r.mlsNumber}` : ""}{r.buyer ? ` · ${r.buyer}` : ""}
+                    </div>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 tabular-nums">{money(r.offerPrice)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 tabular-nums text-muted">{money(r.listPrice)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 tabular-nums text-muted">{r.listPrice && r.offerPrice ? `${Math.round((r.offerPrice / r.listPrice) * 1000) / 10}%` : "—"}</td>
-                  <td className="max-w-[220px] px-3 py-3">
+                  <td className="px-3 py-3">
+                    <div className="flex flex-col items-start gap-1">
+                      <span className={pill(STAGE_TONE[r.stage])}>{r.stageLabel}</span>
+                      <span className={pill(r.kind === "on_market" ? "navy" : "gray")}>{r.kind === "on_market" ? "On-market" : "Direct"}</span>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 tabular-nums">
+                    <div className="font-medium text-ink">{money(r.offerPrice)}</div>
+                    <div className="truncate text-xs text-muted">
+                      {r.listPrice ? `${r.offerPrice ? `${Math.round((r.offerPrice / r.listPrice) * 1000) / 10}% of ` : "List "}${money(r.listPrice)}` : "No list price"}
+                    </div>
+                  </td>
+                  <td className="px-3 py-3">
                     <div className="truncate text-ink">{r.contactName || "—"}</div>
                     <div className="truncate text-xs text-muted">{r.contactEmail || "No email"}</div>
                   </td>
-                  <td className="max-w-[160px] truncate px-3 py-3 text-muted">{r.buyer || "—"}</td>
-                  <td className="whitespace-nowrap px-3 py-3"><FollowUpCell r={r} /></td>
-                  <td className="whitespace-nowrap px-3 py-3">
+                  <td className="px-3 py-3"><FollowUpCell r={r} /></td>
+                  <td className="px-3 py-3">
                     <div className="flex items-center justify-end gap-1">
                       {r.type === "mls_offer" && <a href={`/admin/offers/${r.id}/offer-pdf`} target="_blank" rel="noopener noreferrer" className="h-8 rounded-lg px-2 text-xs font-medium leading-8 text-ink hover:bg-canvas">PDF</a>}
                       <DeleteOfferButton id={r.id} address={r.address} />
