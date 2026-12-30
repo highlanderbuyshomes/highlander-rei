@@ -49,6 +49,17 @@ export async function saveMlsOffer(formData: FormData) {
   };
 
   const [agent, listing] = await Promise.all([loadAgent(), loadMlsOfferPrefill(mlsNumber).catch(() => null)]);
+  // Anything left blank on the form is filled from the MLS record: seller, APN, listing agent (legal, year built and
+  // HOA below). What was typed always wins.
+  if (listing) {
+    offer.sellers ||= listing.sellers;
+    offer.apn ||= listing.apn;
+    offer.listAgent ||= listing.listAgent;
+    offer.listOffice ||= listing.listOffice;
+    offer.listAgentPhone ||= listing.listAgentPhone;
+    offer.listAgentEmail ||= listing.listAgentEmail;
+  }
+  const hoaChoice = text(formData, "hoa");
   const wholesale = formData.get("wholesale") === "on";
   const outside = text(formData, "buyerKind") === "other" && text(formData, "buyerName");
   const second = text(formData, "buyerKind") === "second";
@@ -65,14 +76,14 @@ export async function saveMlsOffer(formData: FormData) {
       : outside
       ? { name: text(formData, "buyerName"), signer: "", street: text(formData, "buyerStreet"), city: text(formData, "buyerCity"), state: text(formData, "buyerState") || "AZ", zip: text(formData, "buyerZip"), phone: text(formData, "buyerPhone"), email: text(formData, "buyerEmail") }
       : null,
-    legal: text(formData, "legal"),
+    legal: text(formData, "legal") || listing?.legal || "",
     wholesale,
     additionalTerms: text(formData, "additionalTerms").slice(0, 4000),
     sewer: listing?.sewer ?? readPacketMeta(existing?.customFields).sewer,
     addenda: formData.getAll("addenda").filter(isAddendumKey),
     addendaOther: text(formData, "addendaOther").slice(0, 80),
-    yearBuilt: yearOf(text(formData, "yearBuilt"), text(formData, "builtEra")),
-    hoa: text(formData, "hoa") === "yes",
+    yearBuilt: yearOf(text(formData, "yearBuilt"), text(formData, "builtEra")) ?? listing?.yearBuilt ?? null,
+    hoa: hoaChoice ? hoaChoice === "yes" : listing?.hoa === true,
     listing: { agentMls: listing?.listAgentMls ?? "", agentLicense: listing?.listAgentLicense ?? "", officeMls: listing?.listOfficeMls ?? "" },
   };
   if (packet.forms.length === 0) packet.forms = ["purchase_contract"];
