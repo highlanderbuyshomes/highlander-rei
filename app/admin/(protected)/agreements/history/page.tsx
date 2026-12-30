@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 import { requireAdmin } from "@/lib/session";
 import { loadOfferRows, type OfferRow } from "@/lib/offers/offer-list";
 import { SEQUENCES } from "@/lib/offers/followup";
-import { anchorOf, inWindow, isPeriod, windowOf, type Period } from "@/lib/offers/period";
+import { PERIODS, anchorOf, inWindow, isPeriod, windowOf, type Period } from "@/lib/offers/period";
 import { STAGE_LABELS, VALID_STAGES, type PipelineStage } from "../../offers/pipeline";
 import { ESignHeader } from "../_ui/esign-header";
-import { PeriodBar } from "../_ui/period-bar";
+import { FilterMenu } from "../_ui/filter-menu";
 import { DeleteOfferButton } from "../_ui/delete-offer-button";
-import { btnSecondary, card, chip, pageWide, pill, seg, segItem, th, type Tone } from "../../_ui/look";
+import { btnSecondary, card, pageWide, pill, th, type Tone } from "../../_ui/look";
 import { startOfferFollowUp, stopOfferFollowUp } from "./actions";
 
 export const metadata: Metadata = { title: "Offer History | E-Sign | Highlander REI" };
@@ -61,13 +61,11 @@ export default async function OfferHistoryPage({ searchParams }: { searchParams:
     return `/admin/agreements/history${s ? `?${s}` : ""}`;
   };
   const exportHref = `/admin/agreements/history/export?${new URLSearchParams(Object.entries(current).filter((e) => !!e[1])).toString()}`;
-  const total = rows.reduce((s, r) => s + r.offerPrice, 0);
 
   return (
     <div className="flex min-h-[calc(100vh-56px)] flex-col bg-canvas">
       <ESignHeader
         title="Offer History"
-        subtitle="Every offer Highlander has written: on-market to listing agents, and direct to sellers"
         actions={
           <a href={exportHref} className={`${btnSecondary} h-9 px-3`}>
             <Download className="h-4 w-4" strokeWidth={1.8} />
@@ -76,27 +74,38 @@ export default async function OfferHistoryPage({ searchParams }: { searchParams:
         }
       />
       <main className={`${pageWide} min-w-0`}>
-        {/* One row: type · period · status · search. Every control is 36px tall. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className={seg} role="group" aria-label="Offer type">
-            {([["", "All offers"], ["on_market", "On-market"], ["direct_to_seller", "Direct-to-seller"]] as const).map(([k, label]) => (
-              <Link key={k} href={href({ kind: k })} className={segItem(kind === k)}>{label}</Link>
-            ))}
-          </div>
-          <PeriodBar period={period} label={win?.label} prev={win?.prev} next={win?.next} href={(o) => href({ period: o.period === undefined ? current.period : o.period === "all" ? "" : o.period, at: o.at ?? "" })} />
-          <form method="GET" action="/admin/agreements/history" className="ml-auto flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-line bg-white px-2.5 sm:max-w-xs">
+        {/* Search, then one icon dropdown per filter. */}
+        <div className={`${card} flex flex-wrap items-center gap-2 p-2`}>
+          <form method="GET" action="/admin/agreements/history" className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-lg px-2.5 focus-within:bg-canvas/60">
             {Object.entries(current).filter(([k, v]) => k !== "q" && v).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
             <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.8} />
             <input name="q" defaultValue={p.q} placeholder="Search address, seller, agent" className="h-full w-full bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
           </form>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <Link href={href({ stage: "" })} className={chip(!stage)}>Any status</Link>
-          {VALID_STAGES.map((s) => (
-            <Link key={s} href={href({ stage: s })} className={chip(stage === s)}>{STAGE_LABELS[s]}</Link>
-          ))}
-          <span className="ml-auto text-xs text-muted">{rows.length} {rows.length === 1 ? "offer" : "offers"}{total ? ` · ${money(total)} offered` : ""}</span>
+          <FilterMenu
+            label="Offer type"
+            icon="type"
+            value={kind}
+            options={([["", "All types"], ["on_market", "On-market"], ["direct_to_seller", "Direct-to-seller"]] as const).map(([v, l]) => ({ value: v, label: l, href: href({ kind: v }) }))}
+          />
+          <FilterMenu
+            label="Status"
+            icon="status"
+            value={stage}
+            options={[{ value: "", label: "Any status", href: href({ stage: "" }) }, ...VALID_STAGES.map((s) => ({ value: s, label: STAGE_LABELS[s], href: href({ stage: s }) }))]}
+          />
+          <FilterMenu
+            label="Date"
+            icon="date"
+            value={period === "all" ? "" : period}
+            options={PERIODS.map((o) => ({ value: o.key === "all" ? "" : o.key, label: o.key === "all" ? "All time" : `By ${o.label.toLowerCase()}`, href: href({ period: o.key === "all" ? "" : o.key, at: "" }) }))}
+          />
+          {win && (
+            <div className="inline-flex h-9 items-center rounded-lg bg-canvas/70">
+              <Link href={href({ at: win.prev })} aria-label="Previous" className="grid h-full w-8 place-items-center text-muted hover:text-ink"><ChevronLeft className="h-4 w-4" /></Link>
+              <span className="min-w-[110px] text-center text-sm font-medium tabular-nums text-ink">{win.label}</span>
+              <Link href={href({ at: win.next })} aria-label="Next" className="grid h-full w-8 place-items-center text-muted hover:text-ink"><ChevronRight className="h-4 w-4" /></Link>
+            </div>
+          )}
         </div>
 
         <div className={`mt-3 overflow-hidden ${card}`}>
