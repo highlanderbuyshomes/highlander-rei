@@ -152,7 +152,5 @@
 .offerCard .offerChecks { margin-top: 14px; gap: 10px 18px; }
 .offerCard .offerChecks legend { margin-bottom: 8px; }
 .offerMissing { margin-left: 6px; color: #b4532a; font-size: 12px; font-style: normal; }
-.otherBuyer { display: none !important; margin-top: 14px; }
-.offerCard:has(input[name="buyerKind"][value="other"]:checked) .otherBuyer { display: grid !important; }
 @media (max-width: 900px) { .offerCard .offerGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .offerCard .offerGrid { grid-template-columns: minmax(0, 1fr); } .offerWide { grid-column: auto; } span.offerWide[aria-hidden] { display: none; } }

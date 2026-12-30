@@ -46,3 +46,15 @@ describe("offer signing boxes", () => {
     expect(fields.every((f) => f.id!.length <= 100 && f.x > 0 && f.x + f.width < 1)).toBe(true);
   });
 });
+
+describe("second buyer in E-Sign", () => {
+  it("gives Buyer 2 the right-hand buyer boxes, before the sellers", () => {
+    const layout = AAR_FORMS.purchase_contract.pages.map((page) => ({ form: "purchase_contract" as const, page }));
+    const fields = offerSigningFields(layout, { signerCount: 2, outsideBuyer: false, wholesale: false, buyer2: true });
+    const b2 = fields.filter((f) => f.signerIndex === 0);
+    expect(b2.every((f) => f.label?.startsWith("Buyer 2"))).toBe(true);
+    expect(b2.some((f) => f.type === "signature" && f.x > 0.5)).toBe(true);
+    expect(fields.filter((f) => f.signerIndex === 1).every((f) => f.label?.startsWith("Seller 1"))).toBe(true);
+    expect(offerSignerLabels(true, 4, true)).toEqual(["Buyer 1", "Buyer 2", "Seller 1", "Seller 2"]);
+  });
+});

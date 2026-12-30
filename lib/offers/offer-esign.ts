@@ -49,11 +49,11 @@ const SELLER_MARKS: Partial<Record<AarFormKey, [Mark[], Mark[]]>> = {
   ],
 };
 
-/** The buyer's own marks: the forms map's signatures, initials and signature dates for the buyer/client. */
-function buyerMarks(form: AarFormKey, wholesale: boolean): Mark[] {
+/** A buyer's own marks: the forms map's signatures, initials and signature dates for buyer 1 (and client) or buyer 2. */
+function buyerMarks(form: AarFormKey, wholesale: boolean, second = false): Mark[] {
   return AAR_FORMS[form].fields.flatMap((f: AarField): Mark[] => {
-    if (!/^(buyer|client)/.test(f.key)) return [];
-    if (form === "additional_clause" && f.key === "buyerInitials" && !wholesale) return [];
+    if (second ? !f.key.startsWith("buyer2") : !/^(buyer|client)/.test(f.key) || f.key.startsWith("buyer2")) return [];
+    if (form === "additional_clause" && /^buyer2?Initials$/.test(f.key) && !wholesale) return [];
     if (f.kind === "sign" || f.kind === "initials") return [{ page: f.page, x: f.x, y: f.y, w: f.w, kind: f.kind }];
     if (f.key.endsWith("SignDate")) return [{ page: f.page, x: f.x, y: f.y, w: f.w, kind: "date" }];
     return [];
@@ -71,10 +71,11 @@ const LABEL = { sign: "Signature", initials: "Initials", date: "Date" } as const
  */
 export function offerSigningFields(
   layout: PacketPage[],
-  opts: { signerCount: number; outsideBuyer: boolean; wholesale: boolean },
+  opts: { signerCount: number; outsideBuyer: boolean; wholesale: boolean; buyer2?: boolean },
 ): AgreementField[] {
   const roles: { label: string; marks: (form: AarFormKey) => Mark[] }[] = [];
-  if (opts.outsideBuyer) roles.push({ label: "Buyer", marks: (form) => buyerMarks(form, opts.wholesale) });
+  if (opts.outsideBuyer) roles.push({ label: opts.buyer2 ? "Buyer 1" : "Buyer", marks: (form) => buyerMarks(form, opts.wholesale) });
+  if (opts.buyer2) roles.push({ label: "Buyer 2", marks: (form) => buyerMarks(form, opts.wholesale, true) });
   roles.push({ label: "Seller 1", marks: (form) => SELLER_MARKS[form]?.[0] ?? [] });
   roles.push({ label: "Seller 2", marks: (form) => SELLER_MARKS[form]?.[1] ?? [] });
 
@@ -103,5 +104,5 @@ export function offerSigningFields(
 }
 
 /** Who each E-Sign signer is on an offer, in signing order. */
-export const offerSignerLabels = (outsideBuyer: boolean, signerCount: number) =>
-  [...(outsideBuyer ? ["Buyer"] : []), "Seller 1", "Seller 2"].slice(0, signerCount);
+export const offerSignerLabels = (outsideBuyer: boolean, signerCount: number, buyer2 = false) =>
+  [...(outsideBuyer ? [buyer2 ? "Buyer 1" : "Buyer"] : []), ...(buyer2 ? ["Buyer 2"] : []), "Seller 1", "Seller 2"].slice(0, signerCount);
