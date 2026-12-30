@@ -4,6 +4,7 @@ import { pageWide } from "../_ui/look";
 const TABS = [
   { key: "email", href: "/admin/marketing", label: "Email Marketing" },
   { key: "signups", href: "/admin/marketing?tab=signups", label: "Website signups" },
+  { key: "homes", href: "/admin/marketing?tab=homes", label: "Home alerts" },
 ] as const;
 
 /** Marketing carries Steven's own name and brokerage, not Highlander's. Text only (no eXp logo file). */

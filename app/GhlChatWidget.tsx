@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 // and it floated over the admin UI. Also off the dev-only /playground (admin screens with sample data).
 export default function GhlChatWidget() {
   const pathname = usePathname();
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/playground")) return null;
+  // Also off /homes: buyers' home search pages carry Steven Culebro's brand, not Highlander's.
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/playground") || pathname?.startsWith("/homes")) return null;
   return (
     <Script
       src="https://widgets.leadconnectorhq.com/loader.js"

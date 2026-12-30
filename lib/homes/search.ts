@@ -1,0 +1,87 @@
+import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
+import { parsePriceRange } from "@/app/admin/(protected)/pipeline/_ui/dialer-shared";
+import type { HomeSearch, HomeType } from "./store";
+
+// A buyer's buy box (Buyers pipeline, GHL fields) as a home search, and the
+// rules for whether a listing fits it. Pure: no database here.
+
+const TYPE_RULES: { type: HomeType; match: RegExp }[] = [
+  { type: "condo", match: /condo|apartment|loft/i },
+  { type: "townhouse", match: /town\s*h|patio|gemini|twin/i },
+  { type: "house", match: /single|sfr|house|detached|residen/i },
+];
+
+/** "Single Family, Townhome" → ["house", "townhouse"]. Unknown words (land, multifamily) are dropped. */
+export function homeTypes(values: string[]): HomeType[] {
+  const out = new Set<HomeType>();
+  for (const v of values) for (const r of TYPE_RULES) if (r.match.test(v)) { out.add(r.type); break; }
+  return [...out];
+}
+
+export function searchFromBuyBox(b: Pick<DirectoryBuyer, "id" | "cities" | "counties" | "priceRanges" | "minBeds" | "minBaths" | "minSqft" | "maxSqft" | "minYear" | "propertyTypes">): HomeSearch {
+  const { priceMin, priceMax } = parsePriceRange(b.priceRanges);
+  const zips = b.cities.filter((c) => /^\d{5}$/.test(c.trim()));
+  return {
+    id: b.id,
+    name: "",
+    cities: b.cities.filter((c) => !/^\d{5}$/.test(c.trim())).map((c) => c.trim()).filter(Boolean),
+    counties: b.counties.map((c) => c.replace(/\s+county$/i, "").trim()).filter(Boolean),
+    zips,
+    priceMin: priceMin || null,
+    priceMax: priceMax || null,
+    bedsMin: b.minBeds,
+    bathsMin: b.minBaths,
+    sqftMin: b.minSqft,
+    sqftMax: b.maxSqft,
+    yearMin: b.minYear,
+    types: homeTypes(b.propertyTypes),
+    pool: false,
+  };
+}
+
+/** A search with no area would mean "every home in Arizona": treat it as not set up yet. */
+export const searchReady = (s: HomeSearch) => s.cities.length + s.counties.length + s.zips.length > 0;
+
+export type ListingFacts = {
+  mls: string;
+  status: string;
+  price: number | null;
+  listDate: string | null;
+  address: string;
+  city: string;
+  zip: string;
+  county: string | null;
+  beds: number | null;
+  baths: number | null;
+  sqft: number | null;
+  lotSqft: number | null;
+  yearBuilt: number | null;
+  subType: string;
+  pool: boolean;
+  dom: number | null;
+  remarks: string;
+  office: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+const same = (a: string | null | undefined, b: string) => (a ?? "").trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Why a listing does or doesn't fit (null = it fits). */
+export function misfit(l: ListingFacts, s: HomeSearch): string | null {
+  const inArea = s.cities.some((c) => same(l.city, c)) || s.counties.some((c) => same(l.county, c)) || s.zips.some((z) => l.zip.startsWith(z));
+  if (!inArea) return "area";
+  if (s.priceMin != null && (l.price ?? 0) < s.priceMin) return "price";
+  if (s.priceMax != null && (l.price ?? Infinity) > s.priceMax) return "price";
+  if (s.bedsMin != null && (l.beds ?? 0) < s.bedsMin) return "beds";
+  if (s.bathsMin != null && (l.baths ?? 0) < s.bathsMin) return "baths";
+  if (s.sqftMin != null && (l.sqft ?? 0) < s.sqftMin) return "sqft";
+  if (s.sqftMax != null && (l.sqft ?? Infinity) > s.sqftMax) return "sqft";
+  if (s.yearMin != null && (l.yearBuilt ?? 0) < s.yearMin) return "year";
+  if (s.types.length) {
+    const t = homeTypes([l.subType]);
+    if (t.length && !t.some((x) => s.types.includes(x))) return "type";
+  }
+  if (s.pool && !l.pool) return "pool";
+  return null;
+}
