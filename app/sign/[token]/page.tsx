@@ -95,10 +95,12 @@ function SignLayout({
   const label = TYPE_LABELS[type] ?? type;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "var(--font-body)", color: "#111110" }}>
-      <div style={{ height: "62px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 20px", position: "sticky", top: 0, zIndex: 10, background: "rgba(255,255,255,0.96)", borderBottom: "1px solid #eeeeef" }}>
-        <span style={{ fontSize: "14px", fontWeight: 750, color: "#111110", letterSpacing: "1.7px" }}>HIGHLANDER REI</span>
-        <span style={{ fontSize: "10px", color: "#777781", background: "#f2f2f4", padding: "5px 10px", borderRadius: "20px", fontWeight: 700 }}>
+    <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "var(--font-body)", color: "#0f1a14" }}>
+      <div style={{ height: "4px", background: "#047c43" }} />
+      <div style={{ height: "62px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 20px", position: "sticky", top: 0, zIndex: 10, background: "rgba(255,255,255,0.96)", borderBottom: "1px solid #e4e8e5" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/highlanderrei-logo.png" alt="Highlander REI" width={148} height={36} style={{ display: "block", height: "30px", width: "auto" }} />
+        <span style={{ fontSize: "11px", color: "#047c43", background: "#e7f3ec", padding: "5px 11px", borderRadius: "20px", fontWeight: 700 }}>
           {label}
         </span>
       </div>
@@ -106,7 +108,7 @@ function SignLayout({
       <main style={{ maxWidth: "920px", margin: "0 auto", padding: "32px 20px 54px" }}>
         {alreadySigned ? (
           <div style={{ padding: "72px 22px", textAlign: "center" }}>
-            <div style={{ width: 58, height: 58, background: "#111110", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
+            <div style={{ width: 58, height: 58, background: "#047c43", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </div>
             <div style={{ fontSize: "25px", fontWeight: 750, color: "#111110", marginBottom: "8px", letterSpacing: "-0.5px" }}>Agreement signed</div>
@@ -115,7 +117,7 @@ function SignLayout({
                 Signed on {new Date(signedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
               </div>
             )}
-            {pdfUrl && <a href={pdfUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: "18px", color: "#111110", fontSize: "13px", fontWeight: 700 }}>Review document</a>}
+            {pdfUrl && <a href={pdfUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: "18px", color: "#047c43", fontSize: "13px", fontWeight: 700 }}>Review the signed document</a>}
           </div>
         ) : (
           <SignatureForm
@@ -129,7 +131,7 @@ function SignLayout({
         )}
 
         <div style={{ textAlign: "center", marginTop: "34px", fontSize: "10px", color: "#b0b0b7", letterSpacing: "0.3px" }}>
-          Secured by Highlander REI · Legally binding electronic signatures
+          Highlander REI E-Sign · Secure, legally binding electronic signatures (ESIGN Act)
         </div>
       </main>
     </div>

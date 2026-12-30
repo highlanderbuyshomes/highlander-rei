@@ -2,7 +2,7 @@
  * Types the answers onto the uploaded Arizona REALTORS® forms and joins the chosen forms into one offer PDF.
  * The forms' own wording is never touched: answers go on top of the page, like typing on a printout.
  */
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, PDFDict, PDFName } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -93,6 +93,12 @@ export async function renderPacket(input: PacketInput, files: FormFile[]): Promi
 export async function canFill(bytes: ArrayBuffer): Promise<{ ok: true; pages: number } | { ok: false; reason: string }> {
   try {
     const doc = await PDFDocument.load(bytes);
+    // A scan or "print to image" copy has no text, only a picture of each page: it fills, but comes out soft and faded.
+    const hasText = doc.getPages().some((page) => {
+      const fonts = page.node.Resources()?.lookup(PDFName.of("Font"));
+      return fonts instanceof PDFDict && fonts.keys().length > 0;
+    });
+    if (!hasText) return { ok: false, reason: "This PDF is a picture of the form (a scan or image copy), so it would print faded. Upload the original PDF from your forms software." };
     return { ok: true, pages: doc.getPageCount() };
   } catch (e) {
     const locked = /encrypt/i.test(String(e));
