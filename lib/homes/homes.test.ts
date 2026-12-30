@@ -88,3 +88,13 @@ describe("homesEmail", () => {
     expect(m.html).toContain("exactly what Azuvena Quijada would receive");
   });
 });
+
+describe("resetActivity", () => {
+  it("clears what the buyer did and keeps the rest", async () => {
+    const { resetActivity: reset } = await import("./store");
+    const b: HomeBuyer = { id: "g:1", token: "t".repeat(16), name: "A", email: "", phone: "", alerts: "daily", createdAt: "", lastAlertAt: "x", lastCheckedAt: "y", lastSeenAt: "z", sent: ["1"], saved: ["2"], passed: ["3"], events: [{ mls: "2", kind: "view", at: "z" }] };
+    reset(b);
+    expect([b.events, b.saved, b.passed, b.lastSeenAt]).toEqual([[], [], [], null]);
+    expect([b.alerts, b.sent, b.token]).toEqual(["daily", ["1"], "t".repeat(16)]);
+  });
+});

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { buyerRecord, homeLink } from "@/lib/homes/portal";
 import { sendHomeLink } from "@/lib/homes/send";
-import { ensureBuyer, getBuyer, saveBuyer, type AlertFrequency } from "@/lib/homes/store";
+import { ensureBuyer, getBuyer, resetActivity, saveBuyer, type AlertFrequency } from "@/lib/homes/store";
 
 const PATH = "/admin/marketing";
 
@@ -24,6 +24,16 @@ export async function emailHomes(buyerId: string, testTo?: string) {
   const r = await sendHomeLink(buyerId, testTo?.trim() || undefined);
   revalidatePath(PATH);
   return r;
+}
+
+/** Start a buyer's activity over (e.g. after your own clicks on their link were counted). */
+export async function resetHomeActivity(buyerId: string): Promise<{ ok: true } | { error: string }> {
+  await requireHubAdmin();
+  const b = await getBuyer(buyerId);
+  if (!b) return { error: "This buyer has no page yet." };
+  await saveBuyer(resetActivity(b));
+  revalidatePath(PATH);
+  return { ok: true };
 }
 
 export async function setHomeAlerts(buyerId: string, alerts: AlertFrequency): Promise<{ ok: true } | { error: string }> {
