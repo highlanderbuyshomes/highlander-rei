@@ -22,7 +22,8 @@ const ERR: Record<string, string> = {
   "offer-nofile": "Choose a PDF first.",
   "offer-notpdf": "That file isn't a PDF Highlander can open.",
   "offer-big": "PDFs must be 15 MB or smaller.",
-  "offer-locked": "That PDF is locked against changes (print only), so Highlander can't type on it. Download a copy from your forms library that allows filling, or print it to a new PDF.",
+  "offer-locked": "That PDF is locked against changes (print only), so Highlander can't type on it. Download a copy from your forms library that allows filling.",
+  "offer-scan": "That PDF is a picture of the form (a scan or image copy), so filled offers would print soft and faded. Upload the original PDF instead.",
   "offer-storage": "File storage isn't set up (BLOB_READ_WRITE_TOKEN), or the upload failed.",
 };
 
