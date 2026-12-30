@@ -68,6 +68,32 @@ const STATUS_FLOW = [
 
 const grid2 = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 
+type Key = keyof DetailAgreement;
+/** Each template data field (lib/agreement-fields.ts) and the agreement column it fills. */
+const DATA_INPUTS: Record<string, { name: string; label: string }> = {
+  "data:agreementDate": { name: "agreementDate", label: "Agreement date" },
+  "data:seller1Name": { name: "seller1Name", label: "Seller 1 name" },
+  "data:seller2Name": { name: "seller2Name", label: "Seller 2 name" },
+  "data:buyerName": { name: "companyBuyer", label: "Buyer name" },
+  "data:purchasePrice": { name: "offerPrice", label: "Purchase price" },
+  "data:earnestMoney": { name: "earnestMoney", label: "Earnest money" },
+  "data:cashAtClosing": { name: "cashAtClosing", label: "Cash at closing" },
+  "data:inspectionPeriod": { name: "inspectionPeriod", label: "Inspection period" },
+  "data:titleOffice": { name: "titleOffice", label: "Title / attorney office" },
+  "data:daysToClosing": { name: "daysToClosing", label: "Days to closing" },
+  "data:closingDate": { name: "closingDate", label: "Closing date" },
+  "data:listPrice": { name: "listPrice", label: "List price" },
+  "data:listingStart": { name: "listingStart", label: "Listing start" },
+  "data:listingEnd": { name: "listingEnd", label: "Listing end" },
+  "data:agentName": { name: "agentName", label: "Agent name" },
+  "data:agentEmail": { name: "agentEmail", label: "Agent email" },
+  "data:agentPhone": { name: "agentPhone", label: "Agent phone" },
+  "data:agentLicense": { name: "agentLicense", label: "Agent license" },
+  "data:brokerageName": { name: "brokerageName", label: "Brokerage name" },
+  "data:agencyRelationship": { name: "agencyRelationship", label: "Agency relationship" },
+  "data:brokerComp": { name: "brokerComp", label: "Broker compensation" },
+};
+
 export function AgreementDetailView({
   a,
   contacts,
@@ -76,6 +102,7 @@ export function AgreementDetailView({
   signingUrl,
   emailEnabled,
   sendBlockedReasons,
+  dataFields,
 }: {
   a: DetailAgreement;
   contacts: Contact[];
@@ -84,13 +111,19 @@ export function AgreementDetailView({
   signingUrl: string | null;
   emailEnabled: boolean;
   sendBlockedReasons: string[];
+  /** The template's data fields (data:*), in page order: the only details this agreement's PDF shows. */
+  dataFields: string[];
 }) {
   const state = esignStatus(a);
   const look = docLook(a.status);
   const currentFlowIdx = a.status === "signed" ? 2 : STATUS_FLOW.findIndex((s) => s.key === a.status);
   const canComplete = a.signers.length > 0 ? a.signers.every((signer) => !!signer.signedAt) : !!a.signedAt;
   const tile = state === "signed" ? "bg-teal-50 text-teal-600" : state === "cancelled" ? "bg-canvas text-muted" : "bg-navy/[0.06] text-navy";
-  const purchase = a.type === "cash_offer" || a.type === "flex_equity" || a.type === "aif_novation";
+  // MLS offers are AAR packets built from the offer itself: they're edited in Generate Offer, not here.
+  const offer = a.type === "mls_offer";
+  const nobodySigned = !a.signedAt && a.signers.every((s) => !s.signedAt);
+  const editOfferHref = `/admin/agreements/generate?edit=${a.id}`;
+  const inputs = dataFields.filter((k) => k !== "data:propertyAddress").map((k) => DATA_INPUTS[k]).filter(Boolean);
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-canvas">
@@ -108,7 +141,7 @@ export function AgreementDetailView({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-semibold tracking-tight text-ink">{TYPE_LABELS[a.type] ?? a.type}</h1>
+                <h1 className="text-lg font-semibold tracking-tight text-ink">{offer ? "MLS Offer" : TYPE_LABELS[a.type] ?? a.type}</h1>
                 <Chip look={look} />
               </div>
               <div className="truncate text-sm text-ink/80">{a.address}</div>
@@ -116,12 +149,19 @@ export function AgreementDetailView({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {a.status === "draft" && (
-              <a href="#agreement-details" className={`${secondaryBtn} h-9`}>
-                <Pencil className="h-4 w-4" strokeWidth={1.75} />
-                Edit draft details
-              </a>
-            )}
+            {offer
+              ? nobodySigned && a.status !== "void" && (
+                  <Link href={editOfferHref} className={`${secondaryBtn} h-9`}>
+                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                    Edit offer
+                  </Link>
+                )
+              : a.status === "draft" && (
+                  <a href="#agreement-details" className={`${secondaryBtn} h-9`}>
+                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                    Edit draft details
+                  </a>
+                )}
             {a.completedPdfUrl && (
               <a href={a.completedPdfUrl} target="_blank" rel="noopener noreferrer" className={`${primaryBtn} h-9`}>
                 <Download className="h-4 w-4" strokeWidth={1.75} />
@@ -137,8 +177,30 @@ export function AgreementDetailView({
           </div>
         </header>
 
-        {/* Template document */}
-        {a.pdfUrl ? (
+        {/* The document: the offer packet for an MLS offer, else the mapped template PDF. */}
+        {offer ? (
+          <section className={`${card} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5`}>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold text-ink">Offer packet</div>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                {nobodySigned
+                  ? "Built from the offer's terms on the AAR forms. To change price, dates, title, buyer, addenda or forms, edit the offer."
+                  : "Someone has signed, so the offer's terms are locked."}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a href={`/admin/offers/${a.id}/offer-pdf`} target="_blank" rel="noopener noreferrer" className={`${primaryBtn} h-9`}>
+                Open offer PDF
+              </a>
+              {nobodySigned && a.status !== "void" && (
+                <Link href={editOfferHref} className={`${secondaryBtn} h-9`}>
+                  <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                  Edit offer
+                </Link>
+              )}
+            </div>
+          </section>
+        ) : a.pdfUrl ? (
           <section className={`${card} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5`}>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-ink">Mapped template document</div>
@@ -256,64 +318,24 @@ export function AgreementDetailView({
           </section>
         )}
 
-        {/* Edit form */}
+        {/* Edit form: only the details this agreement's template puts on the PDF. */}
+        {!offer && (
         <form action={actions.update} id="agreement-details" className={`${card} scroll-mt-20 space-y-4 p-4 sm:p-6`}>
           <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-ink">Edit mapped agreement details</h2>
+            <h2 className="text-sm font-semibold text-ink">Agreement details</h2>
             <p className="text-xs leading-relaxed text-muted">
-              Saving changes regenerates the agreement PDF so its mapped address, pricing, names, title office, and other details stay current.
+              {inputs.length
+                ? "These are the details this agreement's template fills in on the PDF. Saving rebuilds the PDF with them."
+                : "This agreement's template doesn't fill in any details on the PDF. Map fields to it under Templates."}
             </p>
           </div>
           <Field label="Property address *" name="address" required defaultValue={a.address} />
-          <Field label="Seller(s)" name="sellers" required defaultValue={a.sellers} />
-          <div className={grid2}>
-            <Field label="Agreement date" name="agreementDate" defaultValue={a.agreementDate ?? ""} />
-            <Field label="Buyer name" name="companyBuyer" defaultValue={a.companyBuyer ?? ""} />
-          </div>
-          <div className={grid2}>
-            <Field label="Seller 1 name" name="seller1Name" defaultValue={a.seller1Name ?? ""} />
-            <Field label="Seller 2 name" name="seller2Name" defaultValue={a.seller2Name ?? ""} />
-          </div>
-          {purchase && (
-            <>
-              <div className={grid2}>
-                <Field label="Purchase price" name="offerPrice" defaultValue={a.offerPrice ?? ""} />
-                <Field label="Earnest money" name="earnestMoney" defaultValue={a.earnestMoney ?? ""} />
-              </div>
-              <div className={grid2}>
-                <Field label="Cash at closing" name="cashAtClosing" defaultValue={a.cashAtClosing ?? ""} />
-                <Field label="Inspection period" name="inspectionPeriod" defaultValue={a.inspectionPeriod ?? ""} />
-              </div>
-              <div className={grid2}>
-                <Field label="Title / attorney office" name="titleOffice" defaultValue={a.titleOffice ?? ""} />
-                <Field label="Days to closing" name="daysToClosing" defaultValue={a.daysToClosing ?? ""} />
-              </div>
-              <Field label="Closing date" name="closingDate" defaultValue={a.closingDate ?? ""} />
-            </>
-          )}
-          {a.type === "listing" && (
-            <>
-              <div className={grid2}>
-                <Field label="List price" name="listPrice" defaultValue={a.listPrice ?? ""} />
-                <Field label="Broker compensation" name="brokerComp" defaultValue={a.brokerComp ?? ""} />
-              </div>
-              <div className={grid2}>
-                <Field label="Listing start" name="listingStart" defaultValue={a.listingStart ?? ""} />
-                <Field label="Listing end" name="listingEnd" defaultValue={a.listingEnd ?? ""} />
-              </div>
-              <div className={grid2}>
-                <Field label="Agent name" name="agentName" defaultValue={a.agentName ?? ""} />
-                <Field label="Agent email" name="agentEmail" defaultValue={a.agentEmail ?? ""} />
-              </div>
-              <div className={grid2}>
-                <Field label="Agent phone" name="agentPhone" defaultValue={a.agentPhone ?? ""} />
-                <Field label="Agent license" name="agentLicense" defaultValue={a.agentLicense ?? ""} />
-              </div>
-              <div className={grid2}>
-                <Field label="Brokerage name" name="brokerageName" defaultValue={a.brokerageName ?? ""} />
-                <Field label="Agency relationship" name="agencyRelationship" defaultValue={a.agencyRelationship ?? ""} />
-              </div>
-            </>
+          {inputs.length > 0 && (
+            <div className={grid2}>
+              {inputs.map((f) => (
+                <Field key={f.name} label={f.label} name={f.name} defaultValue={(a[f.name as Key] as string | null) ?? ""} />
+              ))}
+            </div>
           )}
           <Area label="Notes (internal)" name="notes" rows={2} defaultValue={a.notes ?? ""} />
           <div className="border-t border-line/60 pt-4">
@@ -322,6 +344,7 @@ export function AgreementDetailView({
             </button>
           </div>
         </form>
+        )}
 
         {/* Danger zone */}
         <section className="rounded-xl border border-red-200/70 bg-white p-4 sm:p-5">

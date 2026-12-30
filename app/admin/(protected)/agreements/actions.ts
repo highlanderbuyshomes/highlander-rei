@@ -626,7 +626,8 @@ export async function updateAgreementStatus(id: string, formData: FormData) {
 
 export async function updateAgreement(id: string, formData: FormData) {
   await requireAdmin();
-  const g = (key: string) => String(formData.get(key) ?? "").trim() || null;
+  // Only the details on the form change: the form shows just the fields the template uses.
+  const g = (key: string) => (formData.has(key) ? String(formData.get(key) ?? "").trim() || null : undefined);
   const address = String(formData.get("address") ?? "").trim();
   if (!address) throw new Error("Property address is required.");
 
@@ -634,7 +635,7 @@ export async function updateAgreement(id: string, formData: FormData) {
     where: { id },
     data: {
       address,
-      sellers:     String(formData.get("sellers") ?? "").trim(),
+      sellers: formData.has("sellers") ? String(formData.get("sellers") ?? "").trim() : undefined,
       agreementDate: g("agreementDate"),
       seller1Name: g("seller1Name"),
       seller2Name: g("seller2Name"),
@@ -656,8 +657,8 @@ export async function updateAgreement(id: string, formData: FormData) {
       brokerageName: g("brokerageName"),
       agencyRelationship: g("agencyRelationship"),
       brokerComp: g("brokerComp"),
-      signerName:  formData.get("signerName")  ? String(formData.get("signerName"))  : null,
-      signerEmail: formData.get("signerEmail") ? String(formData.get("signerEmail")) : null,
+      signerName: g("signerName"),
+      signerEmail: g("signerEmail"),
       notes:       formData.get("notes")       ? String(formData.get("notes"))       : null,
     },
   });

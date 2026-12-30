@@ -60,6 +60,14 @@ export default async function AgreementDetailPage({
         signerCount: a.signers.length,
       }));
   const sendBlockedReasons = getAgreementFieldIssues(signingFields, a.signers.length);
+  // The details this agreement's PDF shows: data fields on its template (or saved on it), top to bottom.
+  const savedDataFields = Array.isArray(a.customFields) ? (a.customFields as FieldInput[]).filter(isAgreementDataField) : [];
+  const dataFields = [...new Set(
+    [...(template?.fields ?? []), ...savedDataFields]
+      .filter(isAgreementDataField)
+      .sort((x, y) => x.page - y.page || x.y - y.y)
+      .map((f) => f.type),
+  )];
 
   return (
     <AgreementDetailView
@@ -80,6 +88,7 @@ export default async function AgreementDetailPage({
       signingUrl={signingUrl}
       emailEnabled={!!process.env.RESEND_API_KEY}
       sendBlockedReasons={sendBlockedReasons}
+      dataFields={dataFields}
     />
   );
 }

@@ -19,9 +19,9 @@ const FIELDS = [
 type Values = Record<(typeof FIELDS)[number][0], string>;
 const EMPTY: Values = { titleCompany: "", titleOfficer: "", titleStreet: "", titleCity: "", titleState: "AZ", titleZip: "", titlePhone: "", titleEmail: "" };
 
-export default function TitleFields({ presets }: { presets: TitlePreset[] }) {
+export default function TitleFields({ presets, initial }: { presets: TitlePreset[]; initial?: Values }) {
   const [picked, setPicked] = useState("");
-  const [values, setValues] = useState<Values>(EMPTY);
+  const [values, setValues] = useState<Values>(initial ?? EMPTY);
 
   function pick(id: string) {
     setPicked(id);

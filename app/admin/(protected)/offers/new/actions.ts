@@ -9,8 +9,10 @@ import { AAR_FORMS, isAarFormKey } from "@/lib/offers/aar-forms";
 import { loadAgent, upsertTitlePreset } from "@/lib/offers/aar-store";
 import { loadMlsOfferPrefill } from "@/lib/offers/load-mls-offer";
 import { isAddendumKey, packetForms, secondBuyer } from "@/lib/offers/aar-values";
-import { buildOfferPdf, type OfferPacketMeta } from "@/lib/offers/offer-packet";
+import { buildOfferPdf, readPacketMeta, type OfferPacketMeta } from "@/lib/offers/offer-packet";
 import { ensureFollowUp } from "@/lib/offers/followup";
+import { prepareOfferForSigning } from "@/lib/offers/offer-esign-store";
+import { revalidatePath } from "next/cache";
 
 const money = (v: FormDataEntryValue | null) => { const n = Number(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 ? n : null; };
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -20,7 +22,15 @@ export async function saveMlsOffer(formData: FormData) {
   await requireAdmin();
   const price = money(formData.get("price"));
   const mlsNumber = text(formData, "mlsNumber");
-  if (!mlsNumber || price == null) redirect(`/admin/agreements/generate?mls=${encodeURIComponent(mlsNumber)}&error=price`);
+  const editId = text(formData, "editId");
+  const retry = editId ? `/admin/agreements/generate?edit=${encodeURIComponent(editId)}` : `/admin/agreements/generate?mls=${encodeURIComponent(mlsNumber)}`;
+  if (!mlsNumber || price == null) redirect(`${retry}&error=price`);
+  // Editing: only while nobody has signed, so every signer signs the same pages.
+  const existing = editId
+    ? await prisma.agreement.findUnique({ where: { id: editId }, select: { type: true, customFields: true, signers: { select: { signedAt: true } } } })
+    : null;
+  if (editId && (!existing || existing.type !== "mls_offer")) redirect(`${retry}&error=missing`);
+  if (existing?.signers.some((s) => s.signedAt)) redirect(`${retry}&error=locked`);
 
   const offer: TdOffer = {
     mlsNumber,
@@ -58,7 +68,7 @@ export async function saveMlsOffer(formData: FormData) {
     legal: text(formData, "legal"),
     wholesale,
     additionalTerms: text(formData, "additionalTerms").slice(0, 4000),
-    sewer: listing?.sewer ?? "",
+    sewer: listing?.sewer ?? readPacketMeta(existing?.customFields).sewer,
     addenda: formData.getAll("addenda").filter(isAddendumKey),
     addendaOther: text(formData, "addendaOther").slice(0, 80),
     yearBuilt: yearOf(text(formData, "yearBuilt"), text(formData, "builtEra")),
@@ -68,10 +78,14 @@ export async function saveMlsOffer(formData: FormData) {
   if (packet.forms.length === 0) packet.forms = ["purchase_contract"];
   packet.forms = packetForms(packet.forms, wholesale);
 
-  const agreement = await prisma.agreement.create({
-    data: {
-      type: "mls_offer",
-      status: "draft",
+  const prev = (existing?.customFields ?? {}) as Record<string, unknown>;
+  const prevPacket = (prev.offerPacket ?? {}) as Partial<OfferPacketMeta>;
+  if (existing) {
+    // Keep when it was emailed; keep the deal stage, follow-ups and anything else stored on the offer.
+    if (prevPacket.emailedTo) packet.emailedTo = prevPacket.emailedTo;
+    if (prevPacket.emailedAt) packet.emailedAt = prevPacket.emailedAt;
+  }
+  const columns = {
       address: offer.streetAddress,
       sellers: offer.sellers,
       companyBuyer: packet.buyer?.name ?? (agent.companyName || "Highlander REI LLC"),
@@ -86,6 +100,25 @@ export async function saveMlsOffer(formData: FormData) {
       agentPhone: offer.listAgentPhone || null,
       brokerageName: offer.listOffice || null,
       notes: text(formData, "notes") || null,
+  };
+  if (existing) {
+    await prisma.agreement.update({
+      where: { id: editId },
+      data: { ...columns, customFields: { ...prev, mlsOffer: offer, offerPacket: packet } as object },
+    });
+    // A packet already built for signing is rebuilt so signers get the new terms.
+    if (prev.offerEsign) {
+      await prepareOfferForSigning(editId);
+    }
+    revalidatePath(`/admin/agreements/${editId}`);
+    revalidatePath("/admin/agreements/history");
+    redirect(`/admin/agreements/${editId}`);
+  }
+  const agreement = await prisma.agreement.create({
+    data: {
+      type: "mls_offer",
+      status: "draft",
+      ...columns,
       customFields: { mlsOffer: offer, offerPacket: packet, transactionDesk: { template: TD_TEMPLATE, status: "ready" }, offerPipelineStage: "offer_made" },
     },
   });
