@@ -60,7 +60,9 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
     <div className="flex min-h-[calc(100vh-56px)] flex-col bg-canvas">
       <ESignHeader title="Dashboard" subtitle={`Offers for ${span}`} />
       <main className={`${pageWide} flex min-w-0 flex-col gap-4`}>
-        <PeriodBar period={period} label={win?.label} prev={win?.prev} next={win?.next} href={href} />
+        <div className={`${card} flex items-center gap-2 p-2`}>
+          <PeriodBar period={period} label={win?.label} prev={win?.prev} next={win?.next} href={href} />
+        </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {stats.map((s) => (
             <div key={s.label} className={`${card} p-4`}>
