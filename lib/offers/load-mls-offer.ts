@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { loadListingDetail } from "@/lib/search/run-search";
+import { fetchResoListing, isResoConfigured } from "@/lib/integrations/reso";
 
 export type MlsOfferPrefill = {
   mlsNumber: string;
@@ -11,6 +12,8 @@ export type MlsOfferPrefill = {
   /** Assessor's parcel number and legal description, when the MLS feed has them. */
   apn: string;
   legal: string;
+  /** Owner of record, when the MLS record carries it (ARMLS tax data). */
+  sellers: string;
   /** Year built and HOA, for the 1f addenda (lead-based paint before 1978; H.O.A.). */
   yearBuilt: number | null;
   hoa: boolean | null;
@@ -34,6 +37,29 @@ export type MlsOfferPrefill = {
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
+/** The first non-empty value among keys, as text. */
+export function firstOf(raw: Record<string, unknown>, keys: string[]): string {
+  for (const k of keys) {
+    const v = raw[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
+    if (typeof v === "number") return String(v);
+  }
+  return "";
+}
+
+/**
+ * Owner name(s) from an MLS record's tax fields. Feeds name them differently (OwnerName, Owner1Name, TaxOwnerName,
+ * SellerName...); "Ownership" (fee simple / leasehold) is not a name.
+ */
+export function ownerOf(raw: Record<string, unknown>): string {
+  const names: string[] = [];
+  for (const [k, v] of Object.entries(raw)) {
+    if (!/^(tax)?(owner|seller)\d*(full)?name\d*$/i.test(k)) continue;
+    if (typeof v === "string" && v.trim() && !names.includes(v.trim())) names.push(v.trim());
+  }
+  return names.join(" & ");
+}
+
 /** RESO Sewer (a list like ["Public Sewer"] or ["Septic Tank"]) as the contract's 6f box. */
 export function sewerOf(v: unknown): "sewer" | "septic" | "" {
   const s = (Array.isArray(v) ? v.join(" ") : typeof v === "string" ? v : "").toLowerCase();
@@ -49,7 +75,10 @@ export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPr
     select: { mlsStatus: true, listPrice: true, rawJson: true, propertyId: true, agent: { select: { fullName: true, phone: true, email: true, brokerageName: true } }, property: { select: { streetAddress: true, city: true, county: true, zip: true } } },
   });
   if (!listing) return null;
-  const raw = (listing.rawJson ?? {}) as Record<string, unknown>;
+  // The hourly sync stores only a slim slice of each listing, so read the full record live for APN, legal description,
+  // owner, year built, HOA, sewer and the listing agent's MLS codes. Falls back to the stored slice.
+  const live = isResoConfigured() ? await fetchResoListing(mlsNumber).catch(() => null) : null;
+  const raw = { ...((listing.rawJson ?? {}) as Record<string, unknown>), ...(live ?? {}) } as Record<string, unknown>;
   const detail = await loadListingDetail(listing.propertyId, 70);
   return {
     mlsNumber,
@@ -58,8 +87,9 @@ export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPr
     city: listing.property.city,
     county: listing.property.county ?? str(raw.CountyOrParish),
     zip: listing.property.zip,
-    apn: str(raw.ParcelNumber),
-    legal: str(raw.TaxLegalDescription),
+    apn: firstOf(raw, ["ParcelNumber", "TaxParcelNumber", "APN", "AssessorParcelNumber"]),
+    legal: firstOf(raw, ["TaxLegalDescription", "LegalDescription", "Legal", "TaxLegal"]),
+    sellers: ownerOf(raw),
     sewer: sewerOf(raw.Sewer),
     yearBuilt: typeof raw.YearBuilt === "number" ? raw.YearBuilt : Number(raw.YearBuilt) || null,
     hoa: typeof raw.AssociationYN === "boolean" ? raw.AssociationYN : null,
