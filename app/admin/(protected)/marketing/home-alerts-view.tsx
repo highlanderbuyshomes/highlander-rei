@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { btnPrimary, btnSecondary, card, cardHead, cardTitle, errBox, field, okBox, pill } from "../_ui/look";
-import { emailHomes, homePortalLink, setHomeAlerts } from "./home-actions";
+import { emailHomes, homePortalLink, resetHomeActivity, setHomeAlerts } from "./home-actions";
 
 export type HomeAlertRow = {
   id: string;
@@ -49,7 +49,7 @@ export function HomeAlertsView({ rows, defaultTestTo }: { rows: HomeAlertRow[]; 
         return setNote({ ok: true, text: "Opened a preview of their page (your taps there aren't counted). Their link is copied." });
       }
       if (r.to) setNote({ ok: true, text: `Sent to ${r.to}: ${r.homes ?? 0} homes on their page.` });
-      else setNote({ ok: true, text: "Saved." });
+      else setNote({ ok: true, text: label === "reset" ? "Activity reset." : "Saved." });
     });
   };
 
@@ -102,6 +102,16 @@ export function HomeAlertsView({ rows, defaultTestTo }: { rows: HomeAlertRow[]; 
                   <span>Saved <span className="text-ink">{r.portal.saved}</span></span>
                   <span>Passed <span className="text-ink">{r.portal.passed}</span></span>
                   <span>Last alert <span className="text-ink">{ago(r.portal.lastAlertAt)}</span></span>
+                  {(r.portal.views > 0 || r.portal.saved > 0 || r.portal.passed > 0 || r.portal.lastSeenAt) && (
+                    <button
+                      type="button"
+                      disabled={!!busy}
+                      onClick={() => window.confirm(`Reset ${r.name}'s activity? Visits, homes viewed, saved and passed go back to zero. Their link and alerts stay the same.`) && run(r.id, "reset", () => resetHomeActivity(r.id))}
+                      className="ml-auto text-xs font-medium text-muted underline underline-offset-2 hover:text-ink"
+                    >
+                      {busy === `${r.id}:reset` ? "Resetting…" : "Reset activity"}
+                    </button>
+                  )}
                 </div>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -138,6 +138,15 @@ export async function deleteBuyer(id: string): Promise<void> {
   await kvSet(INDEX, (await index()).filter((r) => r.id !== id));
 }
 
+/** Clears what the buyer did on their page (visits, views, saved, passed). Link, alerts and sent homes stay. */
+export function resetActivity(b: HomeBuyer): HomeBuyer {
+  b.events = [];
+  b.saved = [];
+  b.passed = [];
+  b.lastSeenAt = null;
+  return b;
+}
+
 /** Saves, passes and views from the buyer's page. Returns the updated buyer. */
 export function applyEvent(b: HomeBuyer, mls: string, kind: BuyerEvent["kind"], at = new Date().toISOString()): HomeBuyer {
   const without = (list: string[]) => list.filter((m) => m !== mls);
