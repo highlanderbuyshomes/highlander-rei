@@ -103,7 +103,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
       return (
         <Shell active="sign" title="E-Sign">
           <AgreementDetailView
-            a={agreementDetail(now)}
+            a={{ ...agreementDetail(now), ...(q("type") ? { type: q("type")! } : {}) }}
             contacts={signerContacts()}
             actions={{
               updateStatus: noop,
@@ -120,6 +120,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
             signingUrl="http://localhost:3000/sign/playground-token"
             emailEnabled
             sendBlockedReasons={[]}
+            dataFields={["data:agreementDate", "data:seller1Name", "data:seller2Name", "data:purchasePrice", "data:earnestMoney", "data:closingDate"]}
           />
         </Shell>
       );

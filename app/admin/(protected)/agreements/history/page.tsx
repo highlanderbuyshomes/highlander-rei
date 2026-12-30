@@ -159,7 +159,8 @@ export default async function OfferHistoryPage({ searchParams }: { searchParams:
           </div>
         )}
 
-        <div className={`mt-3 overflow-hidden ${card}`}>
+        {/* No overflow-hidden: it cut off the Deal status menus in the rows. */}
+        <div className={`mt-3 ${card}`}>
           {/* Fixed layout so the table always fits the page; long text truncates instead of widening it. */}
           <table className="w-full table-fixed text-sm">
             <colgroup>
@@ -172,9 +173,9 @@ export default async function OfferHistoryPage({ searchParams }: { searchParams:
               <col className="w-[136px]" />
             </colgroup>
             <thead>
-              <tr className="border-b border-line bg-canvas/60 text-left">
+              <tr className="border-b border-line text-left">
                 {["Property", "Listing", "Deal", "Offer", "Sent to", "Follow-up", ""].map((h, i) => (
-                  <th key={i} className={`${th} whitespace-nowrap px-3 py-2.5 font-medium`}>{h}</th>
+                  <th key={i} className={`${th} whitespace-nowrap bg-canvas/60 px-3 py-2.5 font-medium first:rounded-tl-xl last:rounded-tr-xl`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -214,9 +215,6 @@ export default async function OfferHistoryPage({ searchParams }: { searchParams:
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-muted">
-          Follow-ups email the listing agent (on-market) or the seller (direct-to-seller) on weekdays during business hours, start when an offer is emailed or sent for signature, and stop once it&apos;s accepted, signed or voided.
-        </p>
       </main>
     </div>
   );
