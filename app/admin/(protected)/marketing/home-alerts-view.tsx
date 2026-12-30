@@ -45,8 +45,8 @@ export function HomeAlertsView({ rows, defaultTestTo }: { rows: HomeAlertRow[]; 
       if (r.error) return setNote({ ok: false, text: r.error });
       if (label === "link" && r.link) {
         await navigator.clipboard?.writeText(r.link).catch(() => {});
-        window.open(r.link, "_blank", "noopener");
-        return setNote({ ok: true, text: "Opened their page in a new tab (link copied)." });
+        window.open(`${r.link}?preview=1`, "_blank", "noopener");
+        return setNote({ ok: true, text: "Opened a preview of their page (your taps there aren't counted). Their link is copied." });
       }
       if (r.to) setNote({ ok: true, text: `Sent to ${r.to}: ${r.homes ?? 0} homes on their page.` });
       else setNote({ ok: true, text: "Saved." });
@@ -63,14 +63,14 @@ export function HomeAlertsView({ rows, defaultTestTo }: { rows: HomeAlertRow[]; 
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} max-w-xs`} />
-          <select value={only} onChange={(e) => setOnly(e.target.value as "retail" | "all")} className={`${field} w-auto`}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
+          <select value={only} onChange={(e) => setOnly(e.target.value as "retail" | "all")} className={`${field.replace("w-full", "w-full sm:w-44")}`}>
             <option value="retail">Retail buyers</option>
             <option value="all">Every buyer</option>
           </select>
           <label className="ml-auto flex items-center gap-2 text-xs text-muted">
             Send tests to
-            <input value={testTo} onChange={(e) => setTestTo(e.target.value)} className={`${field} w-60`} type="email" />
+            <input value={testTo} onChange={(e) => setTestTo(e.target.value)} className={`${field.replace("w-full", "w-60")}`} type="email" />
           </label>
         </div>
       </div>
@@ -124,7 +124,7 @@ export function HomeAlertsView({ rows, defaultTestTo }: { rows: HomeAlertRow[]; 
                   disabled={!r.ready || !!busy}
                   value={r.portal?.alerts ?? "off"}
                   onChange={(e) => run(r.id, "alerts", () => setHomeAlerts(r.id, e.target.value as "instant" | "daily" | "off"))}
-                  className={`${field} ml-auto w-auto`}
+                  className={`${field.replace("w-full", "w-auto")} ml-auto`}
                 >
                   <option value="off">Alerts off</option>
                   <option value="instant">New listings, right away</option>

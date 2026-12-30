@@ -80,7 +80,7 @@ describe("homesEmail", () => {
     expect(m.html).toContain("$365,000");
     expect(m.html).toContain("Listing courtesy of Sample Realty");
     expect(m.html).toContain("See all 12 homes");
-    expect(m.html).toContain("STEVEN CULEBRO");
+    expect(m.html).toContain("stevenculebro.com/newlogo.png");
   });
   it("marks a test copy", () => {
     const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", searchTitle: "x", homes: [{ ...home, photo: null, url: "u" }], total: 1, link: "l", test: { buyerName: "Azuvena Quijada" } });

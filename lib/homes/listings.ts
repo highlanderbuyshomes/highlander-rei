@@ -18,6 +18,17 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 type Row = Prisma.MlsListingGetPayload<{ include: { property: true } }>;
 
+const SMALL = new Set(["N", "S", "E", "W", "NE", "NW", "SE", "SW"]);
+/** "12031 W BELMONT Drive, Avondale, AZ 85323" → "12031 W Belmont Drive" (city and zip are shown on their own). */
+export function streetOnly(s: string): string {
+  return s
+    .split(",")[0]
+    .trim()
+    .split(/\s+/)
+    .map((w) => (SMALL.has(w.toUpperCase()) ? w.toUpperCase() : /\d/.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .join(" ");
+}
+
 export function factsOf(r: Row): ListingFacts {
   const raw = (r.rawJson ?? {}) as Record<string, unknown>;
   const praw = (r.property.rawJson ?? {}) as Record<string, unknown>;
@@ -26,8 +37,9 @@ export function factsOf(r: Row): ListingFacts {
     mls: r.mlsNumber,
     status: r.mlsStatus ?? "",
     price: r.listPrice,
-    listDate: r.listDate ? r.listDate.toISOString() : null,
-    address: r.property.streetAddress,
+    // No list date in the feed: count back from days on market.
+    listDate: r.listDate ? r.listDate.toISOString() : r.dom != null ? new Date(Date.now() - r.dom * 86_400_000).toISOString() : null,
+    address: streetOnly(r.property.streetAddress),
     city: r.property.city,
     zip: r.property.zip,
     county: r.property.county,

@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
+      // Buyers' home pages are also served at stevenculebro.com/homes/… (that site forwards them here),
+      // so their save / not-for-me taps arrive from that origin.
+      allowedOrigins: ["stevenculebro.com", "www.stevenculebro.com"],
     },
   },
   serverExternalPackages: ["@react-pdf/renderer"],
