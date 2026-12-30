@@ -1,22 +1,23 @@
-// The heading on each E-Sign page. E-Sign's pages (Dashboard, Generate Offer, Offer History, Documents) are
+// The heading on each E-Sign page. E-Sign's pages (Dashboard, Generate Offer, Offer History) are
 // separate pages reached from the left menu, not tabs.
 import type { ReactNode } from "react";
 
-export type ESignTab = "dashboard" | "generate" | "history" | "documents";
+export type ESignTab = "dashboard" | "generate" | "history";
 
 export const ESIGN_PAGES: { key: ESignTab; label: string; href: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/admin/agreements/dashboard" },
   { key: "generate", label: "Generate Offer", href: "/admin/agreements/generate" },
   { key: "history", label: "Offer History", href: "/admin/agreements/history" },
-  { key: "documents", label: "Documents", href: "/admin/agreements" },
 ];
 
 /** Which E-Sign page a path is. */
 export function esignPageFor(path: string): ESignTab {
   if (path.startsWith("/admin/agreements/dashboard")) return "dashboard";
   if (path.startsWith("/admin/agreements/generate")) return "generate";
-  if (path.startsWith("/admin/agreements/history")) return "history";
-  return "documents";
+  if (path.startsWith("/admin/agreements/new")) return "generate";
+  if (path === "/admin/agreements") return "dashboard";
+  // An agreement's own page is an offer in Offer History.
+  return "history";
 }
 
 export function ESignHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {

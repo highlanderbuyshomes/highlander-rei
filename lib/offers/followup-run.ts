@@ -37,7 +37,15 @@ export async function runFollowUps(now = new Date(), opts: { force?: boolean; li
     result.checked++;
     const state = all[id];
     const row = byId.get(id);
-    const stop = row ? stopReasonFor({ status: row.status, stage: row.stage, email: row.contactEmail }) : "Offer deleted";
+    const stop = !row
+      ? "Offer deleted"
+      : row.deal !== "offer_made"
+        ? `Deal is ${row.dealLabel.toLowerCase()}`
+        : row.listingStatus === "closed" || row.listingStatus === "off_market"
+          ? `Listing is ${row.listingStatus === "closed" ? "closed" : "off market"}`
+          : row.listingStatus === "pending" || row.listingStatus === "under_contract"
+            ? "Listing went under contract with another buyer"
+            : stopReasonFor({ status: row.status, stage: row.stage, email: row.contactEmail });
     if (stop || !row) {
       all[id] = { ...state, stoppedAt: now.toISOString(), stopReason: stop ?? "Offer deleted" };
       result.stopped++;

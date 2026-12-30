@@ -1,0 +1,24 @@
+name: Offer listing status
+
+# Checks each on-market offer's listing in the MLS feed and emails an alert when one falls out of contract
+# (E-Sign → Offer History). Hourly, 6am–9pm Arizona time, every day. The repo is public: the endpoint returns counts only.
+on:
+  schedule:
+    - cron: "17 13-23,0-4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: offer-listing-status
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check listing statuses
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 300 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://highlanderrei.com/api/cron/offer-listing-status"

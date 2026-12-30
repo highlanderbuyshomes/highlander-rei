@@ -5,6 +5,8 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { customObject, deriveStage, numericPrice, STAGE_LABELS, type PipelineStage } from "@/app/admin/(protected)/offers/pipeline";
+import { loadListingWatch, type ListingWatch } from "./listing-store";
+import { dealStatusOf, DEAL_LABELS, type DealStatus, type ListingStatus } from "./offer-status";
 import { kindFor, loadFollowUps, nextStep, SEQUENCES, type FollowUpState, type SequenceKind } from "./followup";
 
 export type OfferRow = {
@@ -17,6 +19,12 @@ export type OfferRow = {
   status: string;
   stage: PipelineStage;
   stageLabel: string;
+  /** Highlander's side: Offer made → Under contract → Deal assigned → Closed. */
+  deal: DealStatus;
+  dealLabel: string;
+  /** What the MLS last said about the listing (on-market offers only). */
+  listing: ListingWatch | null;
+  listingStatus: ListingStatus;
   offerPrice: number;
   listPrice: number | null;
   /** Who the offer goes to: the listing agent (on-market) or the seller (direct-to-seller). */
@@ -40,7 +48,7 @@ export async function loadOfferRows(filter: OfferFilter = {}): Promise<OfferRow[
     type: filter.kind === "on_market" ? "mls_offer" : filter.kind === "direct_to_seller" ? { notIn: ["mls_offer", "listing"] } : { not: "listing" },
     ...(q ? { OR: [{ address: { contains: q, mode: "insensitive" } }, { sellers: { contains: q, mode: "insensitive" } }, { agentName: { contains: q, mode: "insensitive" } }] } : {}),
   };
-  const [agreements, followUps] = await Promise.all([
+  const [agreements, followUps, watch] = await Promise.all([
     prisma.agreement.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -48,6 +56,7 @@ export async function loadOfferRows(filter: OfferFilter = {}): Promise<OfferRow[
       include: { signers: { orderBy: { order: "asc" }, include: { contact: { select: { phone: true } } } } },
     }),
     loadFollowUps(),
+    loadListingWatch(),
   ]);
 
   const rows = agreements.map((a): OfferRow => {
@@ -59,6 +68,8 @@ export async function loadOfferRows(filter: OfferFilter = {}): Promise<OfferRow[
     const first = a.signers[0];
     const state = followUps[a.id] ?? null;
     const next = state ? nextStep(state) : null;
+    const deal = dealStatusOf(cf.dealStatus, stage);
+    const listing = kind === "on_market" ? watch[a.id] ?? null : null;
     return {
       id: a.id,
       kind,
@@ -69,8 +80,12 @@ export async function loadOfferRows(filter: OfferFilter = {}): Promise<OfferRow[
       status: a.status,
       stage,
       stageLabel: STAGE_LABELS[stage],
+      deal,
+      dealLabel: DEAL_LABELS[deal],
+      listing,
+      listingStatus: listing?.status ?? "unknown",
       offerPrice: numericPrice(a.offerPrice),
-      listPrice: numericPrice(a.listPrice) || null,
+      listPrice: numericPrice(a.listPrice) || listing?.listPrice || null,
       contactName: kind === "on_market" ? str(mls.listAgent) || a.agentName || "" : a.sellers || first?.name || "",
       contactEmail: kind === "on_market" ? str(mls.listAgentEmail) || a.agentEmail || "" : first?.email || a.signerEmail || "",
       contactPhone: kind === "on_market" ? str(mls.listAgentPhone) || a.agentPhone || "" : first?.contact?.phone || "",

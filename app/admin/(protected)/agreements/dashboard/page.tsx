@@ -5,6 +5,8 @@ import { loadOfferRows } from "@/lib/offers/offer-list";
 import { loadAgent, loadForms, loadTitlePresets } from "@/lib/offers/aar-store";
 import { AAR_FORM_ORDER } from "@/lib/offers/aar-forms";
 import { ESignHeader } from "../_ui/esign-header";
+import { CountUp, type CountFormat } from "../../dashboard/widgets";
+import { LISTING_LABELS } from "@/lib/offers/offer-status";
 import { PeriodBar } from "../_ui/period-bar";
 import { DeleteOfferButton } from "../_ui/delete-offer-button";
 import { anchorOf, inWindow, isPeriod, windowOf, type Period } from "@/lib/offers/period";
@@ -32,10 +34,7 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
     return `/admin/agreements/dashboard${s ? `?${s}` : ""}`;
   };
   const span = win ? win.label : "all time";
-  const onMarket = rows.filter((r) => r.kind === "on_market").length;
-  const open = rows.filter((r) => r.stage === "offer_made" && r.status !== "void");
-  const accepted = rows.filter((r) => r.stage !== "offer_made" && r.stage !== "referral");
-  const awaiting = rows.filter((r) => r.status === "sent" && r.signers.some((s) => !s.signedAt));
+  const backOnMarket = all.filter((r) => r.listing?.backOnMarket && !r.listing.backOnMarket.dismissedAt && r.listingStatus === "active");
   const due = all
     .filter((r) => r.followUp && !r.followUp.stoppedAt && r.followUpNext && r.followUpNext.dueAt.getTime() <= now + DAY)
     .sort((a, b) => a.followUpNext!.dueAt.getTime() - b.followUpNext!.dueAt.getTime());
@@ -48,12 +47,12 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
     { done: titles.length > 0, label: "A saved title company", href: "/admin/settings?tab=offers" },
   ];
 
-  const stats = [
-    { label: "Offers", value: String(rows.length), sub: `${onMarket} on-market · ${rows.length - onMarket} direct` },
-    { label: "Offered", value: money(rows.reduce((s, r) => s + r.offerPrice, 0)), sub: span },
-    { label: "Still open", value: String(open.length), sub: `${awaiting.length} waiting on a signature` },
-    { label: "Accepted", value: String(accepted.length), sub: rows.length ? `${Math.round((accepted.length / rows.length) * 100)}% of offers` : "—" },
-    { label: "In follow-up", value: String(inSequence), sub: `${due.length} due in the next day` },
+  const stats: { label: string; value: number; format?: CountFormat }[] = [
+    { label: "Offers", value: rows.length },
+    { label: "Offered", value: rows.reduce((s, r) => s + r.offerPrice, 0), format: "usd0" },
+    { label: "Under contract", value: rows.filter((r) => r.deal === "under_contract").length },
+    { label: "Deals assigned", value: rows.filter((r) => r.deal === "assigned").length },
+    { label: "In follow-up", value: inSequence },
   ];
 
   return (
@@ -67,8 +66,7 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
           {stats.map((s) => (
             <div key={s.label} className={`${card} p-4`}>
               <div className={statLabel}>{s.label}</div>
-              <div className={statValue}>{s.value}</div>
-              <div className="mt-0.5 text-xs text-muted">{s.sub}</div>
+              <div className={statValue}><CountUp value={s.value} format={s.format} /></div>
             </div>
           ))}
         </div>
@@ -89,7 +87,7 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="tabular-nums text-ink">{r.offerPrice ? money(r.offerPrice) : "—"}</span>
-                    <span className={pill(r.stage === "offer_made" ? "navy" : r.stage === "referral" ? "gray" : "green")}>{r.stageLabel}</span>
+                    <span className={pill(r.deal === "offer_made" ? "navy" : r.deal === "closed" ? "green" : "amber")}>{r.dealLabel}</span>
                     <DeleteOfferButton id={r.id} address={r.address} />
                   </div>
                 </li>
@@ -98,9 +96,24 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
           </section>
 
           <div className="flex flex-col gap-4">
+            {backOnMarket.length > 0 && (
+              <section className={`${card} border-red-200`}>
+                <div className={cardHead}>
+                  <h2 className={`${cardTitle} text-red-800`}>Back on market</h2>
+                  <Link href="/admin/agreements/history?listing=active" className="text-xs font-medium text-muted hover:text-ink">Offer History →</Link>
+                </div>
+                <ul className="divide-y divide-line">
+                  {backOnMarket.slice(0, 6).map((r) => (
+                    <li key={r.id} className="px-4 py-2.5 text-sm">
+                      <Link href={`/admin/agreements/${r.id}`} className="block truncate text-ink hover:underline">{r.address}</Link>
+                      <div className="text-xs text-muted">Fell out of {LISTING_LABELS[r.listing!.backOnMarket!.from].toLowerCase()} {day(new Date(r.listing!.backOnMarket!.at))} · {r.contactName || r.contactEmail}</div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section className={`${card} p-4`}>
               <h2 className={cardTitle}>Write an offer</h2>
-              <p className="mt-1 text-xs text-muted">Look up a listing by address or MLS #, then fill the Arizona REALTORS® forms.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link href="/admin/agreements/generate" className={`${btnPrimary} h-9 px-3`}>Generate Offer</Link>
                 <Link href="/admin/agreements/new" className={`${btnSecondary} h-9 px-3`}>Direct-to-seller agreement</Link>
