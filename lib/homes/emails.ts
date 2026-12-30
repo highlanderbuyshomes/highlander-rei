@@ -3,7 +3,11 @@ import type { AgentBrand } from "./portal";
 
 // Steven Culebro's home emails: a buyer's homes, one column, built for phones.
 
-export const SC = { ink: "#1b2a41", accent: "#a8834f", bg: "#f5f2ec", line: "#e6e0d6", muted: "#6b6f76" };
+// stevenculebro.com: charcoal, off-white, sand, teal; Cormorant Garamond headings over DM Sans.
+export const SC = { ink: "#1a1a1a", accent: "#4bb9d4", bg: "#f4f2ee", paper: "#fafaf8", line: "#e5e2dc", muted: "#6f6f6f", bar: "#222222" };
+const SERIF = "'Cormorant Garamond',Georgia,'Times New Roman',serif";
+const SANS = "'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+const LOGO = process.env.HOMES_LOGO_URL || "https://stevenculebro.com/newlogo.png";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
@@ -34,10 +38,10 @@ export function homesEmail(i: {
   const card = (h: EmailHome) => `
 <tr><td style="padding:0 0 18px">
   <a href="${esc(h.url)}" style="text-decoration:none;color:${SC.ink};display:block">
-    ${h.photo ? `<img src="${esc(h.photo)}" width="536" alt="${esc(h.address)}" style="display:block;width:100%;max-width:536px;height:auto;border-radius:12px;border:0">` : `<div style="height:140px;border-radius:12px;background:${SC.line}"></div>`}
-    <div style="padding:12px 2px 0">
-      <div style="font-size:22px;font-weight:700;letter-spacing:-0.3px">${money(h.price)}</div>
-      <div style="font-size:14px;color:${SC.ink};margin-top:3px">${esc(factsLine(h))}</div>
+    ${h.photo ? `<img src="${esc(h.photo)}" width="536" alt="${esc(h.address)}" style="display:block;width:100%;max-width:536px;height:auto;border:0">` : `<div style="height:140px;background:${SC.line}"></div>`}
+    <div style="padding:14px 0 0">
+      <div style="font-family:${SERIF};font-size:30px;line-height:1">${money(h.price)}</div>
+      <div style="font-size:14px;color:${SC.ink};margin-top:8px">${esc(factsLine(h))}</div>
       <div style="font-size:14px;color:${SC.muted};margin-top:2px">${esc(h.address)}, ${esc(h.city)} ${esc(h.zip)}</div>
       ${h.office ? `<div style="font-size:11px;color:${SC.muted};margin-top:4px">Listing courtesy of ${esc(h.office)}</div>` : ""}
     </div>
@@ -45,22 +49,24 @@ export function homesEmail(i: {
 </td></tr>`;
 
   const contact = [i.brand.phone, i.brand.email].filter(Boolean).map(esc).join(" · ");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:${SC.bg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${SC.ink}">
-${i.test ? `<div style="background:#fff4d6;color:#7a5a00;font-size:13px;padding:10px 16px;text-align:center">Test copy: this is exactly what ${esc(i.test.buyerName)} would receive.</div>` : ""}
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"></head>
+<body style="margin:0;padding:0;background:${SC.bg};font-family:${SANS};color:${SC.ink}">
+${i.test ? `<div style="background:${SC.accent};color:#0a0e1a;font-size:13px;padding:10px 16px;text-align:center">Test copy: this is exactly what ${esc(i.test.buyerName)} would receive.</div>` : ""}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SC.bg}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:584px">
-  <tr><td style="padding:0 4px 18px">
-    <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:${SC.ink}">STEVEN CULEBRO</div>
-    <div style="font-size:11px;letter-spacing:2px;color:${SC.accent};margin-top:3px">REALTOR®${i.brand.brokerage ? ` · ${esc(i.brand.brokerage.toUpperCase())}` : ""}</div>
+  <tr><td style="background:${SC.bar};padding:20px 24px">
+    <img src="${LOGO}" height="44" alt="${esc(i.brand.name)} Real Estate" style="display:inline-block;height:44px;width:auto;border:0;vertical-align:middle">
+    <span style="display:inline-block;vertical-align:middle;margin-left:14px;padding-left:14px;border-left:1px solid rgba(255,255,255,0.25);font-size:11px;letter-spacing:2px;color:#ffffff">${i.brand.brokerage ? esc(i.brand.brokerage.toUpperCase()) : "REALTOR®"}</span>
   </td></tr>
-  <tr><td style="background:#ffffff;border-radius:16px;padding:24px 24px 8px">
-    <div style="font-size:24px;font-weight:700;letter-spacing:-0.4px;line-height:1.25">Hi ${esc(i.firstName)},</div>
-    <p style="font-size:16px;line-height:1.55;margin:10px 0 6px">${intro}</p>
-    <p style="font-size:13px;color:${SC.muted};margin:0 0 20px">Your search: ${esc(i.searchTitle)}</p>
+  <tr><td style="background:${SC.paper};padding:30px 24px 10px">
+    <div style="font-size:11px;letter-spacing:2px;color:${SC.accent};text-transform:uppercase">&#8212;&#8212;&nbsp; ${i.kind === "welcome" ? "Your private home search" : "New on the market"}</div>
+    <div style="font-family:${SERIF};font-size:38px;line-height:1.08;margin-top:12px">Hi ${esc(i.firstName)}, <em style="font-weight:300">${i.kind === "welcome" ? "welcome home." : "take a look."}</em></div>
+    <p style="font-size:16px;line-height:1.6;margin:14px 0 6px;color:#3a3a3a">${intro}</p>
+    <p style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:${SC.muted};margin:0 0 24px">Your search: ${esc(i.searchTitle)}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${i.homes.map(card).join("")}</table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:2px 0 22px">
-      <a href="${esc(i.link)}" style="display:block;text-align:center;background:${SC.ink};color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:16px 20px;border-radius:12px">${i.total > n ? `See all ${i.total} homes` : "Open my home search"}</a>
+      <a href="${esc(i.link)}" style="display:block;text-align:center;background:${SC.ink};color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:18px 20px">${i.total > n ? `See all ${i.total} homes` : "Open my home search"}</a>
     </td></tr></table>
   </td></tr>
   <tr><td style="padding:18px 8px 0;font-size:14px;line-height:1.6;color:${SC.ink}">

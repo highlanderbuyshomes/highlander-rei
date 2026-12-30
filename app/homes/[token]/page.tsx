@@ -3,7 +3,7 @@ import { homesFor, photosFor } from "@/lib/homes/listings";
 import { agentBrand, buyerRecord, firstName, searchOf } from "@/lib/homes/portal";
 import { searchReady } from "@/lib/homes/search";
 import { buyerByToken, searchTitle } from "@/lib/homes/store";
-import { BrandFooter, BrandHeader, ContactBar } from "../_ui";
+import { BrandFooter, BrandHeader, ContactBar, Eyebrow } from "../_ui";
 import HomeFeed, { type FeedHome } from "./HomeFeed";
 
 export const dynamic = "force-dynamic";
@@ -38,20 +38,26 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
   return (
     <>
       <BrandHeader brand={brand} />
-      {preview && <div className="bg-[#fff4d6] px-4 py-2 text-center text-[13px] text-[#7a5a00]">Preview: what {rec?.name ?? b.name} sees. Your taps here aren&apos;t saved or counted.</div>}
-      <main className="mx-auto max-w-5xl px-4 pt-6">
-        <p className="text-[13px] font-medium tracking-wide text-[#a8834f]">YOUR HOME SEARCH</p>
-        <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight sm:text-4xl">Hi {name}, here are your homes.</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#4a4f57]">
-          Every home for sale that fits what you told me, updated through the day. Tap the heart on the ones you like and I&apos;ll line up showings.
-        </p>
-        {search && (
-          <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-            {chips(search).map((c) => (
-              <span key={c} className="shrink-0 rounded-full border border-[#e6e0d6] bg-white px-3 py-1.5 text-[13px] text-[#1b2a41]">{c}</span>
-            ))}
-          </div>
-        )}
+      {preview && <div className="bg-[#4bb9d4] px-4 py-2 text-center text-[12px] tracking-wide text-[#0a0e1a]">Preview: what {rec?.name ?? b.name} sees. Your taps here aren&apos;t saved or counted.</div>}
+      <section className="bg-[#f4f2ee]">
+        <div className="mx-auto max-w-6xl px-4 pb-8 pt-9 sm:px-6 sm:pb-12 sm:pt-14">
+          <Eyebrow>Your private home search</Eyebrow>
+          <h1 className="mt-4 [font-family:var(--font-sc-serif)] text-[44px] font-normal leading-[1.02] tracking-[-0.01em] sm:text-[68px]">
+            Homes for you, <em className="font-light">{name}.</em>
+          </h1>
+          <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-[#1a1a1a]/70">
+            Every home for sale that fits what you told me, updated through the day. Tap the heart on the ones you like and I&apos;ll line up showings.
+          </p>
+          {search && (
+            <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+              {chips(search).map((c) => (
+                <span key={c} className="shrink-0 border border-[#1a1a1a]/15 bg-[#fafaf8] px-3 py-1.5 text-[12px] uppercase tracking-[0.1em] text-[#1a1a1a]/80">{c}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6">
         {search ? <span className="sr-only">{searchTitle(search)}</span> : null}
         <HomeFeed token={token} preview={preview} homes={feed} initialSaved={b.saved} initialPassed={b.passed} agentFirst={brand.first} />
       </main>

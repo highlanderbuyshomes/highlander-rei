@@ -22,9 +22,9 @@ export async function agentBrand(): Promise<AgentBrand> {
   };
 }
 
-/** Where buyer links point. Set HOMES_BASE_URL to a Steven Culebro domain once it's connected. */
+/** Where buyer links point: stevenculebro.com, whose vercel.json forwards /homes/… and /_next/… to this app. */
 export function homesBase(): string {
-  return (process.env.HOMES_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://highlanderrei.com").replace(/\/$/, "");
+  return (process.env.HOMES_BASE_URL || "https://stevenculebro.com").replace(/\/$/, "");
 }
 
 /** A buyer's page (or one home on it). `preview` links don't count as the buyer's visits: for you and test emails. */

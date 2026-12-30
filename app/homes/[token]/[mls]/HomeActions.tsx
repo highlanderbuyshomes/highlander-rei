@@ -26,10 +26,10 @@ export default function HomeActions({ token, preview, mls, saved: wasSaved, pass
 
   return (
     <div className="flex shrink-0 flex-col items-center gap-1.5">
-      <button type="button" onClick={() => act(saved ? "unsave" : "save")} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save this home"} className={`grid h-12 w-12 place-items-center rounded-full border ${saved ? "border-[#f3c4ad] bg-[#fff4ee]" : "border-[#e6e0d6] bg-white"} active:scale-90`}>
+      <button type="button" onClick={() => act(saved ? "unsave" : "save")} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save this home"} className={`grid h-12 w-12 place-items-center border ${saved ? "border-[#4bb9d4] bg-[#4bb9d4]/10" : "border-[#1a1a1a]/15 bg-transparent"} active:scale-90`}>
         <HeartIcon on={saved} />
       </button>
-      <button type="button" onClick={() => act(passed ? "unpass" : "pass")} className="text-[12px] font-medium text-[#8a8f96]">
+      <button type="button" onClick={() => act(passed ? "unpass" : "pass")} className="text-[10px] uppercase tracking-[0.14em] text-[#1a1a1a]/50">
         {passed ? "Undo pass" : "Not for me"}
       </button>
     </div>
