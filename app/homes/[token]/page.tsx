@@ -23,13 +23,14 @@ function chips(s: ReturnType<typeof searchOf>): string[] {
   ].filter((c): c is string => !!c);
 }
 
-export default async function HomesPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function HomesPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ preview?: string }> }) {
   const { token } = await params;
+  const preview = (await searchParams).preview === "1";
   const b = await buyerByToken(token);
   if (!b) notFound();
   const [rec, brand] = await Promise.all([buyerRecord(b.id), agentBrand()]);
   const search = rec ? searchOf(rec) : null;
-  const homes = search && searchReady(search) ? await homesFor(search, { limit: 120 }) : [];
+  const homes = search && searchReady(search) ? await homesFor(search, { limit: 200 }) : [];
   const photos = await photosFor(homes.map((h) => h.mls));
   const feed: FeedHome[] = homes.map((h) => ({ ...h, photos: (photos[h.mls] ?? []).slice(0, 6) }));
   const name = firstName(rec?.name ?? b.name);
@@ -37,6 +38,7 @@ export default async function HomesPage({ params }: { params: Promise<{ token: s
   return (
     <>
       <BrandHeader brand={brand} />
+      {preview && <div className="bg-[#fff4d6] px-4 py-2 text-center text-[13px] text-[#7a5a00]">Preview: what {rec?.name ?? b.name} sees. Your taps here aren&apos;t saved or counted.</div>}
       <main className="mx-auto max-w-5xl px-4 pt-6">
         <p className="text-[13px] font-medium tracking-wide text-[#a8834f]">YOUR HOME SEARCH</p>
         <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight sm:text-4xl">Hi {name}, here are your homes.</h1>
@@ -51,7 +53,7 @@ export default async function HomesPage({ params }: { params: Promise<{ token: s
           </div>
         )}
         {search ? <span className="sr-only">{searchTitle(search)}</span> : null}
-        <HomeFeed token={token} homes={feed} initialSaved={b.saved} initialPassed={b.passed} agentFirst={brand.first} />
+        <HomeFeed token={token} preview={preview} homes={feed} initialSaved={b.saved} initialPassed={b.passed} agentFirst={brand.first} />
       </main>
       <BrandFooter brand={brand} />
       <ContactBar brand={brand} message={`Hi ${brand.first}, it's ${name}. I'd like to see some of the homes you sent me.`} />

@@ -27,7 +27,9 @@ export function homesBase(): string {
   return (process.env.HOMES_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://highlanderrei.com").replace(/\/$/, "");
 }
 
-export const homeLink = (b: Pick<HomeBuyer, "token">, mls?: string) => `${homesBase()}/homes/${b.token}${mls ? `/${encodeURIComponent(mls)}` : ""}`;
+/** A buyer's page (or one home on it). `preview` links don't count as the buyer's visits: for you and test emails. */
+export const homeLink = (b: Pick<HomeBuyer, "token">, mls?: string, preview = false) =>
+  `${homesBase()}/homes/${b.token}${mls ? `/${encodeURIComponent(mls)}` : ""}${preview ? "?preview=1" : ""}`;
 
 /** Buyers-pipeline records (retail and every other kind; callers filter). */
 export async function buyerRecords(): Promise<DirectoryBuyer[]> {

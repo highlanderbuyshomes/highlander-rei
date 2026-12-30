@@ -10,8 +10,9 @@ export const dynamic = "force-dynamic";
 const daysOn = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)) : null);
 const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
 
-export default async function HomePage({ params }: { params: Promise<{ token: string; mls: string }> }) {
+export default async function HomePage({ params, searchParams }: { params: Promise<{ token: string; mls: string }>; searchParams: Promise<{ preview?: string }> }) {
   const { token, mls: rawMls } = await params;
+  const preview = (await searchParams).preview === "1";
   const mls = decodeURIComponent(rawMls);
   const [b, home, brand] = await Promise.all([buyerByToken(token), homeByMls(mls), agentBrand()]);
   if (!b || !home) notFound();
@@ -33,7 +34,7 @@ export default async function HomePage({ params }: { params: Promise<{ token: st
 
   return (
     <>
-      <BrandHeader brand={brand} back={{ href: `/homes/${token}`, label: "All homes" }} />
+      <BrandHeader brand={brand} back={{ href: `/homes/${token}${preview ? "?preview=1" : ""}`, label: "All homes" }} />
       <main className="mx-auto max-w-3xl">
         <div className="relative">
           {photos.length ? (
@@ -58,7 +59,7 @@ export default async function HomePage({ params }: { params: Promise<{ token: st
               </div>
               <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[15px] text-[#6b6f76] underline decoration-[#d9d1c3] underline-offset-4">{full}</a>
             </div>
-            <HomeActions token={token} mls={home.mls} saved={b.saved.includes(home.mls)} passed={b.passed.includes(home.mls)} />
+            <HomeActions token={token} preview={preview} mls={home.mls} saved={b.saved.includes(home.mls)} passed={b.passed.includes(home.mls)} />
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[#e6e0d6] bg-[#e6e0d6]">

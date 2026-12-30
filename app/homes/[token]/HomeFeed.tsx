@@ -44,7 +44,7 @@ function Photo({ home }: { home: FeedHome }) {
   );
 }
 
-export default function HomeFeed({ token, homes, initialSaved, initialPassed, agentFirst }: { token: string; homes: FeedHome[]; initialSaved: string[]; initialPassed: string[]; agentFirst: string }) {
+export default function HomeFeed({ token, preview, homes, initialSaved, initialPassed, agentFirst }: { token: string; preview: boolean; homes: FeedHome[]; initialSaved: string[]; initialPassed: string[]; agentFirst: string }) {
   const [saved, setSaved] = useState(initialSaved);
   const [passed, setPassed] = useState(initialPassed);
   const [tab, setTab] = useState<Tab>("all");
@@ -52,8 +52,9 @@ export default function HomeFeed({ token, homes, initialSaved, initialPassed, ag
   const [, start] = useTransition();
 
   useEffect(() => {
-    void homeEvent(token, "page", "open");
-  }, [token]);
+    if (!preview) void homeEvent(token, "page", "open");
+  }, [token, preview]);
+  const q = preview ? "?preview=1" : "";
 
   const act = (mls: string, kind: "save" | "unsave" | "pass" | "unpass") => {
     // Show it at once; the server answer settles it.
@@ -61,6 +62,7 @@ export default function HomeFeed({ token, homes, initialSaved, initialPassed, ag
     if (kind === "unsave") setSaved((s) => s.filter((m) => m !== mls));
     if (kind === "pass") { setPassed((p) => [...p.filter((m) => m !== mls), mls]); setSaved((s) => s.filter((m) => m !== mls)); }
     if (kind === "unpass") setPassed((p) => p.filter((m) => m !== mls));
+    if (preview) return;
     start(async () => {
       const r = await homeEvent(token, mls, kind);
       if (r) { setSaved(r.saved); setPassed(r.passed); }
@@ -107,7 +109,7 @@ export default function HomeFeed({ token, homes, initialSaved, initialPassed, ag
             return (
               <article key={h.mls} className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(27,42,65,0.06),0_8px_24px_-12px_rgba(27,42,65,0.18)]">
                 <div className="relative">
-                  <a href={`/homes/${token}/${encodeURIComponent(h.mls)}`} aria-label={`${h.address}, ${money(h.price)}`}>
+                  <a href={`/homes/${token}/${encodeURIComponent(h.mls)}${q}`} aria-label={`${h.address}, ${money(h.price)}`}>
                     <Photo home={h} />
                   </a>
                   <div className="pointer-events-none absolute left-3 top-3 flex gap-1.5">
@@ -127,7 +129,7 @@ export default function HomeFeed({ token, homes, initialSaved, initialPassed, ag
                     <HeartIcon on={isSaved} />
                   </button>
                 </div>
-                <a href={`/homes/${token}/${encodeURIComponent(h.mls)}`} className="block px-4 pb-1 pt-3">
+                <a href={`/homes/${token}/${encodeURIComponent(h.mls)}${q}`} className="block px-4 pb-1 pt-3">
                   <div className="text-[22px] font-bold tracking-tight">{money(h.price)}</div>
                   <div className="mt-0.5 text-[15px] text-[#1b2a41]">
                     {[h.beds != null ? `${h.beds} bd` : null, h.baths != null ? `${h.baths} ba` : null, h.sqft ? `${h.sqft.toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" · ")}
@@ -135,7 +137,7 @@ export default function HomeFeed({ token, homes, initialSaved, initialPassed, ag
                   <div className="mt-0.5 truncate text-[14px] text-[#6b6f76]">{h.address}, {h.city}</div>
                 </a>
                 <div className="flex items-center justify-between px-4 pb-3 pt-1 text-[12px] text-[#8a8f96]">
-                  <span className="truncate">{days != null ? (days === 0 ? "Listed today" : `${days} day${days === 1 ? "" : "s"} on market`) : ""}{h.office ? ` · ${h.office}` : ""}</span>
+                  <span className="truncate">{[days != null ? (days === 0 ? "Listed today" : `${days} day${days === 1 ? "" : "s"} on market`) : null, h.office || null].filter(Boolean).join(" · ")}</span>
                   <button type="button" onClick={() => act(h.mls, isPassed ? "unpass" : "pass")} className="ml-3 shrink-0 rounded-full px-2 py-1 font-medium text-[#6b6f76] active:bg-black/5">
                     {isPassed ? "Undo" : "Not for me"}
                   </button>

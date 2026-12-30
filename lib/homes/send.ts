@@ -26,10 +26,10 @@ async function deliver(to: string, mail: { subject: string; html: string; text: 
   if (error) throw new Error(error.message);
 }
 
-async function emailHomes(b: HomeBuyer, homes: ListingFacts[]): Promise<EmailHome[]> {
+async function emailHomes(b: HomeBuyer, homes: ListingFacts[], preview = false): Promise<EmailHome[]> {
   const top = homes.slice(0, IN_EMAIL);
   const photos = await photosFor(top.map((h) => h.mls));
-  return top.map((h) => ({ ...h, photo: photos[h.mls]?.[0] ?? null, url: homeLink(b, h.mls) }));
+  return top.map((h) => ({ ...h, photo: photos[h.mls]?.[0] ?? null, url: homeLink(b, h.mls, preview) }));
 }
 
 /**
@@ -51,9 +51,9 @@ export async function sendHomeLink(buyerId: string, testTo?: string): Promise<{ 
     firstName: firstName(rec.name),
     kind: "welcome",
     searchTitle: searchTitle(search),
-    homes: await emailHomes(b, homes),
+    homes: await emailHomes(b, homes, !!testTo),
     total: homes.length,
-    link: homeLink(b),
+    link: homeLink(b, undefined, !!testTo),
     ...(testTo ? { test: { buyerName: rec.name } } : {}),
   });
   try {
