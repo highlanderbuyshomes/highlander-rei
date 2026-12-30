@@ -22,8 +22,8 @@ const MAIL: Record<string, string> = {
   failed: "The email didn't go through. Try again, or download the PDF and send it yourself.",
 };
 
-function Field({ label, name, defaultValue, type = "text", required, placeholder, hint }: { label: string; name: string; defaultValue?: string | number | null; type?: string; required?: boolean; placeholder?: string; hint?: string }) {
-  return <label className={styles.offerField}>
+function Field({ label, name, defaultValue, type = "text", required, placeholder, hint, wide }: { label: string; name: string; defaultValue?: string | number | null; type?: string; required?: boolean; placeholder?: string; hint?: string; wide?: boolean }) {
+  return <label className={`${styles.offerField} ${wide ? styles.offerWide : ""}`}>
     <span>{label}{required ? " *" : ""}</span>
     <input name={name} type={type} defaultValue={defaultValue ?? ""} required={required} placeholder={placeholder} inputMode={type === "text" && /price|money|cost/i.test(name) ? "decimal" : undefined} />
     {hint && <small>{hint}</small>}
@@ -71,7 +71,7 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
     <main className={styles.shell}>
 
       <div className={styles.offerPage}>
-        {editing && <div className={styles.offerSaved}><p><strong>Editing your saved offer</strong> on {e!.streetAddress}. Saving updates it and its PDF. <Link href={`/admin/agreements/${editing.id}`}>Back to the offer</Link></p></div>}
+        {editing && <div className={styles.offerSaved}><p><strong>Editing offer</strong> · <Link href={`/admin/agreements/${editing.id}`}>Back</Link></p></div>}
         {params.edit && !editing && <div className={styles.offerError}>That offer wasn&apos;t found.</div>}
         {error === "locked" && <div className={styles.offerError}>Someone has already signed this offer, so it can&apos;t be changed.</div>}
         {!editing && <form action={GENERATE_PATH} className={styles.offerLookup}>
@@ -118,34 +118,34 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
           {editing && <input type="hidden" name="editId" value={editing.id} />}
           <section className={styles.offerCard}>
             <h2>{L.streetAddress}</h2>
-            <p className={styles.offerMeta}>MLS {L.mlsNumber} · {L.status ?? "—"} · List {money(L.listPrice)} · ARV {money(L.arv)}{L.arvRangePct ? ` ±${L.arvRangePct}%` : ""} · Clean as-is {money(L.asIs)}{L.conservativeArv ? ` · 70–75%: ${money(L.conservativeArv * 0.7)}–${money(L.conservativeArv * 0.75)}` : ""}</p>
+            <p className={styles.offerMeta}>MLS {L.mlsNumber} · {L.status ?? "—"} · List {money(L.listPrice)} · ARV {money(L.arv)} · As-is {money(L.asIs)}{L.conservativeArv ? ` · 70–75% ${money(L.conservativeArv * 0.7)}–${money(L.conservativeArv * 0.75)}` : ""}</p>
             <div className={styles.offerGrid}>
               <Field label="Street address" name="streetAddress" defaultValue={e?.streetAddress ?? L.streetAddress} required />
               <Field label="City" name="city" defaultValue={e?.city ?? L.city} required />
               <Field label="County" name="county" defaultValue={e?.county ?? L.county} />
               <Field label="ZIP" name="zip" defaultValue={e?.zip ?? L.zip} required />
-              <Field label="Seller name(s)" name="sellers" defaultValue={e?.sellers} placeholder="Leave blank if unknown" />
-              <Field label="APN" name="apn" defaultValue={e?.apn ?? L.apn} placeholder="Leave blank if unknown" />
-              <Field label="Legal description" name="legal" defaultValue={m?.legal ?? L.legal} placeholder="Leave blank if unknown" />
+              <Field label="Seller(s)" name="sellers" defaultValue={e?.sellers} />
+              <Field label="APN" name="apn" defaultValue={e?.apn ?? L.apn} />
+              <Field label="Legal description" name="legal" defaultValue={m?.legal ?? L.legal} wide />
             </div>
           </section>
 
           <section className={styles.offerCard}>
             <h2>Terms</h2>
             <div className={styles.offerGrid}>
-              <Field label="Offer price" name="price" defaultValue={e?.price} required placeholder="310,000" />
+              <Field label="Offer price" name="price" defaultValue={e?.price} required />
               <Field label="Earnest money" name="earnestMoney" defaultValue={e?.earnestMoney ?? d.earnestMoney} />
               <Field label="Close of escrow" name="closeOfEscrow" type="date" defaultValue={e?.closeOfEscrow ?? d.closeOfEscrow} required />
-              <Field label="Inspection period (days)" name="inspectionDays" type="number" defaultValue={e?.inspectionDays ?? d.inspectionDays} />
+              <Field label="Inspection days" name="inspectionDays" type="number" defaultValue={e?.inspectionDays ?? d.inspectionDays} />
               <Field label="Offer expires" name="offerExpiresDate" type="date" defaultValue={e?.offerExpiresDate ?? d.offerExpiresDate} required />
-              <Field label="Expiration time" name="offerExpiresTime" defaultValue={e?.offerExpiresTime ?? d.offerExpiresTime} />
+              <Field label="Expires at" name="offerExpiresTime" defaultValue={e?.offerExpiresTime ?? d.offerExpiresTime} />
               <label className={styles.offerField}><span>Possession</span>
-                <select name="possession" defaultValue={e?.possession ?? d.possession}><option value="close_of_escrow">At close of escrow</option><option value="other">Other (see notes)</option></select>
+                <select name="possession" defaultValue={e?.possession ?? d.possession}><option value="close_of_escrow">Close of escrow</option><option value="other">Other (see notes)</option></select>
               </label>
-              <fieldset className={styles.offerChecks}><legend>Personal property included</legend>
-                {(["refrigerator", "washer", "dryer"] as const).map((p) => <label key={p}><input type="checkbox" name={`pp_${p}`} defaultChecked={e?.personalProperty.includes(p)} />{p[0].toUpperCase() + p.slice(1)}</label>)}
-              </fieldset>
             </div>
+            <fieldset className={styles.offerChecks}><legend>Included</legend>
+              {(["refrigerator", "washer", "dryer"] as const).map((p) => <label key={p}><input type="checkbox" name={`pp_${p}`} defaultChecked={e?.personalProperty.includes(p)} />{p[0].toUpperCase() + p.slice(1)}</label>)}
+            </fieldset>
           </section>
 
           <section className={styles.offerCard}>
@@ -154,13 +154,13 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
           </section>
 
           <section className={styles.offerCard}>
-            <h2>Home warranty &amp; compensation</h2>
+            <h2>Warranty &amp; compensation</h2>
             <div className={styles.offerGrid}>
-              <Field label="Home warranty cost" name="warrantyCost" defaultValue={e?.warrantyCost} placeholder="Blank = none" />
-              <label className={styles.offerField}><span>Warranty paid by</span>
+              <Field label="Home warranty" name="warrantyCost" defaultValue={e?.warrantyCost} placeholder="None" />
+              <label className={styles.offerField}><span>Paid by</span>
                 <select name="warrantyPaidBy" defaultValue={e?.warrantyPaidBy ?? "seller"}><option value="seller">Seller</option><option value="buyer">Buyer</option></select>
               </label>
-              <Field label="Seller compensation" name="sellerComp" defaultValue={e?.sellerComp} placeholder="e.g. 2.5% or $7,500" hint="Seller Compensation Addendum" />
+              <Field label="Seller compensation" name="sellerComp" defaultValue={e?.sellerComp} placeholder="2.5% or $7,500" />
             </div>
           </section>
 
@@ -172,18 +172,18 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
               <Field label="Phone" name="listAgentPhone" defaultValue={e?.listAgentPhone ?? L.listAgentPhone} />
               <Field label="Email" name="listAgentEmail" type="email" defaultValue={e?.listAgentEmail ?? L.listAgentEmail} />
             </div>
-            <label className={`${styles.offerField} ${styles.offerNotes}`}><span>Notes for this offer</span><textarea name="notes" rows={3} defaultValue={editNotes} /></label>
           </section>
 
           <section className={styles.offerCard}>
             <h2>Buyer</h2>
-            <fieldset className={styles.offerChecks}><legend>Who is buying</legend>
-              <label><input type="radio" name="buyerKind" value="company" defaultChecked={buyerKind === "company"} />{agent.companyName || "Highlander REI LLC"}{agent.agentName ? `, signed by ${agent.agentName}` : ""}</label>
-              <label><input type="radio" name="buyerKind" value="second" defaultChecked={buyerKind === "second"} />{second.name}{second.signer ? `, signed by ${second.signer} through E-Sign` : ""}</label>
-              <label><input type="radio" name="buyerKind" value="other" defaultChecked={buyerKind === "other"} />Another buyer (they sign the offer themselves)</label>
+            <fieldset className={styles.offerChecks}>
+              <label><input type="radio" name="buyerKind" value="company" defaultChecked={buyerKind === "company"} />{agent.companyName || "Highlander REI LLC"}{agent.agentName ? ` · ${agent.agentName}` : ""}</label>
+              <label><input type="radio" name="buyerKind" value="second" defaultChecked={buyerKind === "second"} />{second.name}{second.signer ? ` · ${second.signer}` : ""}</label>
+              <label><input type="radio" name="buyerKind" value="other" defaultChecked={buyerKind === "other"} />Another buyer</label>
             </fieldset>
-            <div className={styles.offerGrid}>
-              <Field label="Buyer name" name="buyerName" defaultValue={other?.name} placeholder="Only for another buyer" />
+            {/* Shown only when "Another buyer" is picked (CSS :has). */}
+            <div className={`${styles.offerGrid} ${styles.otherBuyer}`}>
+              <Field label="Buyer name" name="buyerName" defaultValue={other?.name} />
               <Field label="Email" name="buyerEmail" type="email" defaultValue={other?.email} />
               <Field label="Phone" name="buyerPhone" defaultValue={other?.phone} />
               <Field label="Street" name="buyerStreet" defaultValue={other?.street} />
@@ -193,65 +193,51 @@ export default async function OfferWriter({ params }: { params: OfferWriterParam
           </section>
 
           <section className={styles.offerCard}>
-            <h2>Property & addenda (1f)</h2>
+            <h2>Property &amp; addenda</h2>
             <div className={styles.offerGrid}>
-              <Field label="Year built" name="yearBuilt" type="number" defaultValue={(m?.yearBuilt ?? L.yearBuilt) ? String(m?.yearBuilt ?? L.yearBuilt) : ""} placeholder="From the MLS" />
+              <Field label="Year built" name="yearBuilt" type="number" defaultValue={(m?.yearBuilt ?? L.yearBuilt) ? String(m?.yearBuilt ?? L.yearBuilt) : ""} />
+              <label className={styles.offerField}><span>Built</span>
+                <select name="builtEra" defaultValue={{ true: "pre1978", false: "1978plus", null: "" }[String(builtBefore1978(m ? m.yearBuilt : L.yearBuilt)) as "true" | "false" | "null"]}>
+                  <option value="">Unknown</option><option value="1978plus">1978 or later</option><option value="pre1978">Before 1978 (lead paint)</option>
+                </select>
+              </label>
+              <label className={styles.offerField}><span>HOA</span>
+                <select name="hoa" defaultValue={{ true: "yes", false: "no", null: "" }[String((m ? m.hoa : L.hoa) ?? null) as "true" | "false" | "null"]}>
+                  <option value="">Unknown</option><option value="no">No</option><option value="yes">Yes</option>
+                </select>
+              </label>
+              <Field label="Other addendum" name="addendaOther" defaultValue={m?.addendaOther} />
             </div>
-            <div className={styles.offerFormList}>
-              <label>
-                <input type="radio" name="builtEra" value="1978plus" defaultChecked={builtBefore1978(m ? m.yearBuilt : L.yearBuilt) === false} />
-                <span><strong>Built 1978 or later</strong><small>Buyer initials line 182 (4d).</small></span>
-              </label>
-              <label>
-                <input type="radio" name="builtEra" value="pre1978" defaultChecked={builtBefore1978(m ? m.yearBuilt : L.yearBuilt) === true} />
-                <span><strong>Built before 1978</strong><small>Lead-Based Paint Disclosure is required: ticked in 1f, and Buyer initials line 181.</small></span>
-              </label>
-              <label>
-                <input type="radio" name="hoa" value="yes" defaultChecked={(m ? m.hoa : L.hoa) === true} />
-                <span><strong>In an HOA</strong><small>The H.O.A. addendum is required: ticked in 1f.</small></span>
-              </label>
-              <label>
-                <input type="radio" name="hoa" value="no" defaultChecked={(m ? m.hoa : L.hoa) === false} />
-                <span><strong>No HOA</strong></span>
-              </label>
-            </div>
-            <h3 className={styles.offerSubhead}>Other addenda to tick in 1f</h3>
-            <div className={styles.offerFormList}>
+            <fieldset className={styles.offerChecks}><legend>Addenda</legend>
               {ADDENDA.filter(([key]) => key !== "hoa" && key !== "lead_paint").map(([key, label]) => (
-                <label key={key}>
-                  <input type="checkbox" name="addenda" value={key} defaultChecked={m ? m.addenda.includes(key) : key === "wastewater" && L.sewer === "septic"} />
-                  <span><strong>{label}</strong></span>
+                <label key={key}><input type="checkbox" name="addenda" value={key} defaultChecked={m ? m.addenda.includes(key) : key === "wastewater" && L.sewer === "septic"} />{label}</label>
+              ))}
+            </fieldset>
+          </section>
+
+          <section className={styles.offerCard}>
+            <h2>Additional terms</h2>
+            <label className={styles.offerField}><textarea name="additionalTerms" rows={3} defaultValue={m?.additionalTerms} aria-label="Additional terms" /></label>
+            <fieldset className={styles.offerChecks}>
+              <label><input type="checkbox" name="wholesale" defaultChecked={m?.wholesale} />Wholesale terms</label>
+            </fieldset>
+          </section>
+
+          <section className={styles.offerCard}>
+            <h2>Forms</h2>
+            <fieldset className={styles.offerChecks}>
+              {AAR_FORM_ORDER.map((key) => (
+                <label key={key} title={AAR_FORMS[key].hint}>
+                  <input type="checkbox" name="forms" value={key} defaultChecked={m ? m.forms.includes(key) : key === "purchase_contract" || key === "seller_comp"} />
+                  {AAR_FORMS[key].name}{stored[key] ? "" : <em className={styles.offerMissing}>not uploaded</em>}
                 </label>
               ))}
-            </div>
-            <div className={styles.offerGrid}>
-              <Field label="Other addendum" name="addendaOther" defaultValue={m?.addendaOther} placeholder="Name it to tick Other" />
-            </div>
-            <p className={styles.offerHint}>Additional Clause and Seller Compensation are ticked when those forms go with the offer. A septic listing ticks On-site Wastewater on its own.</p>
+            </fieldset>
           </section>
 
           <section className={styles.offerCard}>
-            <h2>Additional terms (8a)</h2>
-            <label className={`${styles.offerField} ${styles.offerNotes}`}><span>Terms typed into 8a</span><textarea name="additionalTerms" rows={3} defaultValue={m?.additionalTerms} placeholder="Optional" /></label>
-            <div className={styles.offerFormList}>
-              <label>
-                <input type="checkbox" name="wholesale" defaultChecked={m?.wholesale} />
-                <span><strong>Wholesale Additional Terms</strong><small>Adds your wholesale terms to 8a and includes the Additional Clause Addendum with Wholesale Buyer disclosed.</small></span>
-              </label>
-            </div>
-          </section>
-
-          <section className={styles.offerCard}>
-            <h2>Forms in this offer</h2>
-            <div className={styles.offerFormList}>
-              {AAR_FORM_ORDER.map((key) => {
-                const f = AAR_FORMS[key];
-                return <label key={key}>
-                  <input type="checkbox" name="forms" value={key} defaultChecked={m ? m.forms.includes(key) : key === "purchase_contract" || key === "seller_comp"} />
-                  <span><strong>{f.name}</strong><small>{f.hint}{stored[key] ? "" : " Not uploaded yet."}</small></span>
-                </label>;
-              })}
-            </div>
+            <h2>Notes</h2>
+            <label className={styles.offerField}><textarea name="notes" rows={2} defaultValue={editNotes} aria-label="Notes" /></label>
           </section>
 
           <button type="submit" className={styles.newOffer}>{editing ? "Save changes" : "Save offer"}</button>

@@ -31,16 +31,17 @@ export default function TitleFields({ presets, initial }: { presets: TitlePreset
 
   return (
     <>
-      {presets.length > 0 && (
-        <label className={styles.offerField}>
-          <span>Saved title company</span>
-          <select value={picked} onChange={(e) => pick(e.target.value)}>
-            <option value="">Type a new one</option>
-            {presets.map((p) => <option key={p.id} value={p.id}>{p.name}{p.officer ? ` · ${p.officer}` : ""}</option>)}
-          </select>
-        </label>
-      )}
       <div className={styles.offerGrid}>
+        {presets.length > 0 && (
+          <label className={`${styles.offerField} ${styles.offerWide}`}>
+            <span>Saved title company</span>
+            <select value={picked} onChange={(e) => pick(e.target.value)}>
+              <option value="">New title company</option>
+              {presets.map((p) => <option key={p.id} value={p.id}>{p.name}{p.officer ? ` · ${p.officer}` : ""}</option>)}
+            </select>
+          </label>
+        )}
+        {presets.length > 0 && <span className={styles.offerWide} aria-hidden />}
         {FIELDS.map(([name, label]) => (
           <label key={name} className={styles.offerField}>
             <span>{label}</span>
@@ -49,10 +50,10 @@ export default function TitleFields({ presets, initial }: { presets: TitlePreset
         ))}
       </div>
       {!picked && (
-        <div className={styles.offerFormList}>
+        <div className={styles.offerChecks}>
           <label>
             <input type="checkbox" name="saveTitle" />
-            <span><strong>Save this title company</strong><small>Adds it to the saved list (Settings → Offer Forms) to pick next time.</small></span>
+            <span>Save to my title companies</span>
           </label>
         </div>
       )}

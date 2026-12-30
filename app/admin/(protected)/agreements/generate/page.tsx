@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Generate Offer | E-Sign | Highlander
 export default async function GenerateOfferPage({ searchParams }: { searchParams: Promise<OfferWriterParams> }) {
   return (
     <div className="flex min-h-[calc(100vh-56px)] flex-col bg-canvas">
-      <ESignHeader title="Generate Offer" subtitle="Arizona REALTORS® forms, filled by Highlander" />
+      <ESignHeader title="Generate Offer" />
       <OfferWriter params={await searchParams} />
     </div>
   );
