@@ -23,7 +23,7 @@ function Marks({ brand }: { brand: AgentBrand }) {
   return (
     <a href="https://stevenculebro.com" target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-3" aria-label={`${brand.name} Real Estate`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={SC_LOGO} alt={`${brand.name} Real Estate`} className="h-9 w-auto sm:h-11" />
+      <img src={SC_LOGO} alt={`${brand.name} Real Estate`} className="h-9 w-auto brightness-0 invert sm:h-11" />
       <span className="h-8 w-px bg-white/25 sm:h-10" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={EXP_LOGO} alt="eXp Realty" className="h-6 w-auto sm:h-8" />
