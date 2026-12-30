@@ -80,7 +80,7 @@ export default function SignatureForm({
         const renderedPages: string[] = [];
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
           const page = await pdf.getPage(pageNumber);
-          const viewport = page.getViewport({ scale: 1.4 });
+          const viewport = page.getViewport({ scale: 1.4 * Math.min(2.5, Math.max(1, window.devicePixelRatio || 1)) });
           const canvas = document.createElement("canvas");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
@@ -239,7 +239,7 @@ export default function SignatureForm({
     padding: "15px 18px",
     border: "none",
     borderRadius: "12px",
-    background: enabled ? "#111110" : "#d8d8dc",
+    background: enabled ? "#047c43" : "#d5dbd7",
     color: "#ffffff",
     fontSize: "15px",
     fontWeight: 700,
@@ -250,7 +250,7 @@ export default function SignatureForm({
   if (done) {
     return (
       <section style={{ textAlign: "center", padding: "72px 22px" }}>
-        <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#111110", color: "#fff", display: "grid", placeItems: "center", margin: "0 auto 22px" }}>
+        <div style={{ width: 58, height: 58, borderRadius: "50%", background: "#047c43", color: "#fff", display: "grid", placeItems: "center", margin: "0 auto 22px" }}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
         <h1 style={{ margin: "0 0 10px", fontSize: "25px", letterSpacing: "-0.5px" }}>You&apos;re finished</h1>
@@ -268,8 +268,8 @@ export default function SignatureForm({
           const activeIndex = step === "welcome" ? 0 : step === "adopt" ? 1 : 2;
           return (
             <div key={label} style={{ flex: 1 }}>
-              <div style={{ height: "3px", borderRadius: "4px", background: index <= activeIndex ? "#111110" : "#e8e8ec", marginBottom: "7px" }} />
-              <span style={{ fontSize: "10px", fontWeight: 700, color: index <= activeIndex ? "#111110" : "#aaaab2", textTransform: "uppercase", letterSpacing: "0.8px" }}>{label}</span>
+              <div style={{ height: "3px", borderRadius: "4px", background: index <= activeIndex ? "#047c43" : "#e4e8e5", marginBottom: "7px" }} />
+              <span style={{ fontSize: "10px", fontWeight: 700, color: index <= activeIndex ? "#047c43" : "#9aa39d", textTransform: "uppercase", letterSpacing: "0.8px" }}>{label}</span>
             </div>
           );
         })}
@@ -277,7 +277,7 @@ export default function SignatureForm({
 
       {step === "welcome" && (
         <section>
-          <p style={{ margin: "0 0 8px", fontSize: "12px", color: "#777781", textTransform: "uppercase", letterSpacing: "1px", fontWeight: 700 }}>Ready for your signature</p>
+          <p style={{ margin: "0 0 8px", fontSize: "12px", color: "#047c43", textTransform: "uppercase", letterSpacing: "1px", fontWeight: 700 }}>Ready for your signature</p>
           <h1 style={{ margin: "0 0 10px", fontSize: "28px", letterSpacing: "-0.8px", lineHeight: 1.15 }}>{documentLabel}</h1>
           <p style={{ margin: "0 0 26px", color: "#777781", fontSize: "14px", lineHeight: 1.6 }}>{address}</p>
           <div style={{ padding: "18px", border: "1px solid #e8e8ec", borderRadius: "14px", marginBottom: "18px" }}>
@@ -353,7 +353,7 @@ export default function SignatureForm({
               ))}
 
               <label style={{ display: "flex", gap: "12px", alignItems: "flex-start", padding: "16px", background: "#f5f5f6", borderRadius: "12px", marginBottom: "14px", cursor: "pointer" }}>
-                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: 18, height: 18, accentColor: "#111110", flexShrink: 0 }} />
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: 18, height: 18, accentColor: "#047c43", flexShrink: 0 }} />
                 <span style={{ fontSize: "12px", color: "#55555d", lineHeight: 1.55 }}>I reviewed the agreement and agree that my adopted signature and initials are legally binding.</span>
               </label>
 
@@ -369,7 +369,7 @@ export default function SignatureForm({
                     <div style={{ fontSize: "13px", fontWeight: 750 }}>{allMarksApplied ? "All fields completed" : "Click each highlighted field"}</div>
                     <div style={{ fontSize: "11px", color: "#777781", marginTop: "3px" }}>{appliedFields.length} of {clickFields.length} signatures and initials completed</div>
                   </div>
-                  <button type="button" onClick={finishSigning} disabled={!allMarksApplied || submitting} style={{ padding: "11px 18px", border: 0, borderRadius: "10px", background: allMarksApplied && !submitting ? "#111110" : "#d8d8dc", color: "#fff", fontSize: "13px", fontWeight: 700, cursor: allMarksApplied && !submitting ? "pointer" : "default" }}>
+                  <button type="button" onClick={finishSigning} disabled={!allMarksApplied || submitting} style={{ padding: "11px 18px", border: 0, borderRadius: "10px", background: allMarksApplied && !submitting ? "#047c43" : "#d5dbd7", color: "#fff", fontSize: "13px", fontWeight: 700, cursor: allMarksApplied && !submitting ? "pointer" : "default" }}>
                     {submitting ? "Finishing…" : "Finish"}
                   </button>
                 </div>
@@ -399,8 +399,8 @@ export default function SignatureForm({
                             style={{
                               position: "absolute", left: `${field.x * 100}%`, top: `${field.y * 100}%`,
                               width: `${field.width * 100}%`, height: `${field.height * 100}%`,
-                              border: clickable ? `2px solid ${applied ? "#238636" : "#1a56db"}` : "none",
-                              borderRadius: "4px", background: clickable ? (applied ? "rgba(35,134,54,0.12)" : "rgba(26,86,219,0.14)") : "transparent",
+                              border: clickable ? (applied ? "1px dashed rgba(4,124,67,0.45)" : "2px solid #e0a106") : "none",
+                              borderRadius: "4px", background: clickable && !applied ? "rgba(250,204,21,0.28)" : "transparent",
                               color: "#111110", padding: "1px 3px", boxSizing: "border-box", overflow: "hidden",
                               cursor: clickable && !applied ? "pointer" : "default",
                               fontFamily: field.type === "signature" || field.type === "initials" ? '"Satisfy", cursive' : "inherit",
