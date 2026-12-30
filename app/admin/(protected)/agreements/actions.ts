@@ -873,7 +873,8 @@ async function deliverSigningLinks(agreementId: string, signerId?: string) {
 
   // What the email says about the document: for an offer, the terms, its forms and who each signer signs as.
   const agent = await loadAgent().catch(() => null);
-  const sender = { name: agent?.agentName ?? "", company: agent?.companyName || "Highlander REI", phone: agent?.agentPhone ?? "", email: agent?.agentEmail ?? "" };
+  // E-Sign runs through Highlander REI, whichever entity signs as buyer (e.g. True Home Capital LLC).
+  const sender = { name: agent?.agentName ?? "", company: "Highlander REI", phone: agent?.agentPhone ?? "", email: agent?.agentEmail ?? "" };
   const typeLabel = TYPE_LABELS[agreement.type] ?? agreement.type;
   const usd = (v: string | null) => {
     const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));

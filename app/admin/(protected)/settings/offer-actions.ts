@@ -48,7 +48,7 @@ export async function uploadOfferForm(formData: FormData) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) back("error=offer-storage");
 
   const check = await canFill(await f.arrayBuffer());
-  if (!check.ok) back(`error=${check.reason.includes("locked") ? "offer-locked" : "offer-notpdf"}`);
+  if (!check.ok) back(`error=${check.reason.includes("locked") ? "offer-locked" : check.reason.includes("picture") ? "offer-scan" : "offer-notpdf"}`);
   const pages = check.ok ? check.pages : 0;
   const form = AAR_FORMS[key as keyof typeof AAR_FORMS];
 
