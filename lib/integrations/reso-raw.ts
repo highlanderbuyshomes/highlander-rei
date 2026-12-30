@@ -2,7 +2,7 @@ import type { ResoListing } from "./reso";
 
 // Keys Deal Search reads out of MlsListing/Property rawJson (see lib/search/load.ts).
 export const RAW_KEYS = [
-  "PropertySubType", "PropertyType", "DwellingType", "LivingArea", "LivingAreaSqFt", "ApproxSQFT",
+  "PropertySubType", "PropertyType", "DwellingType", "LivingArea", "BuildingAreaTotal", "LivingAreaSqFt", "ApproxSQFT",
   "LotSizeSquareFeet", "LotSqFt", "LotSize", "PoolPrivateYN", "PrivatePoolYN", "PrivatePool", "HasPool", "pool",
   "Stories", "StoriesTotal", "NumberOfStories", "InteriorLevels", "Levels",
   "OriginalListPrice", "OriginalPrice", "PreviousListPrice",

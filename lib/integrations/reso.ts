@@ -35,6 +35,7 @@ export type ResoListing = {
   BathroomsFull?: number;
   BathroomsHalf?: number;
   LivingArea?: number;
+  BuildingAreaTotal?: number;
   LotSizeSquareFeet?: number;
   YearBuilt?: number;
   StoriesTotal?: number;

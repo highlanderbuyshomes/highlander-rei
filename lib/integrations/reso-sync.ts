@@ -75,7 +75,8 @@ function buildPropertyData(listing: ResoListing, fingerprint: string | null) {
     propertyType: listing.PropertySubType ?? listing.PropertyType ?? null,
     beds: safeInt(listing.BedroomsTotal),
     baths: toBaths(listing) ?? null,
-    sqft: safeInt(listing.LivingArea),
+    // ARMLS stopped sending LivingArea on 2026-10-05; the same number now comes as BuildingAreaTotal.
+    sqft: safeInt(listing.LivingArea ?? listing.BuildingAreaTotal),
     lotSqft: safeInt(listing.LotSizeSquareFeet),
     yearBuilt: safeInt(listing.YearBuilt),
     estimatedValue: listing.ListPrice ?? null,
@@ -136,12 +137,15 @@ async function bulkUpdateProperties(rows: { id: string; data: ReturnType<typeof 
       sourceId: d.sourceId,
       rawJson: d.rawJson,
     }));
+    // A field the feed leaves out keeps the value already saved: the feed stopped sending LivingArea on
+    // 2026-10-05, and every update was blanking sqft, which Deal Search and every ARV estimate need.
     await prisma.$executeRaw`
       UPDATE "Property" AS p SET
         "streetAddress" = x."streetAddress", city = x.city, state = x.state, zip = x.zip,
         county = x.county, subdivision = x.subdivision, "propertyType" = x."propertyType",
-        beds = x.beds, baths = x.baths, sqft = x.sqft, "lotSqft" = x."lotSqft", "yearBuilt" = x."yearBuilt",
-        "estimatedValue" = x."estimatedValue", latitude = x.latitude, longitude = x.longitude,
+        beds = COALESCE(x.beds, p.beds), baths = COALESCE(x.baths, p.baths), sqft = COALESCE(x.sqft, p.sqft),
+        "lotSqft" = COALESCE(x."lotSqft", p."lotSqft"), "yearBuilt" = COALESCE(x."yearBuilt", p."yearBuilt"),
+        "estimatedValue" = x."estimatedValue", latitude = COALESCE(x.latitude, p.latitude), longitude = COALESCE(x.longitude, p.longitude),
         "sourceId" = x."sourceId", "rawJson" = x."rawJson", "lastRefreshedAt" = now(), "updatedAt" = now()
       FROM jsonb_to_recordset(${JSON.stringify(payload)}::jsonb) AS x(
         id text, "streetAddress" text, city text, state text, zip text, county text, subdivision text,
