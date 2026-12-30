@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { loadListingDetail } from "@/lib/search/run-search";
 import { fetchResoListing, isResoConfigured } from "@/lib/integrations/reso";
+import { joinOwners, lookupCountyParcel } from "./county-parcel";
 
 export type MlsOfferPrefill = {
   mlsNumber: string;
@@ -14,6 +15,8 @@ export type MlsOfferPrefill = {
   legal: string;
   /** Owner of record, when the MLS record carries it (ARMLS tax data). */
   sellers: string;
+  /** Each owner on its own, for Seller 1 / Seller 2 signers. */
+  owners: string[];
   /** Year built and HOA, for the 1f addenda (lead-based paint before 1978; H.O.A.). */
   yearBuilt: number | null;
   hoa: boolean | null;
@@ -79,7 +82,18 @@ export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPr
   // owner, year built, HOA, sewer and the listing agent's MLS codes. Falls back to the stored slice.
   const live = isResoConfigured() ? await fetchResoListing(mlsNumber).catch(() => null) : null;
   const raw = { ...((listing.rawJson ?? {}) as Record<string, unknown>), ...(live ?? {}) } as Record<string, unknown>;
-  const detail = await loadListingDetail(listing.propertyId, 70);
+  const mlsApn = firstOf(raw, ["ParcelNumber", "TaxParcelNumber", "APN", "AssessorParcelNumber"]);
+  // The MLS feed has no owner names: the seller(s), and anything else it lacks, come from the county assessor.
+  const county = (listing.property.county ?? str(raw.CountyOrParish)).toLowerCase();
+  const [detail, parcel] = await Promise.all([
+    loadListingDetail(listing.propertyId, 70),
+    !county || county.includes("maricopa")
+      ? lookupCountyParcel({ apn: mlsApn, street: listing.property.streetAddress, zip: listing.property.zip }).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const mlsOwner = ownerOf(raw);
+  const owners = parcel?.owners.length ? parcel.owners : mlsOwner ? [mlsOwner] : [];
+  const mlsYear = typeof raw.YearBuilt === "number" ? raw.YearBuilt : Number(raw.YearBuilt) || null;
   return {
     mlsNumber,
     propertyId: listing.propertyId,
@@ -87,11 +101,12 @@ export async function loadMlsOfferPrefill(mlsNumber: string): Promise<MlsOfferPr
     city: listing.property.city,
     county: listing.property.county ?? str(raw.CountyOrParish),
     zip: listing.property.zip,
-    apn: firstOf(raw, ["ParcelNumber", "TaxParcelNumber", "APN", "AssessorParcelNumber"]),
-    legal: firstOf(raw, ["TaxLegalDescription", "LegalDescription", "Legal", "TaxLegal"]),
-    sellers: ownerOf(raw),
+    apn: mlsApn || parcel?.apn || "",
+    legal: firstOf(raw, ["TaxLegalDescription", "LegalDescription", "Legal", "TaxLegal"]) || parcel?.legal || "",
+    sellers: joinOwners(owners),
+    owners,
     sewer: sewerOf(raw.Sewer),
-    yearBuilt: typeof raw.YearBuilt === "number" ? raw.YearBuilt : Number(raw.YearBuilt) || null,
+    yearBuilt: mlsYear ?? parcel?.yearBuilt ?? null,
     hoa: typeof raw.AssociationYN === "boolean" ? raw.AssociationYN : null,
     listAgentMls: str(raw.ListAgentMlsId),
     listAgentLicense: str(raw.ListAgentStateLicense),
