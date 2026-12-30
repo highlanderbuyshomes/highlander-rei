@@ -684,7 +684,8 @@ export async function deleteAgreement(id: string) {
   await requireAdmin();
   await prisma.agreement.delete({ where: { id } });
   revalidatePath("/admin/agreements");
-  redirect("/admin/agreements");
+  revalidatePath("/admin/agreements/history");
+  redirect("/admin/agreements/history");
 }
 
 // ── Signer management ──────────────────────────────────────────────────────────

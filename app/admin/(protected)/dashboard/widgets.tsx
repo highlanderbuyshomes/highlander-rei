@@ -4,12 +4,13 @@
 import { useEffect, useRef, useState } from "react";
 import { duration, initials } from "@/lib/hub/format";
 
-/** int: 1,234 · pct: 60% · dur: 5m / 2h / 3d from milliseconds · usd: $1,234.50 */
-export type CountFormat = "int" | "pct" | "dur" | "usd";
+/** int: 1,234 · pct: 60% · dur: 5m / 2h / 3d from milliseconds · usd: $1,234.50 · usd0: $1,235 */
+export type CountFormat = "int" | "pct" | "dur" | "usd" | "usd0";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const fmt = (n: number, f: CountFormat) =>
-  f === "pct" ? `${Math.round(n)}%` : f === "dur" ? duration(n) : f === "usd" ? usd.format(n) : Math.round(n).toLocaleString("en-US");
+  f === "pct" ? `${Math.round(n)}%` : f === "dur" ? duration(n) : f === "usd" ? usd.format(n) : f === "usd0" ? usd0.format(n) : Math.round(n).toLocaleString("en-US");
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t));
 
 /** A number that rolls up to its value on load (and from the old value when it changes). Reduced motion: the final number. */

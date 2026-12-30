@@ -2,13 +2,14 @@
 
 // A filter dropdown whose choices are links: picking one loads the page with that filter in the URL.
 import { useRouter } from "next/navigation";
-import { CalendarDays, CircleDot, ListFilter } from "lucide-react";
+import { CalendarDays, CircleDot, House, ListFilter } from "lucide-react";
 import { Dropdown } from "./dropdown";
 
 const ICONS = {
   type: ListFilter,
   date: CalendarDays,
   status: CircleDot,
+  listing: House,
 } as const;
 
 export function FilterMenu({

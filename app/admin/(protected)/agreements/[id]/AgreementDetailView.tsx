@@ -95,9 +95,9 @@ export function AgreementDetailView({
   return (
     <div className="min-h-[calc(100vh-56px)] bg-canvas">
       <div className="w-full min-w-0 max-w-4xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
-        <Link href="/admin/agreements" className="inline-flex items-center gap-1 text-sm text-muted transition hover:text-navy">
+        <Link href="/admin/agreements/history" className="inline-flex items-center gap-1 text-sm text-muted transition hover:text-navy">
           <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
-          E-Sign
+          Offer History
         </Link>
 
         {/* Header */}

@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/session";
 import { loadOfferRows, sequenceLabel } from "@/lib/offers/offer-list";
-import { VALID_STAGES, type PipelineStage } from "../../../offers/pipeline";
+import { isDealStatus, isListingStatus, LISTING_LABELS } from "@/lib/offers/offer-status";
 import { anchorOf, inWindow, isPeriod, windowOf } from "@/lib/offers/period";
 
 const cell = (v: unknown) => {
@@ -15,15 +15,19 @@ export async function GET(req: NextRequest) {
   await requireAdmin();
   const p = req.nextUrl.searchParams;
   const kind = p.get("kind") === "on_market" || p.get("kind") === "direct_to_seller" ? (p.get("kind") as "on_market" | "direct_to_seller") : "";
-  const stage = VALID_STAGES.includes(p.get("stage") as PipelineStage) ? (p.get("stage") as PipelineStage) : "";
+  const deal = isDealStatus(p.get("deal")) ? p.get("deal") : "";
+  const listing = isListingStatus(p.get("listing")) ? p.get("listing") : "";
   const period = isPeriod(p.get("period")) ? (p.get("period") as "week" | "month" | "year") : "all";
   const win = windowOf(period, anchorOf(p.get("at") ?? undefined, new Date()));
-  const rows = (await loadOfferRows({ q: p.get("q") ?? "", kind, stage })).filter((r) => inWindow(r.createdAt, win));
-  const head = ["Created", "Type", "Offer status", "Address", "MLS #", "Offer price", "List price", "% of list", "Contact", "Contact email", "Contact phone", "Buyer", "Follow-up"];
+  const rows = (await loadOfferRows({ q: p.get("q") ?? "", kind })).filter(
+    (r) => inWindow(r.createdAt, win) && (!deal || r.deal === deal) && (!listing || r.listingStatus === listing),
+  );
+  const head = ["Created", "Type", "Listing status", "Deal status", "Address", "MLS #", "Offer price", "List price", "% of list", "Contact", "Contact email", "Contact phone", "Buyer", "Follow-up"];
   const lines = rows.map((r) => [
     r.createdAt.toISOString().slice(0, 10),
     sequenceLabel(r.kind),
-    r.stageLabel,
+    r.kind === "on_market" ? LISTING_LABELS[r.listingStatus] : "",
+    r.dealLabel,
     r.address,
     r.mlsNumber,
     r.offerPrice || "",
