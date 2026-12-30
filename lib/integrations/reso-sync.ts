@@ -75,7 +75,8 @@ function buildPropertyData(listing: ResoListing, fingerprint: string | null) {
     propertyType: listing.PropertySubType ?? listing.PropertyType ?? null,
     beds: safeInt(listing.BedroomsTotal),
     baths: toBaths(listing) ?? null,
-    sqft: safeInt(listing.LivingArea),
+    // ARMLS stopped sending LivingArea on 2026-10-05; the same number now comes as BuildingAreaTotal.
+    sqft: safeInt(listing.LivingArea ?? listing.BuildingAreaTotal),
     lotSqft: safeInt(listing.LotSizeSquareFeet),
     yearBuilt: safeInt(listing.YearBuilt),
     estimatedValue: listing.ListPrice ?? null,
