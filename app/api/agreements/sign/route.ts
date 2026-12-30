@@ -4,7 +4,9 @@ import { stampPdf } from "@/lib/stamp-pdf";
 import { put } from "@vercel/blob";
 import { Resend } from "resend";
 import { getInitialSigningFields, isAgreementDataField, resolveAgreementFields, type AgreementField } from "@/lib/agreement-fields";
-import { offerAgreementFields } from "@/lib/offers/offer-esign-store";
+import { offerAgreementFields, readOfferEsign } from "@/lib/offers/offer-esign-store";
+import { executedEmail } from "@/lib/esign/emails";
+import { splitOfferPacket } from "@/lib/offers/offer-split";
 
 const MAX_REQUEST_SIZE = 750_000;
 const MAX_SIGNATURE_SIZE = 500_000;
@@ -129,54 +131,48 @@ async function finalizeAgreement(agreementId: string) {
   const resend = new Resend(resendKey);
 
   const pdfLink = completedPdfUrl ?? agreement.pdfUrl;
-  const pdfButton = pdfLink
-    ? `<a href="${pdfLink}" style="display:inline-block;background:#B8962E;color:#fff;padding:10px 24px;border-radius:6px;font-size:14px;font-weight:600;text-decoration:none;margin-top:12px">Download Executed Agreement →</a>`
-    : "";
+  const base = (process.env.NEXT_PUBLIC_BASE_URL ?? "https://highlanderrei.com").replace(/\/+$/, "");
+  const safeAddress = agreement.address.replace(/[^\w .,#&()-]+/g, "").trim() || "property";
+  const whole = completedPdfBytes ? [{ filename: `${typeLabel} - ${safeAddress} (signed).pdf`, content: completedPdfBytes }] : [];
 
-  const signerNames = agreement.signers.map(s => s.name).join(", ");
+  // The archive copy: each signed form as its own PDF (an offer packet is split by form), to SIGNED_COPY_EMAILS.
+  let perForm = whole;
+  if (completedPdfBytes && agreement.type === "mls_offer") {
+    const layout = readOfferEsign(agreement.customFields)?.layout ?? [];
+    const split = await splitOfferPacket(completedPdfBytes, layout, agreement.address).catch(() => []);
+    if (split.length) perForm = split.map((f) => ({ ...f, filename: f.filename.replace(/\.pdf$/, " (signed).pdf") }));
+  }
+  const archive = (process.env.SIGNED_COPY_EMAILS ?? "admin@flipwithhighlander.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-  const bodyHtml = (recipientName: string) => `
-    <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px">
-      <div style="background:#111110;padding:18px 24px;border-radius:8px 8px 0 0">
-        <p style="font-size:10px;color:#888;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 4px">Highlander</p>
-        <p style="font-size:20px;font-family:Georgia,serif;color:#fff;letter-spacing:3px;margin:0">REI<span style="color:#B8962E">.</span></p>
-      </div>
-      <div style="background:#fafaf8;border:1px solid #e8e7e2;border-top:none;border-radius:0 0 8px 8px;padding:28px 24px">
-        <h2 style="font-size:17px;color:#111;margin:0 0 12px">Hi ${recipientName},</h2>
-        <p style="font-size:14px;color:#333;line-height:1.6;margin:0 0 8px">
-          Your <strong>${typeLabel}</strong> for <strong style="color:#111">${agreement.address}</strong> has been fully executed.
-        </p>
-        <p style="font-size:13px;color:#666;margin:0 0 4px">Signed by: ${signerNames}</p>
-        <p style="font-size:13px;color:#666;margin:0 0 16px">Date: ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>
-        ${pdfButton}
-        <p style="font-size:12px;color:#aaa;margin:24px 0 0">This is an automated message from Highlander REI.</p>
-      </div>
-    </div>
-  `;
-
-  // Email every signer
   const recipients = [
-    ...agreement.signers.map(s => ({ name: s.name, email: s.email })),
-    ...(adminEmail ? [{ name: "Highlander REI", email: adminEmail }] : []),
-    { name: "Highlander REI Acquisitions", email: "acquisitions@highlanderrei.com" },
+    ...agreement.signers.map((s) => ({ name: s.name, email: s.email })),
+    ...(adminEmail ? [{ name: "team", email: adminEmail }] : []),
+    { name: "team", email: "acquisitions@highlanderrei.com" },
+    ...archive.map((email) => ({ name: "team", email })),
   ];
-  const uniqueRecipients = [...new Map(recipients.map(recipient => [recipient.email.toLowerCase(), recipient])).values()];
+  const uniqueRecipients = [...new Map(recipients.map((r) => [r.email.toLowerCase(), r])).values()];
 
   await Promise.allSettled(
-    uniqueRecipients.map(r =>
-      resend.emails.send({
-        from: fromEmail,
-        to:   r.email,
-        subject: `Executed: ${typeLabel} — ${agreement.address}`,
-        html:  bodyHtml(r.name),
-        attachments: r.email.toLowerCase() === "acquisitions@highlanderrei.com" && completedPdfBytes
-          ? [{
-              filename: `Executed Agreement - ${agreement.address}.pdf`,
-              content: completedPdfBytes,
-            }]
-          : undefined,
-      })
-    )
+    uniqueRecipients.map((r) => {
+      const attachments = archive.includes(r.email.toLowerCase()) ? perForm : whole;
+      const mail = executedEmail({
+        base,
+        recipientName: r.name,
+        typeLabel,
+        address: agreement.address,
+        signers: agreement.signers.map((s) => ({ name: s.name, signedAt: s.signedAt })),
+        pdfUrl: pdfLink,
+        attached: attachments.map((a) => a.filename),
+      });
+      return resend.emails.send({
+        from: `Highlander REI <${fromEmail.replace(/^.*<([^>]+)>.*$/, "$1")}>`,
+        to: r.email,
+        subject: mail.subject,
+        html: mail.html,
+        text: mail.text,
+        attachments: attachments.length ? attachments : undefined,
+      });
+    }),
   );
 }
 
