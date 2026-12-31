@@ -107,7 +107,7 @@ export default function BuyPage() {
       {/* ── THREE OPTIONS ─────────────────────────────────────── */}
       <section style={{ background: "var(--white)" }}>
         <div className="section">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "20px" }}>
+          <div className="grid-3" style={{ gap: "20px" }}>
             {c.paths.map((p, idx) => {
               const col = colors[idx];
               return (
@@ -146,12 +146,12 @@ export default function BuyPage() {
             <span className="section-label" style={{ color: "rgba(255,255,255,0.35)" }}>{c.marketsLabel}</span>
             <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4vw, 48px)", color: "var(--white)", letterSpacing: "2px", textTransform: "uppercase", lineHeight: 1 }}>{c.marketsH2}</h2>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", maxWidth: "760px", margin: "0 auto" }}>
+          <div className="grid-2" style={{ gap: "20px", maxWidth: "760px", margin: "0 auto" }}>
             {c.markets.map((m) => (
               <div key={m.city} style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "var(--radius)", padding: "28px" }}>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: "8px", marginBottom: "12px" }}>
-                  <span style={{ fontFamily: "var(--font-display)", fontSize: "44px", color: "var(--white)", letterSpacing: "2px", lineHeight: 1 }}>{m.city}</span>
-                  <span style={{ fontFamily: "var(--font-display)", fontSize: "22px", color: "var(--blue)", letterSpacing: "2px", lineHeight: 1.3 }}>{m.state}</span>
+                  <span style={{ fontFamily: "var(--font-display)", fontSize: "clamp(26px, 8vw, 44px)", color: "var(--white)", letterSpacing: "-0.03em", lineHeight: 1 }}>{m.city}</span>
+                  <span style={{ fontFamily: "var(--font-display)", fontSize: "22px", color: "var(--brand-mint)", letterSpacing: "2px", lineHeight: 1.3 }}>{m.state}</span>
                 </div>
                 <p style={{ fontSize: "13.5px", color: "rgba(255,255,255,0.45)", lineHeight: 1.8 }}>{m.body}</p>
               </div>
