@@ -177,6 +177,7 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
             {otherSituations.map((item) => (
               <Link key={item.slug} href={item.path} className="landing-chip">{item.name[lang]}</Link>
             ))}
+            <Link href="/sell/situations" className="landing-chip">{copy.situations}</Link>
           </div>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "12px" }}>{copy.guides}</h2>
           <div className="landing-links">
