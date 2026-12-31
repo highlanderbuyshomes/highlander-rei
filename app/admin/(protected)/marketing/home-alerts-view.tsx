@@ -166,20 +166,9 @@ const num = (n: number | null) => (n == null ? "" : n.toLocaleString("en-US"));
 const range = (lo: number | null, hi: number | null, f: (n: number) => string) =>
   lo != null && hi != null ? `${f(lo)}–${f(hi)}` : lo != null ? `${f(lo)}+` : hi != null ? `Up to ${f(hi)}` : "Any";
 const RETAIL_TYPES = ["Single family", "Townhome", "Condo", "Mobile home"];
+const isZip = (a: string) => /^\d{5}$/.test(a.trim());
 /** "Mobile home", "Manufactured", "Mfg/Mobile Housing"… */
 const isMobileType = (t: string) => /mobile|manufactured|mfg|modular|pre-?fab/i.test(t);
-
-function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div className={`${seg} w-full`} role="radiogroup" aria-label={label}>
-      {options.map(([k, l]) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={`${segItem(value === k)} flex-1 px-2`}>
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** A round icon button that opens a floating card (closes on outside click or Escape). */
 function IconPop({ label, icon, badge, tone = "plain", disabled, width = "w-80", children }: { label: string; icon: React.ReactNode; badge?: number; tone?: "plain" | "on" | "rose"; disabled?: boolean; width?: string; children: (close: () => void) => React.ReactNode }) {
@@ -228,17 +217,20 @@ const popTitle = "text-xs font-semibold uppercase tracking-wide text-muted";
 /** The buy box, read-only, in the home icon's card. */
 function BuyBoxCard({ box, extras: x, ready, onEdit }: { box: BuyBox; extras: Extras; ready: boolean; onEdit: () => void }) {
   const rows: [string, string][] = [
-    ["Where", box.areas.length ? box.areas.join(", ") : "Add a city or county"],
+    ["Where", box.areas.some((a) => !isZip(a)) ? box.areas.filter((a) => !isZip(a)).join(", ") : box.areas.length ? "Zip codes only" : "Add a city, county or zip"],
     ["Price", range(box.priceMin, box.priceMax, (n) => money(n))],
     ["Beds", range(box.minBeds, x.bedsMax, String)],
     ["Baths", range(box.minBaths, x.bathsMax, String)],
     ["Sq ft", range(box.minSqft, box.maxSqft, num)],
   ];
+  if (box.areas.some(isZip)) rows.push(["Zip codes", box.areas.filter(isZip).join(", ")]);
   if (x.lotMin != null || x.lotMax != null) rows.push(["Lot (sq ft)", range(x.lotMin, x.lotMax, num)]);
   if (box.minYear != null) rows.push(["Built", `${box.minYear}+`]);
   if (box.propertyTypes.length) rows.push(["Type", box.propertyTypes.join(", ")]);
   if (box.propertyTypes.some(isMobileType)) {
-    const rent = x.land !== "owned" && (x.lotRentMin != null || x.lotRentMax != null) ? ` ${range(x.lotRentMin, x.lotRentMax, (n) => money(n))}/mo` : "";
+    const d = (n: number) => `$${n.toLocaleString("en-US")}`;
+    const lo = x.lotRentMin, hi = x.lotRentMax;
+    const rent = x.land === "owned" ? "" : lo != null && hi != null ? ` ${d(lo)}–${d(hi)}/mo` : hi != null ? ` up to ${d(hi)}/mo` : lo != null ? ` ${d(lo)}+/mo` : "";
     rows.push(["Land", x.land === "owned" ? "Owns the land" : x.land === "lot_rent" ? `Lot rent${rent}` : `Owned or lot rent${rent}`]);
   }
   if (x.stories !== "any") rows.push(["Stories", x.stories === "single" ? "1 story" : "2+ story"]);
@@ -320,6 +312,7 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
   const [ex, setEx] = useState<Extras>(row.extras);
   const setX = <K extends keyof Extras>(k: K) => (v: Extras[K]) => setEx((x) => ({ ...x, [k]: v }));
   const [area, setArea] = useState("");
+  const [zip, setZip] = useState("");
   const [pending, start] = useTransition();
   const set = <K extends keyof BuyBox>(k: K) => (v: BuyBox[K]) => setBox((b) => ({ ...b, [k]: v }));
   const addArea = () => {
@@ -327,9 +320,16 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
     if (parts.length) setBox((b) => ({ ...b, areas: [...b.areas, ...parts.filter((p) => !b.areas.some((a) => a.toLowerCase() === p.toLowerCase()))] }));
     setArea("");
   };
+  const zipsIn = (text: string): string[] => text.match(/\b\d{5}\b/g) ?? [];
+  const addZip = () => {
+    const parts = zipsIn(zip);
+    if (parts.length) setBox((b) => ({ ...b, areas: [...b.areas, ...parts.filter((p, i) => !b.areas.includes(p) && parts.indexOf(p) === i)] }));
+    setZip("");
+  };
   const save = () =>
     start(async () => {
-      const typed = area.trim() ? [...box.areas, ...area.split(",").map((a) => a.trim()).filter(Boolean)] : box.areas;
+      const typed = [...box.areas];
+      for (const a of [...area.split(",").map((x) => x.trim()).filter(Boolean), ...zipsIn(zip)]) if (!typed.some((t) => t.toLowerCase() === a.toLowerCase())) typed.push(a);
       const next = { ...box, areas: typed };
       const changed = JSON.stringify(next) !== JSON.stringify(row.box);
       const r = await saveHomeBuyBox(row.id, row.contactId, changed ? next : null, row.box.areas, ex);
@@ -338,15 +338,17 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
       onDone();
       router.refresh();
     });
+  const zips = box.areas.filter(isZip);
+  const places = box.areas.filter((a) => !isZip(a));
   const types = [...RETAIL_TYPES, ...box.propertyTypes.filter((t) => !RETAIL_TYPES.some((r) => r.toLowerCase() === t.toLowerCase()))];
   const hasType = (t: string) => box.propertyTypes.some((p) => p.toLowerCase() === t.toLowerCase());
 
   return (
     <div className="space-y-4 rounded-lg border border-navy/20 bg-canvas/60 p-3">
       <div>
-        <span className={fieldLabel}>Where</span>
+        <span className={fieldLabel}>Cities or counties</span>
         <div className={`${field} flex !h-auto min-h-9 flex-wrap items-center gap-1.5 py-1.5`}>
-          {box.areas.map((a) => (
+          {places.map((a) => (
             <span key={a} className="inline-flex items-center gap-1 rounded-full bg-navy/[0.07] px-2 py-0.5 text-xs font-medium text-navy">
               {a}
               <button type="button" aria-label={`Remove ${a}`} onClick={() => set("areas")(box.areas.filter((x) => x !== a))} className="text-navy/60 hover:text-navy">
@@ -361,11 +363,50 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
               if (e.key === "Enter" || e.key === ",") {
                 e.preventDefault();
                 addArea();
-              } else if (e.key === "Backspace" && !area && box.areas.length) set("areas")(box.areas.slice(0, -1));
+              } else if (e.key === "Backspace" && !area && places.length) set("areas")(box.areas.filter((x) => x !== places[places.length - 1]));
             }}
             onBlur={addArea}
-            placeholder={box.areas.length ? "Add another" : "City, “Maricopa County” or a zip"}
+            placeholder={places.length ? "Add another" : "City or “Maricopa County”"}
             className="min-w-[8rem] flex-1 bg-transparent text-sm outline-none"
+          />
+        </div>
+      </div>
+      <div>
+        <span className={fieldLabel}>Zip codes</span>
+        <div className={`${field} flex !h-auto min-h-9 flex-wrap items-center gap-1.5 py-1.5`}>
+          {zips.map((z) => (
+            <span key={z} className="inline-flex items-center gap-1 rounded-full bg-navy/[0.07] px-2 py-0.5 text-xs font-medium tabular-nums text-navy">
+              {z}
+              <button type="button" aria-label={`Remove ${z}`} onClick={() => set("areas")(box.areas.filter((x) => x !== z))} className="text-navy/60 hover:text-navy">
+                ×
+              </button>
+            </span>
+          ))}
+          <input
+            value={zip}
+            inputMode="numeric"
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^\d]/g, "").slice(0, 5);
+              if (v.length < 5) return setZip(v);
+              if (!box.areas.includes(v)) set("areas")([...box.areas, v]);
+              setZip("");
+            }}
+            onPaste={(e) => {
+              const found = zipsIn(e.clipboardData.getData("text"));
+              if (found.length > 1) {
+                e.preventDefault();
+                setBox((b) => ({ ...b, areas: [...b.areas, ...found.filter((p, i) => !b.areas.includes(p) && found.indexOf(p) === i)] }));
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === "," || e.key === " ") {
+                e.preventDefault();
+                addZip();
+              } else if (e.key === "Backspace" && !zip && zips.length) set("areas")(box.areas.filter((x) => x !== zips[zips.length - 1]));
+            }}
+            onBlur={addZip}
+            placeholder={zips.length ? "Add another" : "85323, 85338…"}
+            className="min-w-[8rem] flex-1 bg-transparent text-sm tabular-nums outline-none"
           />
         </div>
       </div>
@@ -404,7 +445,20 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
           <div className="mt-3 space-y-3 rounded-lg border border-line bg-white/70 p-3">
             <div>
               <span className={fieldLabel}>Mobile home land</span>
-              <Toggle label="Mobile home land" value={ex.land} onChange={setX("land")} options={[["any", "Either"], ["owned", "Owns the land"], ["lot_rent", "Lot rent"]]} />
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ["owned", "Owns the land"],
+                    ["lot_rent", "Lot rent"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button key={k} type="button" aria-pressed={ex.land === k} onClick={() => setX("land")(ex.land === k ? "any" : k)} className={chip(ex.land === k)}>
+                    {ex.land === k ? "✓ " : ""}
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] text-ink/50">Pick neither for both.</p>
             </div>
             {ex.land !== "owned" && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -430,16 +484,21 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
               {l}
             </button>
           ))}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <span className={fieldLabel}>Stories</span>
-            <Toggle label="Stories" value={ex.stories} onChange={setX("stories")} options={[["any", "Any"], ["single", "1 story"], ["multi", "2+ story"]]} />
-          </div>
-          <div>
-            <span className={fieldLabel}>HOA</span>
-            <Toggle label="HOA" value={ex.hoa} onChange={setX("hoa")} options={[["any", "OK"], ["none", "No HOA"]]} />
-          </div>
+          {(
+            [
+              ["single", "1 story"],
+              ["multi", "2+ stories"],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={ex.stories === k} onClick={() => setX("stories")(ex.stories === k ? "any" : k)} className={chip(ex.stories === k)}>
+              {ex.stories === k ? "✓ " : ""}
+              {l}
+            </button>
+          ))}
+          <button type="button" aria-pressed={ex.hoa === "none"} onClick={() => setX("hoa")(ex.hoa === "none" ? "any" : "none")} className={chip(ex.hoa === "none")}>
+            {ex.hoa === "none" ? "✓ " : ""}
+            No HOA
+          </button>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <NumInput label="Min garage spaces" value={ex.garageMin} onChange={setX("garageMin")} />
