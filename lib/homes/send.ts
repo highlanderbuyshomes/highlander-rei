@@ -4,7 +4,7 @@ import { homesFor, photosFor } from "./listings";
 import { agentBrand, alertBuyerRecords, buyerRecord, firstName, homeLink, homesBase, searchOf } from "./portal";
 import { photoUrl } from "./photo";
 import { searchReady } from "./search";
-import { channelsOf, sendToOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, searchTitle, type AlertChannel, type HomeBuyer } from "./store";
+import { channelsOf, sendToOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, type AlertChannel, type HomeBuyer } from "./store";
 import { areaOf, homesText, textHomes } from "./texts";
 import type { ListingFacts } from "./search";
 
@@ -64,7 +64,6 @@ async function deliverBoth(input: {
           brand,
           firstName: firstName(rec.name),
           kind: input.kind,
-          searchTitle: searchTitle(search, lang),
           homes: await emailHomes(b, input.shown, preview),
           total: homes.length,
           link: homeLink(b, undefined, preview),
