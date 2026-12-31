@@ -1,6 +1,6 @@
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { parsePriceRange } from "@/app/admin/(protected)/pipeline/_ui/dialer-shared";
-import type { HomeSearch, HomeType } from "./store";
+import { NO_EXTRAS, type HomeSearch, type HomeType } from "./store";
 
 // A buyer's buy box (Buyers pipeline, GHL fields) as a home search, and the
 // rules for whether a listing fits it. Pure: no database here.
@@ -35,7 +35,7 @@ export function searchFromBuyBox(b: Pick<DirectoryBuyer, "id" | "cities" | "coun
     sqftMax: b.maxSqft,
     yearMin: b.minYear,
     types: homeTypes(b.propertyTypes),
-    pool: false,
+    ...NO_EXTRAS,
   };
 }
 
@@ -65,6 +65,10 @@ export type ListingFacts = {
   stories: number | null;
   /** HOA dues per month. */
   hoaMonthly: number | null;
+  /** In an HOA (dues or the feed's yes/no). */
+  hoa: boolean;
+  carport: number | null;
+  rvGate: boolean;
   remarks: string;
   office: string;
   latitude: number | null;
@@ -89,6 +93,15 @@ export function misfit(l: ListingFacts, s: HomeSearch): string | null {
     if (t.length && !t.some((x) => s.types.includes(x))) return "type";
   }
   if (s.pool && !l.pool) return "pool";
+  if (s.rvGate && !l.rvGate) return "rv";
+  if (s.carport && !(l.carport && l.carport > 0)) return "carport";
+  if (s.garageMin != null && (l.garage ?? 0) < s.garageMin) return "garage";
+  if (s.lotMin != null && (l.lotSqft ?? 0) < s.lotMin) return "lot";
+  // Unknown stories pass: most ARMLS rows say, and dropping the rest would hide real fits.
+  if (s.stories === "single" && l.stories != null && l.stories > 1) return "stories";
+  if (s.stories === "multi" && l.stories != null && l.stories < 2) return "stories";
+  if (s.hoa === "none" && l.hoa) return "hoa";
+  if (s.hoaMax != null && (l.hoaMonthly ?? 0) > s.hoaMax) return "hoa";
   return null;
 }
 

@@ -18,7 +18,7 @@ const box = {
 
 const home: ListingFacts = {
   mls: "7000001", status: "Active", price: 365000, listDate: "2026-12-28T00:00:00Z", address: "123 W Main St", city: "Avondale", zip: "85323",
-  county: "Maricopa", beds: 3, baths: 2, sqft: 1620, lotSqft: 6000, yearBuilt: 2004, subType: "Single Family Residence", pool: false, dom: 2, comingOn: null, garage: 2, stories: 1, hoaMonthly: null,
+  county: "Maricopa", beds: 3, baths: 2, sqft: 1620, lotSqft: 6000, yearBuilt: 2004, subType: "Single Family Residence", pool: false, dom: 2, comingOn: null, garage: 2, stories: 1, hoaMonthly: null, hoa: false, carport: null, rvGate: false,
   remarks: "", office: "Sample Realty", latitude: null, longitude: null,
 };
 
@@ -96,5 +96,25 @@ describe("resetActivity", () => {
     reset(b);
     expect([b.events, b.saved, b.passed, b.lastSeenAt]).toEqual([[], [], [], null]);
     expect([b.alerts, b.sent, b.token]).toEqual(["daily", ["1"], "t".repeat(16)]);
+  });
+});
+
+describe("must-haves", () => {
+  const s = { ...searchFromBuyBox(box) };
+  it("needs a pool, RV gate or carport only when asked", () => {
+    expect(misfit(home, { ...s, rvGate: true })).toBe("rv");
+    expect(misfit({ ...home, rvGate: true }, { ...s, rvGate: true })).toBeNull();
+    expect(misfit(home, { ...s, carport: true })).toBe("carport");
+    expect(misfit({ ...home, carport: 1 }, { ...s, carport: true })).toBeNull();
+  });
+  it("checks garage, lot, stories and HOA", () => {
+    expect(misfit(home, { ...s, garageMin: 3 })).toBe("garage");
+    expect(misfit(home, { ...s, lotMin: 8000 })).toBe("lot");
+    expect(misfit({ ...home, stories: 2 }, { ...s, stories: "single" })).toBe("stories");
+    expect(misfit({ ...home, stories: null }, { ...s, stories: "single" })).toBeNull();
+    expect(misfit(home, { ...s, stories: "multi" })).toBe("stories");
+    expect(misfit({ ...home, hoa: true, hoaMonthly: 90 }, { ...s, hoa: "none" })).toBe("hoa");
+    expect(misfit({ ...home, hoa: true, hoaMonthly: 90 }, { ...s, hoaMax: 100 })).toBeNull();
+    expect(misfit({ ...home, hoa: true, hoaMonthly: 150 }, { ...s, hoaMax: 100 })).toBe("hoa");
   });
 });

@@ -89,9 +89,9 @@ async function deliverBoth(input: {
 export async function sendHomeLink(buyerId: string, test?: { email?: string; phone?: string }): Promise<SendResult> {
   const rec = await buyerRecord(buyerId);
   if (!rec) return { error: "That buyer isn't on the Buyers pipeline anymore." };
-  const search = searchOf(rec);
-  if (!searchReady(search)) return { error: "Their buy box has no area yet. Add a city or county first." };
+  if (!searchReady(searchOf(rec))) return { error: "Their buy box has no area yet. Add a city or county first." };
   const b = await ensureBuyer({ id: rec.id, name: rec.name, email: rec.email ?? "", phone: rec.phone ?? "" });
+  const search = searchOf(rec, b);
   const homes = await homesFor(search, { limit: 200 });
   const channels: AlertChannel[] = test ? (["email", "text"] as AlertChannel[]).filter((c) => (c === "email" ? test.email : test.phone)?.trim()) : channelsOf(b);
   if (!channels.length) return { error: test ? "Add your email or phone for tests." : "Turn on email or text for this buyer first." };
@@ -141,7 +141,7 @@ export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number;
       const b = (await getBuyer(listed.id))!;
       const rec = records.get(b.id);
       if (!rec) continue;
-      const search = searchOf(rec);
+      const search = searchOf(rec, b);
       if (!searchReady(search)) continue;
       const homes = await homesFor(search, { limit: 200 });
       // Keeps their page fast: photos are already cached when they open it.

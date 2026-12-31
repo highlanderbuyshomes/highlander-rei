@@ -3,6 +3,7 @@ import type { ColdContact, ColdEmailLog } from "@/lib/hub/cold-email";
 import type { Signup } from "@/lib/hub/signups";
 import type { ActivityRow, HomeAlertRow } from "@/app/admin/(protected)/marketing/home-alerts-view";
 import type { BuyBox } from "@/app/admin/(protected)/pipeline/_ui/dialer-shared";
+import { NO_EXTRAS } from "@/lib/homes/store";
 import { people } from "./people";
 
 const HOUR = 3600_000;
@@ -55,7 +56,7 @@ export function homeAlerts(now: number): { rows: HomeAlertRow[]; activity: Activ
   const link = "https://stevenculebro.com/homes/demo?preview=1";
   const rows: HomeAlertRow[] = [
     {
-      id: "h1", name: "Maria Lopez", email: "maria.lopez@example.com", phone: "(602) 555-0142", stage: "Buyer Search", ready: true, contactId: null,
+      id: "h1", name: "Maria Lopez", email: "maria.lopez@example.com", phone: "(602) 555-0142", stage: "Buyer Search", ready: true, contactId: null, extras: { ...NO_EXTRAS, pool: true, rvGate: true, stories: "single", lotMin: 7000 },
       search: "3+ bd · 2+ ba · 1,500+ sq ft · under $500K in Avondale",
       box: box({ areas: ["Avondale", "Goodyear"], priceMax: 500_000, minBeds: 3, minBaths: 2, minSqft: 1500, propertyTypes: ["Single family"] }),
       portal: page(now, {
@@ -72,13 +73,13 @@ export function homeAlerts(now: number): { rows: HomeAlertRow[]; activity: Activ
       }),
     },
     {
-      id: "h2", name: "James Carter", email: "jcarter@example.com", phone: "", stage: "Buyer Search", ready: true, contactId: null,
+      id: "h2", name: "James Carter", email: "jcarter@example.com", phone: "", stage: "Buyer Search", ready: true, contactId: null, extras: { ...NO_EXTRAS, hoaMax: 150, garageMin: 3 },
       search: "4+ bd in Gilbert",
       box: box({ areas: ["Gilbert", "Maricopa County"], priceMin: 450_000, priceMax: 700_000, minBeds: 4, minYear: 2005 }),
       portal: page(now, { alerts: "daily", channels: ["email"], lastSeenAt: new Date(now - 3 * 24 * HOUR).toISOString(), views: 5 }),
     },
     {
-      id: "h3", name: "Priya Shah", email: "", phone: "(480) 555-0199", stage: "Lender Hand Off", ready: false, contactId: null,
+      id: "h3", name: "Priya Shah", email: "", phone: "(480) 555-0199", stage: "Lender Hand Off", ready: false, contactId: null, extras: NO_EXTRAS,
       search: "Homes", box: box({ minBeds: 2 }), portal: null,
     },
   ];

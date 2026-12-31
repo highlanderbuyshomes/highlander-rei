@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill, seg, segItem } from "../_ui/look";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
+import type { NO_EXTRAS } from "@/lib/homes/store";
+
+type Extras = typeof NO_EXTRAS;
 import { homePortalLink, resetHomeActivity, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
@@ -23,6 +26,7 @@ export type HomeAlertRow = {
   ready: boolean;
   box: BuyBox;
   contactId: string | null;
+  extras: Extras;
   portal: null | {
     alerts: Frequency;
     channels: Channel[];
@@ -96,6 +100,18 @@ const range = (lo: number | null, hi: number | null, f: (n: number) => string) =
   lo != null && hi != null ? `${f(lo)}–${f(hi)}` : lo != null ? `${f(lo)}+` : hi != null ? `Up to ${f(hi)}` : "Any";
 const RETAIL_TYPES = ["Single family", "Townhome", "Condo"];
 
+function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className={`${seg} w-full`} role="radiogroup" aria-label={label}>
+      {options.map(([k, l]) => (
+        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={`${segItem(value === k)} flex-1 px-2`}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** A round icon button that opens a floating card (closes on outside click or Escape). */
 function IconPop({ label, icon, badge, tone = "plain", disabled, width = "w-80", children }: { label: string; icon: React.ReactNode; badge?: number; tone?: "plain" | "on" | "rose"; disabled?: boolean; width?: string; children: (close: () => void) => React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -141,7 +157,7 @@ const popHead = "flex items-center justify-between gap-2 border-b border-line px
 const popTitle = "text-xs font-semibold uppercase tracking-wide text-muted";
 
 /** The buy box, read-only, in the home icon's card. */
-function BuyBoxCard({ box, ready, onEdit }: { box: BuyBox; ready: boolean; onEdit: () => void }) {
+function BuyBoxCard({ box, extras: x, ready, onEdit }: { box: BuyBox; extras: Extras; ready: boolean; onEdit: () => void }) {
   const rows: [string, string][] = [
     ["Where", box.areas.length ? box.areas.join(", ") : "Add a city or county"],
     ["Price", range(box.priceMin, box.priceMax, (n) => money(n))],
@@ -151,6 +167,13 @@ function BuyBoxCard({ box, ready, onEdit }: { box: BuyBox; ready: boolean; onEdi
   ];
   if (box.minYear != null) rows.push(["Built", `${box.minYear}+`]);
   if (box.propertyTypes.length) rows.push(["Type", box.propertyTypes.join(", ")]);
+  if (x.stories !== "any") rows.push(["Stories", x.stories === "single" ? "1 story" : "2+ story"]);
+  if (x.lotMin != null) rows.push(["Lot", `${num(x.lotMin)}+ sq ft`]);
+  if (x.garageMin != null) rows.push(["Garage", `${x.garageMin}+ spaces`]);
+  if (x.hoa === "none") rows.push(["HOA", "No HOA"]);
+  else if (x.hoaMax != null) rows.push(["HOA", `Up to ${money(x.hoaMax)}/mo`]);
+  const musts = [x.pool && "Pool", x.rvGate && "RV gate", x.carport && "Carport"].filter(Boolean);
+  if (musts.length) rows.push(["Must have", musts.join(", ")]);
   return (
     <>
       <div className={popHead}>
@@ -213,6 +236,8 @@ function NumInput({ label, value, onChange, prefix }: { label: string; value: nu
 function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => void; onNote: (n: { ok: boolean; text: string }) => void }) {
   const router = useRouter();
   const [box, setBox] = useState<BuyBox>(row.box);
+  const [ex, setEx] = useState<Extras>(row.extras);
+  const setX = <K extends keyof Extras>(k: K) => (v: Extras[K]) => setEx((x) => ({ ...x, [k]: v }));
   const [area, setArea] = useState("");
   const [pending, start] = useTransition();
   const set = <K extends keyof BuyBox>(k: K) => (v: BuyBox[K]) => setBox((b) => ({ ...b, [k]: v }));
@@ -224,9 +249,11 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
   const save = () =>
     start(async () => {
       const typed = area.trim() ? [...box.areas, ...area.split(",").map((a) => a.trim()).filter(Boolean)] : box.areas;
-      const r = await saveHomeBuyBox(row.id, row.contactId, { ...box, areas: typed }, row.box.areas);
+      const next = { ...box, areas: typed };
+      const changed = JSON.stringify(next) !== JSON.stringify(row.box);
+      const r = await saveHomeBuyBox(row.id, row.contactId, changed ? next : null, row.box.areas, ex);
       if ("error" in r) return onNote({ ok: false, text: r.error });
-      onNote({ ok: true, text: `Saved ${row.name}'s buy box to GHL.` });
+      onNote({ ok: true, text: `Saved ${row.name}'s buy box.` });
       onDone();
       router.refresh();
     });
@@ -234,7 +261,7 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
   const hasType = (t: string) => box.propertyTypes.some((p) => p.toLowerCase() === t.toLowerCase());
 
   return (
-    <div className="space-y-3 rounded-lg border border-navy/20 bg-canvas/60 p-3">
+    <div className="space-y-4 rounded-lg border border-navy/20 bg-canvas/60 p-3">
       <div>
         <span className={fieldLabel}>Where</span>
         <div className={`${field} flex !h-auto min-h-9 flex-wrap items-center gap-1.5 py-1.5`}>
@@ -285,6 +312,38 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
               {t}
             </button>
           ))}
+        </div>
+      </div>
+      <div className="space-y-3 border-t border-line pt-3">
+        <div className="text-xs font-semibold text-ink">Must haves</div>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["pool", "Pool"],
+              ["rvGate", "RV gate"],
+              ["carport", "Carport"],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={ex[k]} onClick={() => setX(k)(!ex[k])} className={chip(ex[k])}>
+              {ex[k] ? "✓ " : ""}
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <span className={fieldLabel}>Stories</span>
+            <Toggle label="Stories" value={ex.stories} onChange={setX("stories")} options={[["any", "Any"], ["single", "1 story"], ["multi", "2+ story"]]} />
+          </div>
+          <div>
+            <span className={fieldLabel}>HOA</span>
+            <Toggle label="HOA" value={ex.hoa} onChange={setX("hoa")} options={[["any", "OK"], ["none", "No HOA"]]} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <NumInput label="Min garage spaces" value={ex.garageMin} onChange={setX("garageMin")} />
+          <NumInput label="Min lot (sq ft)" value={ex.lotMin} onChange={setX("lotMin")} />
+          {ex.hoa === "any" && <NumInput label="Max HOA / month" value={ex.hoaMax} onChange={setX("hoaMax")} prefix="$" />}
         </div>
       </div>
       <div className="flex justify-end gap-2">
@@ -481,7 +540,7 @@ export function HomeAlertsView({
 
       {note && <div className={note.ok ? okBox : errBox}>{note.text}</div>}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Buyers */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -500,10 +559,10 @@ export function HomeAlertsView({
               const channels = p?.channels ?? ["email", "text"];
               const b = (label: string) => busy === `${r.id}:${label}`;
               return (
-                <div key={r.id} className={card}>
-                  <div className="flex items-start justify-between gap-3 px-4 pt-4">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                <div key={r.id} className={`${card} min-w-0`}>
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pt-4">
+                    <div className="min-w-[11rem] flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="truncate text-sm font-semibold text-ink">{r.name}</span>
                         {now && (
                           <span className={pill("green")}>
@@ -521,6 +580,7 @@ export function HomeAlertsView({
                         {(close) => (
                           <BuyBoxCard
                             box={r.box}
+                            extras={r.extras}
                             ready={r.ready}
                             onEdit={() => {
                               close();
@@ -590,7 +650,7 @@ export function HomeAlertsView({
                     </>
                   )}
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
+                  <div className={`${p && !p.hearts.length ? "" : "mt-3"} flex flex-wrap items-center gap-2 border-t border-line px-4 py-3`}>
                     <button type="button" disabled={!r.ready || !!busy} onClick={() => run(r.id, "link", () => homePortalLink(r.id))} className={btnSecondary}>
                       {b("link") ? "Opening…" : "Preview page"}
                     </button>

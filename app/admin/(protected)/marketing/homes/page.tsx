@@ -6,7 +6,7 @@ import { homesByMls } from "@/lib/homes/listings";
 import { agentBrand, alertBuyerRecords, homeLink, searchOf } from "@/lib/homes/portal";
 import { searchReady } from "@/lib/homes/search";
 import { TWICE_WEEKLY } from "@/lib/homes/send";
-import { channelsOf, homeAlertSettings, listBuyers, searchTitle } from "@/lib/homes/store";
+import { channelsOf, extrasOf, homeAlertSettings, listBuyers, searchTitle } from "@/lib/homes/store";
 import { buyBoxOf } from "../../pipeline/_ui/dialer-shared";
 import { MarketingShell } from "../marketing-shell";
 import { HomeAlertsView, type ActivityRow, type HomeAlertRow } from "../home-alerts-view";
@@ -58,8 +58,8 @@ async function load() {
 
   const rows: HomeAlertRow[] = records
     .map((r) => {
-      const s = searchOf(r);
       const p = byId.get(r.id);
+      const s = searchOf(r, p);
       return {
         id: r.id,
         name: r.name,
@@ -70,6 +70,7 @@ async function load() {
         ready: searchReady(s),
         box: buyBoxOf(r),
         contactId: r.contactId ?? null,
+        extras: extrasOf(p),
         portal: p
           ? {
               alerts: p.alerts,

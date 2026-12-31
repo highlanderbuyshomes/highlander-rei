@@ -2,7 +2,7 @@ import { loadAgent } from "@/lib/offers/aar-store";
 import { buyersPipeline, loadBuyerRecords } from "@/lib/hub/ghl-buyers";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { searchFromBuyBox, searchReady } from "./search";
-import type { HomeBuyer } from "./store";
+import { extrasOf, type HomeBuyer, type HomeSearch } from "./store";
 
 // Steven Culebro's brand for the retail home search, and the buyer records it reads.
 
@@ -50,7 +50,8 @@ export async function buyerRecord(id: string): Promise<DirectoryBuyer | null> {
   return (await buyerRecords()).find((b) => b.id === id) ?? null;
 }
 
-export const searchOf = searchFromBuyBox;
+/** The buyer's search: the GHL buy box plus the must-haves saved on their page. */
+export const searchOf = (rec: DirectoryBuyer, b?: Pick<HomeBuyer, "extras"> | null): HomeSearch => ({ ...searchFromBuyBox(rec), ...extrasOf(b) });
 
 type Stage = { id: string; name: string; position?: number };
 
