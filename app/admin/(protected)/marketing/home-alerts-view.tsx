@@ -32,7 +32,8 @@ export type HomeAlertRow = {
     saved: number;
     passed: number;
     link: string;
-    hearts: (Listing & { mls: string })[];
+    hearts: (Listing & { mls: string; at: string | null })[];
+    viewed: (Listing & { mls: string; at: string; count: number })[];
   };
 };
 
@@ -95,39 +96,97 @@ const range = (lo: number | null, hi: number | null, f: (n: number) => string) =
   lo != null && hi != null ? `${f(lo)}–${f(hi)}` : lo != null ? `${f(lo)}+` : hi != null ? `Up to ${f(hi)}` : "Any";
 const RETAIL_TYPES = ["Single family", "Townhome", "Condo"];
 
-/** The buy box as small boxes: where, price, beds, baths, size, and anything else set. */
-function BuyBoxTiles({ box, ready, onEdit }: { box: BuyBox; ready: boolean; onEdit: () => void }) {
-  const tiles: [string, string][] = [
+/** A round icon button that opens a floating card (closes on outside click or Escape). */
+function IconPop({ label, icon, badge, tone = "plain", disabled, width = "w-80", children }: { label: string; icon: React.ReactNode; badge?: number; tone?: "plain" | "on" | "rose"; disabled?: boolean; width?: string; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const tones = { plain: "border-line bg-white text-muted hover:text-ink", on: "border-navy/20 bg-navy/[0.06] text-navy hover:bg-navy/[0.1]", rose: "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" };
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button type="button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} disabled={disabled} onClick={() => setOpen((o) => !o)} className={`relative grid h-9 w-9 place-items-center rounded-full border transition-colors disabled:opacity-50 ${tones[tone]} ${open ? "ring-2 ring-navy/15" : ""}`}>
+        {icon}
+        {badge ? <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ink px-1 text-[10px] font-semibold tabular-nums text-white">{badge}</span> : null}
+      </button>
+      {open && (
+        <div role="dialog" aria-label={label} className={`absolute right-0 z-30 mt-2 ${width} max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-[0_16px_40px_-10px_rgba(16,24,40,0.28)]`}>
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const Svg = ({ children, fill = "none" }: { children: React.ReactNode; fill?: string }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {children}
+  </svg>
+);
+const HOME = <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />;
+const HEART = <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />;
+const PULSE = <path d="M22 12h-4l-3 9L9 3l-3 9H2" />;
+
+const popHead = "flex items-center justify-between gap-2 border-b border-line px-4 py-2.5";
+const popTitle = "text-xs font-semibold uppercase tracking-wide text-muted";
+
+/** The buy box, read-only, in the home icon's card. */
+function BuyBoxCard({ box, ready, onEdit }: { box: BuyBox; ready: boolean; onEdit: () => void }) {
+  const rows: [string, string][] = [
+    ["Where", box.areas.length ? box.areas.join(", ") : "Add a city or county"],
     ["Price", range(box.priceMin, box.priceMax, (n) => money(n))],
     ["Beds", box.minBeds != null ? `${box.minBeds}+` : "Any"],
     ["Baths", box.minBaths != null ? `${box.minBaths}+` : "Any"],
     ["Sq ft", range(box.minSqft, box.maxSqft, num)],
   ];
-  if (box.minYear != null) tiles.push(["Built", `${box.minYear}+`]);
-  if (box.propertyTypes.length) tiles.push(["Type", box.propertyTypes.join(", ")]);
+  if (box.minYear != null) rows.push(["Built", `${box.minYear}+`]);
+  if (box.propertyTypes.length) rows.push(["Type", box.propertyTypes.join(", ")]);
   return (
-    <button type="button" onClick={onEdit} className="group grid w-full grid-cols-2 gap-2 text-left sm:grid-cols-4" title="Edit buy box">
-      <div className={`col-span-2 rounded-lg border px-3 py-2 sm:col-span-4 ${ready ? "border-line bg-canvas/60 group-hover:border-navy/30" : "border-amber-200 bg-amber-50"}`}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-muted">Where</span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-navy opacity-70 group-hover:opacity-100">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
-            Edit buy box
-          </span>
-        </div>
-        <div className={`mt-0.5 truncate text-sm font-semibold ${ready ? "text-ink" : "text-amber-700"}`}>{box.areas.length ? box.areas.join(", ") : "Add a city or county"}</div>
+    <>
+      <div className={popHead}>
+        <span className={popTitle}>Buy box</span>
+        <button type="button" onClick={onEdit} className="text-xs font-medium text-navy hover:underline">
+          Edit
+        </button>
       </div>
-      {tiles.map(([k, v]) => (
-        <div key={k} className="min-w-0 rounded-lg border border-line bg-canvas/60 px-3 py-2 group-hover:border-navy/30">
-          <div className="text-[11px] text-muted">{k}</div>
-          <div className={`mt-0.5 truncate text-sm font-semibold tabular-nums ${v === "Any" ? "text-muted" : "text-ink"}`}>{v}</div>
-        </div>
-      ))}
-    </button>
+      <dl className="divide-y divide-line px-4">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-4 py-2 text-sm">
+            <dt className="shrink-0 text-muted">{k}</dt>
+            <dd className={`min-w-0 text-right font-medium ${k === "Where" && !ready ? "text-amber-700" : v === "Any" ? "text-muted" : "text-ink"}`}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
+
+/** One home in a floating list: address, price and status, opening their page's view of it. */
+function HomeLine({ h, right }: { h: Listing; right: React.ReactNode }) {
+  return (
+    <li>
+      <a href={h.link} target="_blank" rel="noopener" className="flex items-center gap-3 px-4 py-2.5 hover:bg-canvas">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-ink">{h.address ?? `MLS #${h.mls}`}</span>
+          <span className="block text-xs text-muted">{[h.price != null ? money(h.price) : null, h.status && h.status !== "Active" ? h.status : null].filter(Boolean).join(" · ") || "\u00a0"}</span>
+        </span>
+        <span className="shrink-0 text-right text-xs text-muted">{right}</span>
+      </a>
+    </li>
+  );
+}
+
+const emptyLine = (text: string) => <div className="px-4 py-6 text-center text-sm text-muted">{text}</div>;
 
 function NumInput({ label, value, onChange, prefix }: { label: string; value: number | null; onChange: (v: number | null) => void; prefix?: string }) {
   return (
@@ -266,10 +325,10 @@ function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeA
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Alerts for ${row.name}: ${FREQ.find((f) => f.key === alerts)?.label}`}
-        title={row.ready ? "Alerts" : "Add a city or county to the buy box first"}
+        title={row.ready ? `Alerts: ${FREQ.find((f) => f.key === alerts)?.full}` : "Add a city or county to the buy box first"}
         disabled={!row.ready}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-50 ${
+        className={`grid h-9 w-9 place-items-center rounded-full border transition-colors disabled:opacity-50 ${
           on ? "border-navy/20 bg-navy/[0.06] text-navy hover:bg-navy/[0.1]" : "border-line bg-white text-muted hover:text-ink"
         }`}
       >
@@ -278,7 +337,6 @@ function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeA
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
           {!on && <path d="m2 2 20 20" />}
         </svg>
-        {FREQ.find((f) => f.key === alerts)?.label}
       </button>
       {open && (
         <div role="menu" className="absolute right-0 z-20 mt-1.5 w-56 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_-8px_rgba(16,24,40,0.25)]">
@@ -347,7 +405,6 @@ export function HomeAlertsView({
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [feed, setFeed] = useState<"all" | "save" | "view">("all");
-  const [who, setWho] = useState<string | null>(null);
   const [testEmail, setTestEmail] = useState(defaultTestTo.email);
   const [testPhone, setTestPhone] = useState(defaultTestTo.phone);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -364,7 +421,7 @@ export function HomeAlertsView({
     const k = q.trim().toLowerCase();
     return rows.filter((r) => !k || `${r.name} ${r.email} ${r.phone} ${r.search} ${r.stage}`.toLowerCase().includes(k));
   }, [rows, q]);
-  const feedRows = activity.filter((a) => (feed === "all" || a.kind === feed) && (!who || a.buyerId === who));
+  const feedRows = activity.filter((a) => feed === "all" || a.kind === feed);
   const live = rows.filter((r) => activeNow(r.portal?.lastSeenAt ?? null));
 
   const run = (id: string, label: string, fn: () => Promise<unknown>) => {
@@ -457,9 +514,48 @@ export function HomeAlertsView({
                       </div>
                       <div className="truncate text-xs text-muted">{[r.email, r.phone].filter(Boolean).join(" · ") || "No email or phone"}</div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className={pill("navy")}>{r.stage}</span>
-                      {!p && <span className={pill("gray")}>No page yet</span>}
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                      <span className={`${pill("navy")} mr-1 max-sm:hidden`}>{r.stage}</span>
+                      {!p && <span className={`${pill("gray")} mr-1`}>No page yet</span>}
+                      <IconPop label="Buy box" icon={<Svg>{HOME}</Svg>} tone={r.ready ? "plain" : "rose"}>
+                        {(close) => (
+                          <BuyBoxCard
+                            box={r.box}
+                            ready={r.ready}
+                            onEdit={() => {
+                              close();
+                              setEditing(r.id);
+                            }}
+                          />
+                        )}
+                      </IconPop>
+                      <IconPop label={`Hearted (${p?.hearts.length ?? 0})`} icon={<Svg fill={p?.hearts.length ? "currentColor" : "none"}>{HEART}</Svg>} tone={p?.hearts.length ? "rose" : "plain"} badge={p?.hearts.length}>
+                        {() => (
+                          <>
+                            <div className={popHead}>
+                              <span className={popTitle}>Hearted</span>
+                              <span className="text-xs text-muted">{p?.hearts.length ?? 0}</span>
+                            </div>
+                            {p?.hearts.length ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={ago(h.at)} />)}</ul> : emptyLine("No hearts yet.")}
+                          </>
+                        )}
+                      </IconPop>
+                      <IconPop label="Their activity" icon={<Svg>{PULSE}</Svg>} tone={now ? "on" : "plain"} width="w-96">
+                        {() => (
+                          <div className="max-h-[26rem] overflow-y-auto">
+                            <div className={popHead}>
+                              <span className={popTitle}>Viewed</span>
+                              <span className="text-xs text-muted">{p ? `Last visit ${now ? "now" : ago(p.lastSeenAt).toLowerCase()}` : ""}</span>
+                            </div>
+                            {p?.viewed.length ? <ul className="divide-y divide-line">{p.viewed.map((h) => <HomeLine key={h.mls} h={h} right={<>{ago(h.at)}{h.count > 1 && <span className="block">{h.count} views</span>}</>} />)}</ul> : emptyLine("No homes viewed yet.")}
+                            <div className={`${popHead} border-t`}>
+                              <span className={popTitle}>Hearted</span>
+                              <span className="text-xs text-muted">{p?.hearts.length ?? 0}</span>
+                            </div>
+                            {p?.hearts.length ? <ul className="divide-y divide-line">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul> : emptyLine("No hearts yet.")}
+                          </div>
+                        )}
+                      </IconPop>
                       <AlertsMenu
                         row={r}
                         channels={channels}
@@ -469,13 +565,12 @@ export function HomeAlertsView({
                       />
                     </div>
                   </div>
-                  <div className="px-4 pt-3">
-                    {editing === r.id ? (
+                  <div className="px-4 pt-1.5 text-sm text-muted">{r.search}</div>
+                  {editing === r.id && (
+                    <div className="px-4 pt-3">
                       <BuyBoxEdit key={r.box.areas.join("|")} row={r} onDone={() => setEditing(null)} onNote={setNote} />
-                    ) : (
-                      <BuyBoxTiles box={r.box} ready={r.ready} onEdit={() => setEditing(r.id)} />
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   {p && (
                     <>
@@ -492,20 +587,6 @@ export function HomeAlertsView({
                           </div>
                         ))}
                       </div>
-                      {p.hearts.length > 0 && (
-                        <div className="px-4 pt-3">
-                          <div className="mb-1.5 text-xs font-medium text-muted">Hearted</div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {p.hearts.map((h) => (
-                              <a key={h.mls} href={h.link} target="_blank" rel="noopener" className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs text-rose-800 hover:bg-rose-100">
-                                <span aria-hidden>♥</span>
-                                <span className="truncate">{h.address}</span>
-                                {h.price != null && <span className="shrink-0 text-rose-700/70">{money(h.price)}</span>}
-                              </a>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </>
                   )}
 
@@ -529,9 +610,6 @@ export function HomeAlertsView({
                     </button>
                     {p && (
                       <span className="ml-auto flex gap-3 text-xs">
-                        <button type="button" onClick={() => setWho(who === r.id ? null : r.id)} className="font-medium text-navy hover:underline">
-                          {who === r.id ? "All activity" : "Their activity"}
-                        </button>
                         {(p.views > 0 || p.saved > 0 || p.passed > 0 || p.lastSeenAt) && (
                           <button
                             type="button"
@@ -555,14 +633,9 @@ export function HomeAlertsView({
         <aside className={`${card} lg:sticky lg:top-4`}>
           <div className={cardHead}>
             <div className="min-w-0">
-              <div className={cardTitle}>{who ? `${rows.find((r) => r.id === who)?.name ?? "Buyer"}'s activity` : "Live activity"}</div>
+              <div className={cardTitle}>Live activity</div>
               <div className="mt-0.5 text-xs text-muted">Updates every 30 seconds</div>
             </div>
-            {who && (
-              <button type="button" onClick={() => setWho(null)} className="text-xs font-medium text-navy hover:underline">
-                Everyone
-              </button>
-            )}
           </div>
           <div className="px-4 pt-3">
             <div className={`${seg} w-full`}>
