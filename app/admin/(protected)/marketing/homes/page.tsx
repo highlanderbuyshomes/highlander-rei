@@ -45,9 +45,20 @@ async function load() {
     return [...seen].sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 30);
   };
   const viewedMls = portals.flatMap((p) => [...viewedOf(p).map(([m]) => m), ...p.events.filter((e) => e.kind === "share").map((e) => e.mls), ...(p.members ?? []).flatMap((m) => m.events.filter((e) => e.kind === "share").map((e) => e.mls))]);
-  const facts = await homesByMls([...events.map((e) => e.mls), ...savedMls, ...viewedMls]).catch(() => ({}) as Awaited<ReturnType<typeof homesByMls>>);
+  // Each buyer's (and their link's people's) hearts, shares and views, newest first, for the week filter.
+  const timelineOf = (p: (typeof portals)[number]) =>
+    [
+      ...p.events.map((e) => ({ e, who: null as string | null, saved: p.saved })),
+      ...(p.members ?? []).flatMap((m) => m.events.map((e) => ({ e, who: m.name, saved: m.saved }))),
+    ]
+      .filter(({ e }) => e.mls !== "page" && (e.kind === "view" || e.kind === "share" || e.kind === "save"))
+      .sort((a, b) => b.e.at.localeCompare(a.e.at))
+      .slice(0, 400)
+      .map(({ e, who, saved }) => ({ mls: e.mls, kind: e.kind as "view" | "save" | "share", at: e.at, who, kept: e.kind !== "save" || saved.includes(e.mls) }));
+  const timelineMls = portals.flatMap((p) => timelineOf(p).map((t) => t.mls));
+  const facts = await homesByMls([...events.map((e) => e.mls), ...savedMls, ...viewedMls, ...timelineMls]).catch(() => ({}) as Awaited<ReturnType<typeof homesByMls>>);
   // A photo for each home in the activity cards (cached per listing, so this is quick after the first time).
-  const photos = await photosFor([...savedMls, ...viewedMls]).catch(() => ({}) as Record<string, string[]>);
+  const photos = await photosFor([...savedMls, ...viewedMls, ...timelineMls]).catch(() => ({}) as Record<string, string[]>);
   const label = (mls: string) => {
     const f = facts[mls];
     const src = photos[mls]?.[0];
@@ -105,6 +116,9 @@ async function load() {
                 .map(({ e, who }) => ({ mls: e.mls, ...label(e.mls), link: homeLink(p, e.mls, true), at: e.at, who })),
               viewed: viewedOf(p).map(([m, v]) => ({ mls: m, ...label(m), link: homeLink(p, m, true), at: v.at, count: v.count })),
               optedInAt: p.ownerOptedInAt ?? null,
+              heartsSeenAt: p.heartsSeenAt ?? null,
+              timeline: timelineOf(p),
+              homes: Object.fromEntries([...new Set(timelineOf(p).map((t) => t.mls))].map((m) => [m, { mls: m, ...label(m), link: homeLink(p, m, true) }])),
               members: (p.members ?? []).map((m) => ({
                 id: m.id,
                 name: m.name,

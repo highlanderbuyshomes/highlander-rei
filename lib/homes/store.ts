@@ -81,6 +81,8 @@ export type HomeBuyer = {
   events: BuyerEvent[];
   /** When the buyer gave their phone and email on their page (the first heart or "Not for me"). */
   ownerOptedInAt?: string | null;
+  /** When Steven last cleared this buyer's hearts on Home alerts (newer hearts show as new). */
+  heartsSeenAt?: string | null;
   /** People the buyer shared the link with who gave their phone and email: tracked on their own, under this buyer. */
   members?: HomeMember[];
   /** Must-haves edited on Home alerts (missing = none). */

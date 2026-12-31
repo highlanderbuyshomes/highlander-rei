@@ -46,6 +46,17 @@ export async function resetHomeActivity(buyerId: string): Promise<{ ok: true } |
   return { ok: true };
 }
 
+/** Mark a buyer's hearts as seen (the heart badge on Home alerts counts only newer ones). Their hearts stay. */
+export async function clearHomeHearts(buyerId: string): Promise<{ ok: true } | { error: string }> {
+  await requireHubAdmin();
+  const b = await getBuyer(buyerId);
+  if (!b) return { error: "This buyer has no page yet." };
+  b.heartsSeenAt = new Date().toISOString();
+  await saveBuyer(b);
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
 export async function setHomeAlerts(buyerId: string, alerts: AlertFrequency): Promise<{ ok: true } | { error: string }> {
   await requireHubAdmin();
   if (!ALERT_FREQUENCIES.includes(alerts)) return { error: "Unknown alert setting." };
