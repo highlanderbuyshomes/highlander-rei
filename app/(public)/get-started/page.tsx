@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SubpageSeo from "@/components/seo/SubpageSeo";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Get Started | Highlander REI",
   description:
-    "Not sure which direction is right for you? Start with a free discovery call. We'll help you explore every option — sell, buy, or invest in real estate in Phoenix & Dallas.",
-};
+    "Not sure which direction is right for you? Start with a free discovery call. We'll help you explore every option — sell, buy, or invest in real estate in Phoenix and across Arizona.",
+  path: "/get-started",
+});
 
 const paths = [
   {
@@ -28,7 +31,7 @@ const paths = [
       </svg>
     ),
     label: "Invest With Us",
-    desc: "Partner on a flip in Phoenix or Dallas. We handle acquisitions, rehab, and disposition — you bring capital, we split the profit.",
+    desc: "Partner on a flip in Phoenix or elsewhere in Arizona. We handle acquisitions, rehab, and disposition — you bring capital, we split the profit.",
     href: "/invest",
     cta: "Learn About Investing",
   },
@@ -40,7 +43,7 @@ const paths = [
       </svg>
     ),
     label: "Find a Property",
-    desc: "Off-market investment deals and primary homes in Phoenix and Dallas. Trusted agents who know what investors actually need.",
+    desc: "Off-market investment deals and primary homes in Phoenix and across Arizona. Trusted agents who know what investors actually need.",
     href: "/buy",
     cta: "Browse Options",
   },
@@ -67,6 +70,7 @@ const callItems = [
 export default function GetStartedPage() {
   return (
     <>
+      <SubpageSeo crumbs={[{ name: "Home", path: "/" }, { name: "Get Started", path: "/get-started" }]} />
       {/* Hero */}
       <section style={{ background: "var(--near-black)", padding: "88px 48px 80px", textAlign: "center" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto" }}>
@@ -174,10 +178,10 @@ export default function GetStartedPage() {
         <div style={{ maxWidth: "760px", margin: "0 auto", textAlign: "center" }}>
           <span className="section-label">Markets We Serve</span>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(26px, 3.5vw, 38px)", color: "var(--black)", letterSpacing: "1.5px", lineHeight: 1.1, marginBottom: "16px" }}>
-            PHOENIX, AZ &amp; DALLAS, TX
+            PHOENIX, AZ &amp; STATEWIDE ARIZONA
           </h2>
           <p style={{ fontSize: "14.5px", color: "var(--mid)", lineHeight: 1.7, marginBottom: "36px" }}>
-            We actively buy, sell, and invest in both markets — and we know the neighborhoods, pricing, and timelines that matter.
+            We actively buy, sell, and invest across the Phoenix metro and Arizona — and we know the neighborhoods, pricing, and timelines that matter.
           </p>
           <a
             href="mailto:invest@highlanderrei.com?subject=Discovery Call Request"
@@ -205,8 +209,8 @@ export default function GetStartedPage() {
               a: "That's exactly what the call is for. Most people come in unsure — we help you get clarity before making any decisions.",
             },
             {
-              q: "Do you work with people outside Phoenix and Dallas?",
-              a: "Our active buying and investing is currently in PHX and DFW. If you're outside those markets, reach out anyway — we may still be able to help or refer you.",
+              q: "Do you work with people outside Phoenix?",
+              a: "Our active buying and investing is focused on the Phoenix metro and Arizona, including Tucson. If you're outside those markets, reach out anyway — we may still be able to help or refer you.",
             },
             {
               q: "How fast can things move once I decide?",

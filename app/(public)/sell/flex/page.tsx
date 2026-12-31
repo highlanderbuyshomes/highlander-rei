@@ -34,7 +34,7 @@ const t = {
     zeroCost: "Zero upfront cost. Everything is deducted from proceeds at closing.",
     services: [
       { title: "Repairs & Updates", body: "From fresh paint and flooring to kitchen and bath updates — we scope what moves the needle and execute it fast. Completed within 7 days." },
-      { title: "Staging & Design", body: "Professional staging that makes buyers fall in love. We know what sells in Phoenix and Dallas — and we present your home accordingly." },
+      { title: "Staging & Design", body: "Professional staging that makes buyers fall in love. We know what sells in Phoenix and across Arizona — and we present your home accordingly." },
       { title: "Photography & Listing", body: "High-quality photography, walkthrough video, and a strategic MLS listing written to attract motivated buyers — not just browsers." },
       { title: "Offer Management", body: "We manage showings, review offers, and negotiate on your behalf. Our goal is a clean contract at the best possible price — typically within 7–10 days of listing." },
     ],
@@ -100,7 +100,7 @@ const t = {
     zeroCost: "Costo inicial cero. Todo se deduce de las ganancias al cierre.",
     services: [
       { title: "Reparaciones y Actualizaciones", body: "Desde pintura fresca y pisos hasta cocina y baño — definimos lo que genera valor y lo ejecutamos rápido. Listo en 7 días." },
-      { title: "Amoblado y Diseño", body: "Amoblado profesional que enamora a los compradores. Sabemos qué vende en Phoenix y Dallas — y presentamos tu casa en consecuencia." },
+      { title: "Amoblado y Diseño", body: "Amoblado profesional que enamora a los compradores. Sabemos qué vende en Phoenix y en todo Arizona — y presentamos tu casa en consecuencia." },
       { title: "Fotografía y Listado", body: "Fotografía de alta calidad, video de recorrido y un listado estratégico en el MLS escrito para atraer compradores motivados." },
       { title: "Gestión de Ofertas", body: "Manejamos las visitas, revisamos las ofertas y negociamos en tu nombre. Nuestro objetivo es un contrato limpio al mejor precio posible — típicamente en 7–10 días de publicación." },
     ],

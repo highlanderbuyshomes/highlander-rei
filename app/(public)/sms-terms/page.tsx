@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { H, P } from "@/components/legal/LegalPage";
+import SubpageSeo from "@/components/seo/SubpageSeo";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "SMS Terms | Highlander REI",
   description: "Terms for text messages from Highlander REI LLC: what we send, how often, and how to opt out.",
-};
+  path: "/sms-terms",
+});
 
 export default function SmsTermsPage() {
   return (
+    <>
+    <SubpageSeo crumbs={[{ name: "Home", path: "/" }, { name: "SMS Terms", path: "/sms-terms" }]} />
     <LegalPage title="SMS Terms" updated="December 28, 2026">
       <H>Program</H>
       <P>
@@ -44,5 +49,6 @@ export default function SmsTermsPage() {
         <Link href="/privacy" style={{ color: "var(--blue)" }}>Privacy Policy</Link>.
       </P>
     </LegalPage>
+    </>
   );
 }

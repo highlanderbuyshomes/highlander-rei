@@ -7,7 +7,15 @@ export const metadata: Metadata = { title: "Leads | Highlander REI" };
 const SOURCE_LABEL: Record<string, string> = {
   "highlander-rei":        "highlanderrei.com",
   "highlander-buys-homes": "highlanderbuyshomes.com",
+  "highlander-rei/contact": "highlanderrei.com contact",
 };
+
+function sourceLabel(source: string | null) {
+  if (!source) return "—";
+  if (SOURCE_LABEL[source]) return SOURCE_LABEL[source];
+  if (source.startsWith("highlander-rei/seo/")) return `SEO · ${source.slice("highlander-rei/seo/".length)}`;
+  return source;
+}
 
 const TYPE_COLORS: Record<string, { bg: string; color: string; border: string }> = {
   cash_offer: { bg: "rgba(4, 124, 67,0.08)",  color: "#047c43", border: "rgba(4, 124, 67,0.25)" },
@@ -98,7 +106,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               </div>
               <div style={{ fontSize: "12.5px", color: "#4a4a4a" }}>{lead.phone ?? "—"}</div>
               <div><TypeBadge type={lead.type} /></div>
-              <div style={{ fontSize: "11px", color: "#6b6b66" }}>{SOURCE_LABEL[lead.source ?? ""] ?? (lead.source ?? "—")}</div>
+              <div style={{ fontSize: "11px", color: "#6b6b66" }}>{sourceLabel(lead.source)}</div>
               <div style={{ fontSize: "11.5px", color: "#6b6b66" }}>
                 {new Date(lead.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
               </div>

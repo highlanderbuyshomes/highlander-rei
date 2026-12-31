@@ -12,9 +12,9 @@ const t = {
     market: "Target Market *",
     marketOptions: [
       { value: "", label: "Select one" },
-      { value: "phoenix-az", label: "Phoenix, AZ" },
-      { value: "dallas-tx", label: "Dallas, TX" },
-      { value: "both", label: "Both markets" },
+      { value: "phoenix-az", label: "Phoenix Metro, AZ" },
+      { value: "tucson-az", label: "Tucson, AZ" },
+      { value: "arizona", label: "Other Arizona" },
     ],
     beds: "Bedrooms",
     bedsOptions: [
@@ -87,9 +87,9 @@ const t = {
     market: "Mercado Objetivo *",
     marketOptions: [
       { value: "", label: "Selecciona uno" },
-      { value: "phoenix-az", label: "Phoenix, AZ" },
-      { value: "dallas-tx", label: "Dallas, TX" },
-      { value: "both", label: "Ambos mercados" },
+      { value: "phoenix-az", label: "Metro de Phoenix, AZ" },
+      { value: "tucson-az", label: "Tucson, AZ" },
+      { value: "arizona", label: "Otra parte de Arizona" },
     ],
     beds: "Habitaciones",
     bedsOptions: [
