@@ -17,10 +17,15 @@ export default function Gallery({ photos, alt, eager, variant }: { photos: strin
     return <div className="grid h-full w-full place-items-center bg-[#ebe8e2] text-[12px] uppercase tracking-[0.14em] text-[#1a1a1a]/40">Photos coming soon</div>;
   }
   return (
-    <div className={`relative h-full w-full overflow-hidden ${hero ? "bg-[#f1eee8]" : "bg-[#ebe8e2]"}`}>
+    <div className={`relative h-full w-full overflow-hidden ${hero ? "bg-[#1a1a1a]" : "bg-[#ebe8e2]"}`}>
+      {hero && (
+        // A photo that isn't 3:2 sits on a blurred copy of itself rather than on bars. Only the one on screen.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photos[at]} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
+      )}
       <div
         ref={strip}
-        className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+        className="relative flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
         onScroll={(e) => {
           const next = Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth);
           if (next !== at) setAt(next);
