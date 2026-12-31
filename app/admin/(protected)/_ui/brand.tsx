@@ -22,7 +22,7 @@ export function HubLogo({ className = "h-8 w-auto", priority }: { className?: st
       alt="Highlander REI"
       width={1775}
       height={434}
-      priority={priority}
+      preload={priority || undefined}
       sizes="186px"
       className={className}
     />

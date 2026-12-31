@@ -43,8 +43,8 @@ export default function SmsConsent({ lang }: { lang: "en" | "es" }) {
       </label>
       <p style={{ margin: 0, fontSize: "11.5px", color: "var(--muted)" }}>
         {c.fine}{" "}
-        <Link href="/sms-terms" target="_blank" style={{ color: "var(--blue)" }}>{c.terms}</Link> {c.and}{" "}
-        <Link href="/privacy" target="_blank" style={{ color: "var(--blue)" }}>{c.privacy}</Link>.
+        <Link href="/sms-terms" target="_blank" style={{ color: "var(--blue)", textDecoration: "underline" }}>{c.terms}</Link> {c.and}{" "}
+        <Link href="/privacy" target="_blank" style={{ color: "var(--blue)", textDecoration: "underline" }}>{c.privacy}</Link>.
       </p>
     </fieldset>
   );

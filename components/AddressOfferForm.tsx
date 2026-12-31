@@ -34,12 +34,14 @@ export default function AddressOfferForm({
   style,
   landing,
   sourceSlug,
+  formId,
 }: {
   placeholder: string;
   cta: string;
   style?: React.CSSProperties;
   landing?: string;
   sourceSlug?: string;
+  formId?: string;
 }) {
   const search = useSyncExternalStore(
     () => () => {},
@@ -97,6 +99,7 @@ export default function AddressOfferForm({
 
   return (
     <div
+      id={formId}
       className="hl-address"
       style={{
         display: "flex",
@@ -126,6 +129,7 @@ export default function AddressOfferForm({
         </svg>
         <input
           ref={ref}
+          id={formId ? "cash-offer-address" : undefined}
           type="text"
           value={address}
           onChange={(e) => setTypedAddress(e.target.value)}

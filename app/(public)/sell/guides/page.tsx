@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import AddressOfferForm from "@/components/AddressOfferForm";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { SELLER_GUIDES } from "@/lib/seo/guides";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { CASH_OFFER_FORM_ID } from "@/lib/seo/seller-pages";
 
 export const metadata: Metadata = pageMetadata({
   title: "Arizona Seller Guides | Highlander REI",
   description:
-    "Plain-language Arizona homeowner guides on foreclosure timelines, Maricopa County probate sales, and selling as-is with liens or repairs. General information, not legal advice.",
+    "Plain-language Arizona homeowner guides on selling fast, cash vs. listing, rentals with tenants, foreclosure timelines, Maricopa County probate sales, and as-is houses. General information, not legal advice.",
   path: "/sell/guides",
 });
 
@@ -31,9 +33,12 @@ export default function GuidesHubPage() {
             <br />
             for Arizona.
           </h1>
-          <p style={{ fontSize: "16px", color: "var(--mid)", maxWidth: "580px", margin: "0 auto", lineHeight: 1.8 }}>
-            Practical overviews of foreclosure timing, probate sales, and as-is houses with repairs or liens. These pages are general information, not legal advice.
+          <p style={{ fontSize: "16px", color: "var(--mid)", maxWidth: "580px", margin: "0 auto 24px", lineHeight: 1.8 }}>
+            Practical overviews of selling fast, cash vs. listing, occupied rentals, foreclosure timing, probate sales, and as-is houses. These pages are general information, not legal advice.
           </p>
+          <div style={{ maxWidth: "640px", margin: "0 auto" }}>
+            <AddressOfferForm placeholder="Enter your home address..." cta="Get My Cash Offer" landing="/sell/guides" sourceSlug="guides" formId={CASH_OFFER_FORM_ID} />
+          </div>
         </div>
       </section>
       <section style={{ background: "var(--white)" }}>
@@ -54,13 +59,24 @@ export default function GuidesHubPage() {
       </section>
       <section style={{ background: "var(--off-white)", borderTop: "1px solid var(--border-light)" }}>
         <div className="section">
-          <span className="section-label">Cities and situations</span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+          <span className="section-label">Sell by City</span>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 4vw, 36px)", letterSpacing: "1.2px", textTransform: "uppercase", marginBottom: "16px" }}>Sell by City</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "28px" }}>
+            <Link href="/sell/areas" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              Sell by City
+            </Link>
             {ALL_CITY_PAGES.map((city) => (
               <Link key={city.slug} href={city.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
                 {city.name.en}
               </Link>
             ))}
+          </div>
+          <span className="section-label">Sell by Situation</span>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 4vw, 36px)", letterSpacing: "1.2px", textTransform: "uppercase", marginBottom: "16px" }}>Sell by Situation</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            <Link href="/sell/situations" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              Sell by Situation
+            </Link>
             {ALL_SITUATION_PAGES.map((item) => (
               <Link key={item.slug} href={item.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--mid)", textDecoration: "none", fontSize: "13px" }}>
                 {item.name.en}

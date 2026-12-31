@@ -140,27 +140,27 @@ export default function CashOfferPage() {
       <section style={{ background: "var(--near-black)", position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, backgroundImage: "repeating-linear-gradient(0deg,transparent,transparent 59px,rgba(255,255,255,0.012) 59px,rgba(255,255,255,0.012) 60px),repeating-linear-gradient(90deg,transparent,transparent 59px,rgba(255,255,255,0.012) 59px,rgba(255,255,255,0.012) 60px)" }} />
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "3px", background: "var(--blue)" }} />
-        <div className="section" style={{ paddingBottom: "80px", position: "relative", zIndex: 1 }}>
-          <Link href="/sell" style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "rgba(255,255,255,0.4)", textDecoration: "none", marginBottom: "28px" }}>
+        <div className="section cash-hero" style={{ paddingBottom: "80px", position: "relative", zIndex: 1 }}>
+          <Link href="/sell" style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "rgba(255,255,255,0.78)", textDecoration: "underline", marginBottom: "18px" }}>
             {c.back}
           </Link>
-          <span className="section-label" style={{ color: "rgba(100,150,255,0.7)" }}>{c.label}</span>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(48px, 7vw, 80px)", color: "var(--white)", letterSpacing: "3px", lineHeight: 0.95, textTransform: "uppercase", marginBottom: "22px" }}>
+          <span className="section-label" style={{ color: "var(--brand-mint)" }}>{c.label}</span>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(36px, 7vw, 80px)", color: "var(--white)", letterSpacing: "3px", lineHeight: 0.95, textTransform: "uppercase", marginBottom: "16px" }}>
             {c.h1[0]}<br />{c.h1[1]}<br />{c.h1[2]}
           </h1>
-          <p style={{ fontSize: "17px", color: "rgba(255,255,255,0.7)", maxWidth: "520px", lineHeight: 1.8, fontWeight: 300, marginBottom: "32px" }}>
+          <p style={{ fontSize: "17px", color: "rgba(255,255,255,0.82)", maxWidth: "520px", lineHeight: 1.8, fontWeight: 300, marginBottom: "20px" }}>
             {c.sub}
           </p>
-          <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", marginBottom: "36px" }}>
+          <div className="cash-hero-form" style={{ marginBottom: "20px" }}>
+            <AddressOfferForm placeholder={lang === "es" ? "Ingresa la dirección de tu casa..." : "Enter your home address..."} cta={c.cta} landing="/sell/cash" sourceSlug="cash" formId="cash-offer-form" />
+          </div>
+          <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", marginBottom: "20px" }}>
             {c.stats.map((s) => (
               <div key={s.label} style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "var(--radius-sm)", padding: "14px 20px", minWidth: "110px" }}>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: "26px", color: "var(--white)", letterSpacing: "1px" }}>{s.val}</div>
-                <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: "1px", marginTop: "2px" }}>{s.label}</div>
+                <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.78)", textTransform: "uppercase", letterSpacing: "1px", marginTop: "2px" }}>{s.label}</div>
               </div>
             ))}
-          </div>
-          <div id="cash-offer-form">
-            <AddressOfferForm placeholder={lang === "es" ? "Ingresa la dirección de tu casa..." : "Enter your home address..."} cta={c.cta} landing="/sell/cash" sourceSlug="cash" />
           </div>
           <div style={{ marginTop: "16px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>
@@ -300,7 +300,7 @@ export default function CashOfferPage() {
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(36px, 5vw, 64px)", color: "var(--white)", letterSpacing: "2px", textTransform: "uppercase", lineHeight: 1, marginBottom: "16px" }}>
             {c.ctaH2[0]}<br />{c.ctaH2[1]}
           </h2>
-          <p style={{ fontSize: "15px", color: "rgba(255,255,255,0.45)", maxWidth: "380px", margin: "0 auto 32px", lineHeight: 1.75 }}>
+          <p style={{ fontSize: "15px", color: "rgba(255,255,255,0.82)", maxWidth: "380px", margin: "0 auto 32px", lineHeight: 1.75 }}>
             {c.ctaSub}
           </p>
           <div style={{ maxWidth: "640px", margin: "0 auto 28px" }}>

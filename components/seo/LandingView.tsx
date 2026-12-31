@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import AddressOfferForm from "@/components/AddressOfferForm";
+import SellerHeroImage from "@/components/seo/SellerHeroImage";
 import SellerLeadForm from "@/components/seo/SellerLeadForm";
 import { useLanguage } from "@/lib/LanguageContext";
 import { SELLER_GUIDES } from "@/lib/seo/guides";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES, getRelatedPages } from "@/lib/seo/landings";
+import { CASH_OFFER_FORM_ID } from "@/lib/seo/seller-pages";
 import { CONTACT } from "@/lib/site/contact";
 import type { LandingPageContent } from "@/lib/seo/types";
 
@@ -28,12 +30,13 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       highlights: "What this means for you",
       faq: "Questions about this sale",
       related: "Related Arizona pages",
-      cities: "Phoenix metro and Tucson",
-      situations: "Seller situations we help with",
-      areas: "All Arizona service areas",
+      cities: "Sell by City",
+      situations: "Sell by Situation",
+      areas: "Sell by City",
       sell: "Sell options",
       ready: "Ready to see your number?",
       readySub: "It takes a couple of minutes. No commitment. No cost.",
+      cash: "Request a cash offer",
     },
     es: {
       placeholder: "Ingresa la dirección de tu casa...",
@@ -48,12 +51,13 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       highlights: "Qué significa esto para ti",
       faq: "Preguntas sobre esta venta",
       related: "Páginas relacionadas de Arizona",
-      cities: "Metro de Phoenix y Tucson",
-      situations: "Situaciones de venta que atendemos",
-      areas: "Todas las zonas de Arizona",
+      cities: "Vender por ciudad",
+      situations: "Vender por situación",
+      areas: "Vender por ciudad",
       sell: "Opciones para vender",
       ready: "¿Listo para ver tu número?",
       readySub: "Toma un par de minutos. Sin compromiso. Sin costo.",
+      cash: "Pedir una oferta en efectivo",
     },
   }[lang];
 
@@ -67,43 +71,49 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
         .landing-links { display: flex; flex-wrap: wrap; gap: 10px; }
         .landing-chip { display: inline-flex; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--white); color: var(--near-black); text-decoration: none; font-size: 13px; }
         .landing-chip:hover { border-color: var(--blue-border); background: var(--blue-light); }
+        .landing-hero-grid { display: grid; gap: 24px; }
         @media (max-width: 900px) {
           .landing-hero, .landing-section { padding-left: 24px; padding-right: 24px; }
           .landing-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 600px) {
-          .landing-hero, .landing-section { padding-left: 16px; padding-right: 16px; }
+          .landing-hero { padding: 28px 16px 32px; }
+          .landing-section { padding: 48px 16px; }
+          .landing-hero h1 { font-size: clamp(28px, 8vw, 40px) !important; margin-bottom: 12px !important; }
+          .landing-hero-intro { margin-bottom: 16px !important; }
         }
       `}</style>
 
       <section className="landing-hero">
-        <div className="landing-wrap">
-          <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.4)", marginBottom: "18px" }}>
-            <Link href="/" style={{ color: "inherit", textDecoration: "none" }}>Home</Link>
+        <div className="landing-wrap landing-hero-grid">
+          <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.78)", marginBottom: "12px" }}>
+            <Link href="/" style={{ color: "inherit", textDecoration: "underline" }}>Home</Link>
             {" / "}
-            <Link href="/sell" style={{ color: "inherit", textDecoration: "none" }}>{copy.sell}</Link>
+            <Link href="/sell" style={{ color: "inherit", textDecoration: "underline" }}>{copy.sell}</Link>
             {" / "}
-            <Link href={page.kind === "city" ? "/sell/areas" : "/sell/situations"} style={{ color: "inherit", textDecoration: "none" }}>
+            <Link href={page.kind === "city" ? "/sell/areas" : "/sell/situations"} style={{ color: "inherit", textDecoration: "underline" }}>
               {page.kind === "city" ? copy.areas : copy.situations}
             </Link>
             {" / "}
-            <span style={{ color: "rgba(255,255,255,0.7)" }}>{page.name[lang]}</span>
+            <span style={{ color: "rgba(255,255,255,0.92)" }}>{page.name[lang]}</span>
           </div>
-          <span className="section-label" style={{ color: "rgba(100,150,255,0.75)" }}>{page.eyebrow[lang]}</span>
+          <span className="section-label" style={{ color: "var(--brand-mint)" }}>{page.eyebrow[lang]}</span>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(34px, 6vw, 64px)", color: "var(--white)", letterSpacing: "1.5px", lineHeight: 1.02, textTransform: "uppercase", marginBottom: "18px" }}>
             {page.h1[lang]}
           </h1>
-          <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.62)", lineHeight: 1.8, marginBottom: "28px" }}>{page.intro[lang]}</p>
-          <AddressOfferForm placeholder={copy.placeholder} cta={copy.cta} landing={page.path} sourceSlug={page.slug} />
-          <div style={{ marginTop: "14px", fontSize: "12px", color: "rgba(255,255,255,0.35)" }}>{copy.trust}</div>
+          <p className="landing-hero-intro" style={{ fontSize: "16px", color: "rgba(255,255,255,0.82)", lineHeight: 1.8, marginBottom: "20px" }}>{page.intro[lang]}</p>
+          <AddressOfferForm placeholder={copy.placeholder} cta={copy.cta} landing={page.path} sourceSlug={page.slug} formId={CASH_OFFER_FORM_ID} />
+          <div style={{ marginTop: "14px", fontSize: "12px", color: "rgba(255,255,255,0.78)" }}>{copy.trust}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "16px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>{copy.call}</a>
+            <Link href="/sell/cash" className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>{copy.cash}</Link>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "18px" }}>
             {[copy.trustLocal, copy.trustAsIs, copy.trustClose, copy.trustFees].map((item) => (
-              <span key={item} style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.7)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: "999px", padding: "5px 10px" }}>{item}</span>
+              <span key={item} style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.86)", border: "1px solid rgba(255,255,255,0.28)", borderRadius: "999px", padding: "5px 10px" }}>{item}</span>
             ))}
           </div>
+          <SellerHeroImage alt={`${page.name.en} Arizona house`} />
         </div>
       </section>
 
@@ -192,7 +202,7 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       <section className="landing-section" style={{ background: "var(--near-black)", textAlign: "center" }}>
         <div className="landing-wrap">
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(32px, 5vw, 56px)", color: "var(--white)", letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: "14px" }}>{copy.ready}</h2>
-          <p style={{ fontSize: "15px", color: "rgba(255,255,255,0.45)", marginBottom: "28px" }}>{copy.readySub}</p>
+          <p style={{ fontSize: "15px", color: "rgba(255,255,255,0.82)", marginBottom: "28px" }}>{copy.readySub}</p>
           <AddressOfferForm placeholder={copy.placeholder} cta={copy.cta} landing={page.path} sourceSlug={page.slug} style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }} />
           <div style={{ marginTop: "16px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>{copy.call}</a>

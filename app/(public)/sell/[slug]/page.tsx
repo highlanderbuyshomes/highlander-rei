@@ -34,8 +34,8 @@ export default async function SellLandingPage({ params }: Props) {
     { name: "Home", path: "/" },
     { name: "Sell", path: "/sell" },
     page.kind === "city"
-      ? { name: "Arizona service areas", path: "/sell/areas" }
-      : { name: "Seller situations", path: "/sell/situations" },
+      ? { name: "Sell by City", path: "/sell/areas" }
+      : { name: "Sell by Situation", path: "/sell/situations" },
     { name: page.name.en, path: page.path },
   ];
 

@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import AddressOfferForm from "@/components/AddressOfferForm";
 import { useLanguage } from "@/lib/LanguageContext";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
+import { CASH_OFFER_FORM_ID } from "@/lib/seo/seller-pages";
 
 const t = {
   en: {
@@ -118,7 +120,16 @@ export default function SellPage() {
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(44px, 7vw, 80px)", color: "var(--black)", letterSpacing: "3px", lineHeight: 0.95, textTransform: "uppercase", marginBottom: "22px" }}>
             {c.h1a}<br />{c.h1b}
           </h1>
-          <p style={{ fontSize: "17px", color: "var(--mid)", maxWidth: "520px", margin: "0 auto", lineHeight: 1.8, fontWeight: 300 }}>{c.sub}</p>
+          <p style={{ fontSize: "17px", color: "var(--mid)", maxWidth: "520px", margin: "0 auto 24px", lineHeight: 1.8, fontWeight: 300 }}>{c.sub}</p>
+          <div style={{ maxWidth: "640px", margin: "0 auto" }}>
+            <AddressOfferForm
+              placeholder={lang === "es" ? "Ingresa la dirección de tu casa..." : "Enter your home address..."}
+              cta={lang === "es" ? "Obtener Mi Oferta" : "Get My Cash Offer"}
+              landing="/sell"
+              sourceSlug="sell"
+              formId={CASH_OFFER_FORM_ID}
+            />
+          </div>
         </div>
       </section>
 
@@ -195,7 +206,7 @@ export default function SellPage() {
       <section style={{ background: "var(--near-black)" }}>
         <div className="section">
           <div style={{ textAlign: "center", marginBottom: "48px" }}>
-            <span className="section-label" style={{ color: "rgba(255,255,255,0.35)" }}>{c.tableLabel}</span>
+            <span className="section-label" style={{ color: "rgba(255,255,255,0.78)" }}>{c.tableLabel}</span>
             <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4vw, 48px)", color: "var(--white)", letterSpacing: "2px", textTransform: "uppercase", lineHeight: 1 }}>{c.tableH2}</h2>
           </div>
           <div style={{ maxWidth: "760px", margin: "0 auto", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "var(--radius)", overflow: "hidden" }}>
@@ -218,9 +229,9 @@ export default function SellPage() {
       <section style={{ background: "var(--off-white)", borderTop: "1px solid var(--border-light)" }}>
         <div className="section">
           <div style={{ textAlign: "center", marginBottom: "28px" }}>
-            <span className="section-label">{lang === "es" ? "Arizona" : "Arizona"}</span>
+            <span className="section-label">{lang === "es" ? "Vender por ciudad" : "Sell by City"}</span>
             <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4vw, 44px)", letterSpacing: "1.5px", textTransform: "uppercase" }}>
-              {lang === "es" ? "Ciudades y situaciones" : "Cities and situations"}
+              {lang === "es" ? "Vender por ciudad" : "Sell by City"}
             </h2>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center", marginBottom: "18px" }}>
@@ -230,13 +241,19 @@ export default function SellPage() {
               </Link>
             ))}
             <Link href="/sell/areas" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
-              {lang === "es" ? "Todas las zonas" : "All service areas"}
+              {lang === "es" ? "Vender por ciudad" : "Sell by City"}
             </Link>
             <Link href="/sell/guides" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
               {lang === "es" ? "Guías para vendedores" : "Seller guides"}
             </Link>
           </div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 3.5vw, 36px)", letterSpacing: "1.2px", textTransform: "uppercase", textAlign: "center", margin: "28px 0 16px" }}>
+            {lang === "es" ? "Vender por situación" : "Sell by Situation"}
+          </h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center" }}>
+            <Link href="/sell/situations" style={{ padding: "8px 12px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "12.5px", fontWeight: 600 }}>
+              {lang === "es" ? "Vender por situación" : "Sell by Situation"}
+            </Link>
             {ALL_SITUATION_PAGES.map((item) => (
               <Link key={item.slug} href={item.path} style={{ padding: "8px 12px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--mid)", textDecoration: "none", fontSize: "12.5px" }}>
                 {item.name[lang]}

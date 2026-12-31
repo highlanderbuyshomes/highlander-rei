@@ -14,7 +14,8 @@ const t = {
       { href: "/sell", label: "Sell Your Home" },
       { href: "/sell/cash", label: "Cash Offer" },
       { href: "/sell/flex", label: "Flex Equity Program" },
-      { href: "/sell/areas", label: "Arizona Service Areas" },
+      { href: "/sell/areas", label: "Sell by City" },
+      { href: "/sell/situations", label: "Sell by Situation" },
       { href: "/sell/guides", label: "Arizona Seller Guides" },
       { href: "/how-it-works", label: "How It Works" },
       { href: "/es/vender-casa-rapido-arizona", label: "En Español" },
@@ -22,8 +23,8 @@ const t = {
       { href: "/invest", label: "Invest With Us" },
     ],
     brandsLabel: "Brands",
-    marketsLabel: "Arizona",
-    situationsLabel: "Situations",
+    marketsLabel: "Sell by City",
+    situationsLabel: "Sell by Situation",
     contactLabel: "Contact",
     contactUs: "Contact Us",
     copyright: (year: number) => `© ${year} Highlander REI LLC. All rights reserved.`,
@@ -39,7 +40,8 @@ const t = {
       { href: "/sell", label: "Vender Tu Casa" },
       { href: "/sell/cash", label: "Oferta en Efectivo" },
       { href: "/sell/flex", label: "Programa Flex Equity" },
-      { href: "/sell/areas", label: "Zonas de Arizona" },
+      { href: "/sell/areas", label: "Vender por ciudad" },
+      { href: "/sell/situations", label: "Vender por situación" },
       { href: "/sell/guides", label: "Guías para vendedores" },
       { href: "/how-it-works", label: "Cómo funciona" },
       { href: "/es/vender-casa-rapido-arizona", label: "En Español" },
@@ -47,8 +49,8 @@ const t = {
       { href: "/invest", label: "Invertir Con Nosotros" },
     ],
     brandsLabel: "Marcas",
-    marketsLabel: "Arizona",
-    situationsLabel: "Situaciones",
+    marketsLabel: "Vender por ciudad",
+    situationsLabel: "Vender por situación",
     contactLabel: "Contacto",
     contactUs: "Contáctanos",
     copyright: (year: number) => `© ${year} Highlander REI LLC. Todos los derechos reservados.`,
@@ -98,6 +100,9 @@ export default function Footer() {
 
           <div>
             <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.marketsLabel}</div>
+            <div style={{ marginBottom: "10px" }}>
+              <Link href="/sell/areas" style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none", fontWeight: 600 }}>{lang === "es" ? "Vender por ciudad" : "Sell by City"}</Link>
+            </div>
             {ALL_CITY_PAGES.map((city) => (
               <div key={city.slug} style={{ marginBottom: "10px" }}>
                 <Link href={city.path} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{city.name[lang]}, AZ</Link>
@@ -107,6 +112,9 @@ export default function Footer() {
 
           <div>
             <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.situationsLabel}</div>
+            <div style={{ marginBottom: "10px" }}>
+              <Link href="/sell/situations" style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none", fontWeight: 600 }}>{lang === "es" ? "Vender por situación" : "Sell by Situation"}</Link>
+            </div>
             {ALL_SITUATION_PAGES.map((item) => (
               <div key={item.slug} style={{ marginBottom: "10px" }}>
                 <Link href={item.path} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{item.name[lang]}</Link>
