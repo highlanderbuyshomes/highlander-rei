@@ -58,7 +58,7 @@ export default async function HomePage({ params, searchParams }: { params: Promi
               </div>
               <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[15px] text-[#1a1a1a]/60 underline decoration-[#4bb9d4]/60 underline-offset-4">{full}</a>
             </div>
-            <HomeActions token={token} preview={preview} mls={home.mls} saved={me.saved.includes(home.mls)} passed={me.passed.includes(home.mls)} optedIn={me.optedIn} agentFirst={brand.first} />
+            <HomeActions token={token} preview={preview} mls={home.mls} saved={me.saved.includes(home.mls)} passed={me.passed.includes(home.mls)} optedIn={me.optedIn} agentFirst={brand.first} address={full} />
           </div>
 
           <div className="mt-7 grid grid-cols-2 gap-px border border-[#e5e2dc] bg-[#e5e2dc] sm:grid-cols-5">

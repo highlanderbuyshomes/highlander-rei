@@ -6,7 +6,7 @@ import { addContactNote, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { findContact } from "@/lib/hub/ghl-pipeline";
 import { applyEvent, buyerByToken, getBuyer, newMember, saveBuyer, whoIs, type BuyerEvent } from "@/lib/homes/store";
 
-const KINDS: BuyerEvent["kind"][] = ["view", "save", "unsave", "pass", "unpass", "open"];
+const KINDS: BuyerEvent["kind"][] = ["view", "save", "unsave", "pass", "unpass", "open", "share"];
 /** Hearts and "Not for me" need the person to have given their phone and email first. */
 const NEEDS_OPT_IN: BuyerEvent["kind"][] = ["save", "unsave", "pass", "unpass"];
 

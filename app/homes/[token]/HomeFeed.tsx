@@ -6,6 +6,7 @@ import { factsLine, isNew, marketLine } from "@/lib/homes/format";
 import { homeEvent } from "../actions";
 import Gallery from "../Gallery";
 import OptInSheet from "../OptInSheet";
+import ShareButton from "../ShareButton";
 
 // Homes shown per batch: the rest come in as the buyer scrolls (a phone can't hold 160 cards of photos).
 const BATCH = 18;
@@ -212,6 +213,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                     ) : null}
                   </div>
                   <div className="absolute right-3 top-3 flex gap-2">
+                    <ShareButton token={token} mls={h.mls} address={`${h.address}, ${h.city}, AZ ${h.zip}`} preview={preview} className="grid h-11 w-11 place-items-center bg-[#fafaf8]/95 text-[#1a1a1a] active:scale-90" />
                     <button
                       type="button"
                       onClick={() => tap(h.mls, isPassed ? "unpass" : "pass")}

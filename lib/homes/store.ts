@@ -48,7 +48,7 @@ export const NO_EXTRAS: SearchExtras & { pool: boolean } = { pool: false, rvGate
 /** A buyer's saved must-haves, with anything missing on older rows filled in. */
 export const extrasOf = (b: Pick<HomeBuyer, "extras"> | null | undefined): SearchExtras & { pool: boolean } => ({ ...NO_EXTRAS, ...(b?.extras ?? {}) });
 
-export type BuyerEvent = { mls: string; kind: "view" | "save" | "unsave" | "pass" | "unpass" | "open"; at: string };
+export type BuyerEvent = { mls: string; kind: "view" | "save" | "unsave" | "pass" | "unpass" | "open" | "share"; at: string };
 
 export type HomeBuyer = {
   /** The Buyers-pipeline record id ("g:<contactId>"). */
