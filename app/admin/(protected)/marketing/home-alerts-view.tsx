@@ -13,7 +13,7 @@ type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
 type Listing = { mls: string | null; address: string | null; price: number | null; status: string; link: string };
 
-export type ActivityRow = Listing & { buyerId: string; name: string; kind: "view" | "save" | "pass" | "open"; at: string };
+export type ActivityRow = Listing & { buyerId: string; name: string; kind: "view" | "save" | "pass" | "open" | "share"; at: string };
 
 export type HomeAlertRow = {
   id: string;
@@ -40,6 +40,8 @@ export type HomeAlertRow = {
     link: string;
     hearts: (Listing & { mls: string; at: string | null })[];
     viewed: (Listing & { mls: string; at: string; count: number })[];
+    /** Homes shared from the page (by the buyer, or by someone on their link: who). */
+    shares: (Listing & { mls: string; at: string; who: string | null })[];
     /** When the buyer gave their phone and email on their page. */
     optedInAt: string | null;
     /** People the buyer shared the link with who opted in (each also a GHL contact). */
@@ -66,7 +68,7 @@ const ago = (iso: string | null) => {
 const activeNow = (iso: string | null) => !!iso && Date.now() - Date.parse(iso) < 5 * 60_000;
 const money = (n: number | null) => (n == null ? "" : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : `$${Math.round(n / 1000)}K`);
 
-const VERB: Record<ActivityRow["kind"], string> = { save: "hearted", view: "viewed", pass: "passed on", open: "opened their page" };
+const VERB: Record<ActivityRow["kind"], string> = { save: "hearted", view: "viewed", pass: "passed on", open: "opened their page", share: "shared" };
 
 function KindIcon({ kind }: { kind: ActivityRow["kind"] }) {
   const tone = kind === "save" ? "bg-rose-50 text-rose-600" : kind === "view" ? "bg-navy/[0.07] text-navy" : kind === "pass" ? "bg-ink/[0.05] text-muted" : "bg-teal-500/10 text-teal-700";
@@ -82,6 +84,7 @@ function KindIcon({ kind }: { kind: ActivityRow["kind"] }) {
         )}
         {kind === "pass" && <path d="M18 6 6 18M6 6l12 12" />}
         {kind === "open" && <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />}
+        {kind === "share" && <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />}
       </svg>
     </span>
   );
@@ -766,6 +769,11 @@ export function HomeAlertsView({
                               <span className="text-xs text-muted">{p?.hearts.length ?? 0}</span>
                             </div>
                             {p?.hearts.length ? <ul className="divide-y divide-line">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul> : emptyLine("No hearts yet.")}
+                            <div className={`${popHead} border-t`}>
+                              <span className={popTitle}>Shared</span>
+                              <span className="text-xs text-muted">{p?.shares.length ?? 0}</span>
+                            </div>
+                            {p?.shares.length ? <ul className="divide-y divide-line">{p.shares.map((h, i) => <HomeLine key={`${h.mls}-${i}`} h={h} right={<>{ago(h.at)}{h.who && <span className="block">by {h.who}</span>}</>} />)}</ul> : emptyLine("Nothing shared yet.")}
                             <div className={`${popHead} border-t`}>
                               <span className={popTitle}>Also on this link</span>
                               <span className="text-xs text-muted">{p?.optedInAt ? `${r.name.split(" ")[0]} opted in ${ago(p.optedInAt).toLowerCase()}` : "Not opted in yet"}</span>

@@ -43,7 +43,7 @@ async function load() {
     for (const e of p.events) if (e.kind === "view" && e.mls !== "page") seen.set(e.mls, { at: e.at, count: (seen.get(e.mls)?.count ?? 0) + 1 });
     return [...seen].sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 30);
   };
-  const viewedMls = portals.flatMap((p) => viewedOf(p).map(([m]) => m));
+  const viewedMls = portals.flatMap((p) => [...viewedOf(p).map(([m]) => m), ...p.events.filter((e) => e.kind === "share").map((e) => e.mls), ...(p.members ?? []).flatMap((m) => m.events.filter((e) => e.kind === "share").map((e) => e.mls))]);
   const facts = await homesByMls([...events.map((e) => e.mls), ...savedMls, ...viewedMls]).catch(() => ({}) as Awaited<ReturnType<typeof homesByMls>>);
   const label = (mls: string) => {
     const f = facts[mls];
@@ -90,6 +90,13 @@ async function load() {
                 .slice(-30)
                 .reverse()
                 .map((m) => ({ mls: m, ...label(m), link: homeLink(p, m, true), at: p.events.findLast((e) => e.kind === "save" && e.mls === m)?.at ?? null })),
+              shares: [
+                ...p.events.filter((e) => e.kind === "share").map((e) => ({ e, who: null as string | null })),
+                ...(p.members ?? []).flatMap((m) => m.events.filter((e) => e.kind === "share").map((e) => ({ e, who: m.name }))),
+              ]
+                .sort((a, b) => b.e.at.localeCompare(a.e.at))
+                .slice(0, 30)
+                .map(({ e, who }) => ({ mls: e.mls, ...label(e.mls), link: homeLink(p, e.mls, true), at: e.at, who })),
               viewed: viewedOf(p).map(([m, v]) => ({ mls: m, ...label(m), link: homeLink(p, m, true), at: v.at, count: v.count })),
               optedInAt: p.ownerOptedInAt ?? null,
               members: (p.members ?? []).map((m) => ({

@@ -48,7 +48,7 @@ const box = (b: Partial<BuyBox>): BuyBox => ({
 });
 const page = (now: number, over: Partial<NonNullable<HomeAlertRow["portal"]>>): NonNullable<HomeAlertRow["portal"]> => ({
   alerts: "twice_weekly", channels: ["email", "text"], lastSeenAt: null, lastAlertAt: new Date(now - 2 * 24 * HOUR).toISOString(),
-  views: 0, saved: 0, passed: 0, link: "https://stevenculebro.com/homes/demo", hearts: [], viewed: [], optedInAt: null, members: [], ...over,
+  views: 0, saved: 0, passed: 0, link: "https://stevenculebro.com/homes/demo", hearts: [], viewed: [], shares: [], optedInAt: null, members: [], ...over,
 });
 
 /** Retail buyers on Home alerts: one on their page now, one quiet, one whose buy box has no area yet. */

@@ -3,12 +3,13 @@
 import { useEffect, useState, useTransition } from "react";
 import { homeEvent } from "../../actions";
 import OptInSheet from "../../OptInSheet";
+import ShareButton from "../../ShareButton";
 import { HeartIcon, XIcon } from "../HomeFeed";
 
 type Kind = "save" | "unsave" | "pass" | "unpass";
 
 /** Save / pass on one home, and the view that tells Steven they looked. The first save or pass asks who they are. */
-export default function HomeActions({ token, preview, mls, saved: wasSaved, passed: wasPassed, optedIn: wasIn, agentFirst }: { token: string; preview: boolean; mls: string; saved: boolean; passed: boolean; optedIn: boolean; agentFirst: string }) {
+export default function HomeActions({ token, preview, mls, saved: wasSaved, passed: wasPassed, optedIn: wasIn, agentFirst, address }: { token: string; preview: boolean; mls: string; saved: boolean; passed: boolean; optedIn: boolean; agentFirst: string; address: string }) {
   const [saved, setSaved] = useState(wasSaved);
   const [passed, setPassed] = useState(wasPassed);
   const [optedIn, setOptedIn] = useState(wasIn);
@@ -36,6 +37,7 @@ export default function HomeActions({ token, preview, mls, saved: wasSaved, pass
 
   return (
     <div className="flex shrink-0 gap-2">
+      <ShareButton token={token} mls={mls} address={address} preview={preview} className="grid h-12 w-12 place-items-center border border-[#1a1a1a]/15 bg-transparent text-[#1a1a1a] active:scale-90" />
       <button type="button" onClick={() => act(passed ? "unpass" : "pass")} aria-pressed={passed} aria-label={passed ? "Bring this home back" : "Not for me"} title={passed ? "Bring back" : "Not for me"} className={`grid h-12 w-12 place-items-center border active:scale-90 ${passed ? "border-[#1a1a1a] bg-[#1a1a1a] text-white" : "border-[#1a1a1a]/15 bg-transparent text-[#1a1a1a]"}`}>
         <XIcon />
       </button>
