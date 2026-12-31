@@ -92,9 +92,9 @@ export default function InvestPage() {
       <section style={{ background: "var(--near-black)", position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, backgroundImage: "repeating-linear-gradient(0deg,transparent,transparent 59px,rgba(255,255,255,0.012) 59px,rgba(255,255,255,0.012) 60px),repeating-linear-gradient(90deg,transparent,transparent 59px,rgba(255,255,255,0.012) 59px,rgba(255,255,255,0.012) 60px)" }} />
         <div className="section" style={{ paddingBottom: "80px", position: "relative", zIndex: 1 }}>
-          <span className="section-label" style={{ color: "rgba(100,150,255,0.7)" }}>{c.label}</span>
+          <span className="section-label" style={{ color: "var(--brand-mint)" }}>{c.label}</span>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(48px, 7vw, 80px)", color: "var(--white)", letterSpacing: "3px", lineHeight: 0.95, textTransform: "uppercase", marginBottom: "22px" }}>
-            {c.h1a}<br />{c.h1b}<br /><span style={{ color: "var(--blue)" }}>{c.h1c}<br />{c.h1d}</span>
+            {c.h1a}<br />{c.h1b}<br /><span style={{ color: "var(--brand-mint)" }}>{c.h1c}<br />{c.h1d}</span>
           </h1>
           <p style={{ fontSize: "17px", color: "rgba(255,255,255,0.5)", maxWidth: "520px", lineHeight: 1.8, fontWeight: 300, marginBottom: "36px" }}>{c.sub}</p>
           <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>

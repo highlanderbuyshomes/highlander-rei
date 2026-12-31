@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -61,7 +62,7 @@ function AddressForm({ placeholder, cta, style }: { placeholder: string; cta: st
     : OFFER_URL;
 
   return (
-    <div style={{ display: "flex", borderRadius: "50px", overflow: "visible", background: "#fff", boxShadow: "0 4px 32px rgba(0,0,0,0.22)", border: "1.5px solid rgba(255,255,255,0.2)", ...style }}>
+    <div className="hl-address" style={{ display: "flex", borderRadius: "50px", overflow: "visible", background: "#fff", boxShadow: "0 4px 32px rgba(0,0,0,0.22)", border: "1.5px solid rgba(255,255,255,0.2)", ...style }}>
       <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "20px", flexShrink: 0, pointerEvents: "none" }}>
           <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
@@ -73,6 +74,7 @@ function AddressForm({ placeholder, cta, style }: { placeholder: string; cta: st
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           onFocus={initPlaces}
+          aria-label={placeholder}
           placeholder={placeholder}
           autoComplete="off"
           style={{ width: "100%", padding: "18px 16px 18px 48px", fontSize: "15px", border: "none", outline: "none", background: "transparent", color: "var(--near-black)", fontFamily: "var(--font-body), system-ui, sans-serif", borderRadius: "50px 0 0 50px" }}
@@ -114,7 +116,7 @@ const content = {
   en: {
     hero: {
       badge: "Phoenix, AZ · Tucson · Statewide Arizona",
-      h1: ["GET A FAIR", "CASH OFFER", "IN 24 HOURS."],
+      h1: ["Get a fair", "cash offer", "in 24 hours."],
       sub: "We buy houses in any condition — no repairs, no agent fees, no stress. Close in as little as 7 days.",
       addressPlaceholder: "Enter your home address...",
       cta: "Get My Cash Offer",
@@ -208,7 +210,7 @@ const content = {
   es: {
     hero: {
       badge: "Phoenix, AZ · Tucson · Arizona · Hablamos Español",
-      h1: ["RECIBE UNA OFERTA", "EN EFECTIVO", "EN 24 HORAS."],
+      h1: ["Recibe una oferta", "en efectivo", "en 24 horas."],
       sub: "Compramos casas en cualquier condición — sin reparaciones, sin comisiones, sin estrés.",
       addressPlaceholder: "Ingresa la dirección de tu casa...",
       cta: "Obtener Mi Oferta",
@@ -337,20 +339,9 @@ export default function HomePage() {
           background: var(--blue-light) !important;
         }
 
-        /* ── HERO ──────────────────────────────── */
-        .hero-section {
-          background: var(--near-black);
-          padding: 80px 48px 80px;
-          text-align: center;
-        }
-        .hero-address-wrap {
-          max-width: 600px;
-          margin: 0 auto;
-        }
-
         /* ── STATS BAR ─────────────────────────── */
         .trust-bar {
-          background: var(--off-white);
+          background: var(--black);
           border-top: 1px solid var(--border-light);
           border-bottom: 1px solid var(--border-light);
         }
@@ -400,7 +391,7 @@ export default function HomePage() {
         .how-step:hover { transform: translateY(-2px); }
         .how-step:hover .step-circle {
           background: var(--blue-hover) !important;
-          box-shadow: 0 0 0 6px rgba(26,86,219,0.12);
+          box-shadow: 0 0 0 6px rgba(4,124,67,0.12);
         }
         .step-circle {
           transition: background 0.2s ease, box-shadow 0.2s ease;
@@ -514,7 +505,6 @@ export default function HomePage() {
 
         /* ══ RESPONSIVE ════════════════════════════════════════ */
         @media (max-width: 900px) {
-          .hero-section { padding: 56px 24px 56px; }
           .trust-bar-inner { padding: 0 24px; grid-template-columns: repeat(2, 1fr); }
           .stat-cell { border-right: none; border-bottom: 1px solid var(--border-light); }
           .stat-cell:nth-child(odd) { border-right: 1px solid var(--border-light); }
@@ -537,9 +527,6 @@ export default function HomePage() {
           .bottom-cta { padding: 60px 24px; }
         }
         @media (max-width: 600px) {
-          .hero-section { padding: 44px 16px 48px; }
-          .hero-address-wrap form { flex-direction: column; }
-          .hero-address-wrap form button { width: 100%; padding: 16px; }
           .trust-bar-inner { padding: 0 16px; }
           .credibility-section { padding: 48px 16px; }
           .how-section { padding: 48px 16px; }
@@ -550,34 +537,21 @@ export default function HomePage() {
           .testimonials-section { padding: 48px 16px; }
           .faq-section { padding: 48px 16px; }
           .bottom-cta { padding: 48px 16px; }
-          .bottom-cta form { flex-direction: column; }
-          .bottom-cta form button { width: 100%; padding: 16px; }
           .path-card { padding: 36px 16px; }
         }
       `}</style>
 
       {/* ── HERO ──────────────────────────────────────────────── */}
-      <section className="hero-section">
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "20px", padding: "5px 14px", marginBottom: "28px" }}>
-          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#4ade80", flexShrink: 0, display: "inline-block" }} />
-          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.65)", letterSpacing: "0.8px", fontWeight: 500 }}>{t.hero.badge}</span>
-        </div>
-
-        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(44px, 9vw, 100px)", color: "var(--white)", letterSpacing: "2px", lineHeight: 0.92, textTransform: "uppercase", marginBottom: "22px" }}>
-          {t.hero.h1[0]}<br />
-          <span style={{ color: "var(--blue-mid)" }}>{t.hero.h1[1]}</span><br />
-          {t.hero.h1[2]}
-        </h1>
-
-        <p style={{ fontSize: "clamp(14px, 2.5vw, 17px)", color: "rgba(255,255,255,0.6)", maxWidth: "500px", margin: "0 auto 32px", lineHeight: 1.75, fontWeight: 300 }}>
-          {t.hero.sub}
-        </p>
-
-        <div className="hero-address-wrap">
+      <section className="hl-hero" lang={lang}>
+        <div className="hl-intro">
+          <div className="hl-markets">{t.hero.badge}</div>
+          <h1>{t.hero.h1[0]} <em>{t.hero.h1[1]}</em> {t.hero.h1[2]}</h1>
+          <p>{t.hero.sub}</p>
           <AddressForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} />
-          <div style={{ marginTop: "16px", fontSize: "11.5px", color: "rgba(255,255,255,0.3)", letterSpacing: "0.5px" }}>
-            {t.hero.trust}
-          </div>
+          <small>{t.hero.trust}</small>
+        </div>
+        <div className="hl-home">
+          <Image src="/brand/home.webp" fill priority sizes="(max-width: 850px) 100vw, (max-width: 1400px) 45vw, 620px" alt="" />
         </div>
       </section>
 
@@ -586,8 +560,8 @@ export default function HomePage() {
         <div className="trust-bar-inner">
           {t.stats.map((s) => (
             <div key={s.label} className="stat-cell hover-stat">
-              <div style={{ fontFamily: "var(--font-display)", fontSize: "clamp(26px, 4vw, 36px)", color: "var(--black)", letterSpacing: "1px", lineHeight: 1 }}>{s.val}</div>
-              <div style={{ fontSize: "11px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "1px", marginTop: "4px" }}>{s.label}</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: "clamp(26px, 4vw, 36px)", color: "var(--brand-mint)", fontWeight: 650, letterSpacing: "-1px", lineHeight: 1 }}>{s.val}</div>
+              <div style={{ fontSize: "11px", color: "var(--blue-light)", letterSpacing: "0.4px", marginTop: "7px" }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -807,7 +781,7 @@ export default function HomePage() {
         <div style={{ maxWidth: "560px", margin: "0 auto" }}>
           <AddressForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }} />
         </div>
-        <div style={{ marginTop: "16px", fontSize: "12px", color: "rgba(255,255,255,0.3)" }}>
+        <div style={{ marginTop: "16px", fontSize: "12px", color: "rgba(255,255,255,0.78)" }}>
           {t.hero.trust}
         </div>
       </section>

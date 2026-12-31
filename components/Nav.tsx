@@ -1,4 +1,5 @@
 "use client";
+import { HubLogo } from "@/app/admin/(protected)/_ui/brand";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useRef } from "react";
@@ -148,10 +149,7 @@ export default function Nav() {
     <>
       <nav className="site-nav">
         <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
-          <span className="nav-logo-text" style={{ fontFamily: "var(--font-display)", fontSize: "24px", color: "var(--black)", letterSpacing: "3px", lineHeight: 1, whiteSpace: "nowrap" }}>
-            HIGHLANDER REI
-          </span>
-          <span style={{ fontFamily: "var(--font-display)", fontSize: "28px", color: "var(--blue)", lineHeight: "0.65", marginLeft: "2px" }}>.</span>
+          <HubLogo className="hl-wordmark" priority />
         </Link>
 
         {/* Centered nav links */}

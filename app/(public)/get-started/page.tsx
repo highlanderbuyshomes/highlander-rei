@@ -74,7 +74,7 @@ export default function GetStartedPage() {
       {/* Hero */}
       <section style={{ background: "var(--near-black)", padding: "88px 48px 80px", textAlign: "center" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto" }}>
-          <span style={{ display: "inline-block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "2.5px", color: "rgba(100,150,255,0.75)", marginBottom: "20px" }}>
+          <span style={{ display: "inline-block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "2.5px", color: "var(--brand-mint)", marginBottom: "20px" }}>
             Discovery Call — It&apos;s Free
           </span>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(48px, 7vw, 80px)", color: "var(--white)", letterSpacing: "2px", lineHeight: 1, marginBottom: "24px" }}>
@@ -196,7 +196,7 @@ export default function GetStartedPage() {
       {/* FAQ strip */}
       <section style={{ background: "var(--near-black)", padding: "72px 48px" }}>
         <div style={{ maxWidth: "760px", margin: "0 auto" }}>
-          <span style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "2px", color: "rgba(100,150,255,0.7)", marginBottom: "36px" }}>
+          <span style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "2px", color: "var(--brand-mint)", marginBottom: "36px" }}>
             Common Questions
           </span>
           {[

@@ -1,0 +1,113 @@
+/* Public routes only. Existing pages use the legacy blue variable names. */
+.hl-public {
+  --font-ui: var(--font-hl-sans);
+  --font-body: var(--font-ui), system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --black: #022818;
+  --near-black: #0f1d16;
+  --charcoal: #243a30;
+  --mid: #46584e;
+  --muted: #596b60;
+  --brand-mint: #4ed688;
+  --blue: #047c43;
+  --blue-hover: #065f35;
+  --blue-light: #e8f6ee;
+  --blue-border: #b7dcc6;
+  --blue-deep: #065f35;
+  --blue-mid: #03944c;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  font-family: var(--font-body);
+  background: var(--off-white);
+  color: var(--near-black);
+}
+.hl-public ::selection { background: #b9f1cf; color: var(--black); }
+.hl-public .site-nav { height: 80px; padding-inline: max(4vw, (100vw - 1320px)/2); }
+.hl-public .hl-wordmark { width: 186px; height: auto; }
+.hl-public .site-footer { background: var(--off-white); color: var(--mid); border-top: 1px solid var(--border-light); }
+.hl-public .site-footer a:hover { text-decoration: underline !important; }
+.hl-public .nav-link { font-weight: 600; }
+.hl-public :focus-visible { outline: 3px solid var(--brand-mint); outline-offset: 3px; }
+.hl-public .btn-blue { border-radius: 100px; }
+.hl-hero {
+  display: grid;
+  grid-template-columns: 1.06fr 1fr;
+  gap: 5%;
+  align-items: center;
+  width: min(92%, 1320px);
+  margin: auto;
+  padding-block: clamp(36px, 4.3vw, 68px);
+}
+.hl-intro { min-width: 0; }
+.hl-markets {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--blue-deep);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.hl-markets::before { content: ""; width: 30px; height: 2px; background: var(--blue-mid); }
+.hl-intro h1 {
+  font-size: clamp(56px, 6.4vw, 94px);
+  letter-spacing: -.042em;
+  line-height: .98;
+  font-weight: 620;
+  color: var(--black);
+  margin: 24px 0;
+}
+.hl-intro h1 em {
+  display: block;
+  font: italic 600 1.19em/.98 var(--font-hl-serif), Georgia, serif;
+  color: var(--blue);
+  letter-spacing: -.025em;
+}
+.hl-hero:lang(es) h1 { font-size: clamp(40px, 4.95vw, 71px); }
+.hl-intro p { font-size: clamp(16px, 1.3vw, 19px); color: var(--mid); max-width: 47ch; margin-bottom: 28px; }
+.hl-intro small { display: block; color: var(--muted); margin: 13px 0 0 8px; font-size: 13px; }
+.hl-home { position: relative; aspect-ratio: 1; border-radius: 24% 24px 24px; overflow: hidden; }
+.hl-home img { object-fit: cover; }
+.hl-intro .hl-address { box-shadow: 0 5px 20px #0228180d !important; border-color: #cddad1 !important; }
+.hl-address:focus-within { outline: 3px solid var(--brand-mint); }
+.hl-address a { justify-content: center; }
+.hl-public .trust-bar { --border-light: #ffffff26; }
+.hl-public .trust-bar-inner { max-width: 1220px; }
+.hl-public .stat-cell { padding-block: 32px; }
+.hl-public main h2 { font-weight: 650; letter-spacing: -.035em !important; line-height: 1.08 !important; }
+@media (max-width: 1100px) {
+  .hl-public .nav-center { gap: 20px; }
+  .hl-public .hl-wordmark { width: 160px; }
+  .hl-home { align-self: stretch; aspect-ratio: auto; }
+}
+@media (max-width: 850px) {
+  .hl-hero { grid-template-columns: 1fr; gap: 28px; text-align: center; max-width: 630px; }
+  .hl-markets { justify-content: center; font-size: 11px; }
+  .hl-markets::before { display: none; }
+  .hl-intro h1 { font-size: clamp(49px, 12vw, 74px); margin: 16px 0 20px; }
+  .hl-hero:lang(es) h1 { font-size: clamp(32px, 9.6vw, 60px); }
+  .hl-intro p { margin: 0 auto 20px; }
+  .hl-intro small { margin-left: 0; font-size: 12px; }
+  .hl-home { aspect-ratio: 1.8; border-radius: 64px 18px 18px; }
+  .hl-public .site-nav { height: 68px; }
+}
+@media (max-width: 520px), (min-width: 851px) and (max-width: 1030px) {
+  .hl-public .hl-address { flex-direction: column; border-radius: 22px !important; }
+  .hl-address input { font-size: 16px !important; }
+  .hl-public .stat-cell { padding-block: 20px; }
+}
+@media (max-width: 420px) {
+  .hl-public .site-nav .hl-wordmark { width: min(40vw, 155px); }
+  .hl-public .nav-contact-mobile { padding: 8px 10px !important; }
+}
+.hl-public main h1:not(.hl-intro h1) {
+  letter-spacing: -.035em !important;
+  font-weight: 650;
+  line-height: 1.04 !important;
+}
+@media (max-width: 600px) {
+  .hl-public main h1:not(.hl-intro h1) { font-size: clamp(27px, 8vw, 44px) !important; }
+  .hl-public main h2 { overflow-wrap: anywhere; }
+}

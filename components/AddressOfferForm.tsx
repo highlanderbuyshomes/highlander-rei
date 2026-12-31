@@ -92,6 +92,7 @@ export default function AddressOfferForm({
 
   return (
     <div
+      className="hl-address"
       style={{
         display: "flex",
         borderRadius: "50px",
@@ -123,6 +124,7 @@ export default function AddressOfferForm({
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           onFocus={initPlaces}
+          aria-label={placeholder}
           placeholder={placeholder}
           autoComplete="off"
           style={{
