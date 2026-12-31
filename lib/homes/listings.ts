@@ -37,6 +37,14 @@ export function streetOnly(s: string): string {
     .join(" ");
 }
 
+/** ARMLS cuts public remarks at 800 characters, often mid-word: end at the last full sentence instead. */
+export function wholeSentences(text: string): string {
+  const t = text.trim();
+  if (!t || /[.!?)"']$/.test(t)) return t;
+  const end = Math.max(-1, ...[...t.matchAll(/[.!?](?=\s)/g)].map((m) => m.index));
+  return end > t.length / 2 ? t.slice(0, end + 1).trim() : t;
+}
+
 export function factsOf(r: Row): ListingFacts {
   const raw = (r.rawJson ?? {}) as Record<string, unknown>;
   const praw = (r.property.rawJson ?? {}) as Record<string, unknown>;
@@ -63,7 +71,7 @@ export function factsOf(r: Row): ListingFacts {
     garage: num(raw.GarageSpaces),
     stories: num(raw.StoriesTotal) ?? num(praw.StoriesTotal) ?? num(raw.Stories),
     hoaMonthly: monthly(num(raw.AssociationFee), str(raw.AssociationFeeFrequency)),
-    remarks: str(raw.PublicRemarks) || str(raw.Remarks),
+    remarks: wholeSentences(str(raw.PublicRemarks) || str(raw.Remarks)),
     office: str(raw.ListOfficeName),
     latitude: r.property.latitude,
     longitude: r.property.longitude,
