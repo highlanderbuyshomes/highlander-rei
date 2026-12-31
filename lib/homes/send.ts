@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { homesEmail, type EmailHome } from "./emails";
+import { homesEmail, langOf, type EmailHome } from "./emails";
 import { homesFor, photosFor } from "./listings";
 import { agentBrand, alertBuyerRecords, buyerRecord, firstName, homeLink, homesBase, searchOf } from "./portal";
 import { photoUrl } from "./photo";
@@ -8,7 +8,8 @@ import { channelsOf, sendToOf, ensureBuyer, getBuyer, homeAlertSettings, listBuy
 import { areaOf, homesText, textHomes } from "./texts";
 import type { ListingFacts } from "./search";
 
-const IN_EMAIL = 6;
+/** The email features one home; the button under it opens the rest. */
+const IN_EMAIL = 1;
 
 const bareEmail = (s: string) => s.match(/<([^>]+)>/)?.[1] ?? s.trim();
 
@@ -39,7 +40,7 @@ export type SendResult = { ok: true; homes: number; to: string; link: string; em
 /** One send of a buyer's link over their channels. Nothing is marked; callers do that. */
 async function deliverBoth(input: {
   b: HomeBuyer;
-  rec: { name: string; email?: string | null; phone?: string | null };
+  rec: { name: string; email?: string | null; phone?: string | null; source?: string | null; tags?: string[] | null };
   kind: "welcome" | "alert" | "digest";
   search: ReturnType<typeof searchOf>;
   homes: ListingFacts[];
@@ -58,7 +59,19 @@ async function deliverBoth(input: {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.emailTo)) out.problems.push("no email address");
     else {
       try {
-        const mail = homesEmail({ brand, firstName: firstName(rec.name), kind: input.kind, searchTitle: searchTitle(search), homes: await emailHomes(b, input.shown, preview), total: homes.length, link: homeLink(b, undefined, preview), ...(test ? { test } : {}) });
+        const lang = langOf(rec);
+        const mail = homesEmail({
+          brand,
+          firstName: firstName(rec.name),
+          kind: input.kind,
+          searchTitle: searchTitle(search, lang),
+          homes: await emailHomes(b, input.shown, preview),
+          total: homes.length,
+          link: homeLink(b, undefined, preview),
+          lang,
+          ...(input.kind === "alert" ? { fresh: input.fresh } : {}),
+          ...(test ? { test } : {}),
+        });
         await deliver(input.emailTo, mail, brand.email);
         out.emailed = true;
       } catch (e) {

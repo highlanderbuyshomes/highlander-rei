@@ -80,12 +80,28 @@ describe("homesEmail", () => {
     expect(m.html).toContain("$365,000");
     expect(m.html).toContain("Listing courtesy of Sample Realty");
     expect(m.html).toContain("See all 12 homes");
-    expect(m.html).toContain("stevenculebro.com/newlogo.png");
+    expect(m.html).toContain("stevenculebro.com/newlogo-white.png");
+    expect(m.html).toContain("exp-realty-white.png");
+    expect(m.html).toContain("one click away from your dream home");
   });
   it("marks a test copy", () => {
     const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", searchTitle: "x", homes: [{ ...home, photo: null, url: "u" }], total: 1, link: "l", test: { buyerName: "Azuvena Quijada" } });
     expect(m.subject).toBe("[Test] 1 new home for you in Avondale");
     expect(m.html).toContain("exactly what Azuvena Quijada would receive");
+  });
+  it("writes Spanish for Spanish leads", () => {
+    const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", searchTitle: "x", homes: [{ ...home, photo: null, url: "u" }], total: 9, fresh: 3, link: "l", lang: "es" });
+    expect(m.subject).toBe("3 casas nuevas para ti en Avondale");
+    expect(m.html).toContain("Estás a un solo clic de la casa de tus sueños.");
+    expect(m.html).toContain("Ver las 9 casas");
+    expect(m.html).toContain("3 rec. · 2 baños · 1,620 pies²");
+  });
+  it("picks Spanish from the lead source or tags", async () => {
+    const { langOf } = await import("./emails");
+    expect(langOf({ source: "Facebook Spanish", tags: [] })).toBe("es");
+    expect(langOf({ source: "Facebook", tags: ["fb - español"] })).toBe("es");
+    expect(langOf({ source: "Facebook", tags: ["retail buyer"] })).toBe("en");
+    expect(langOf({})).toBe("en");
   });
 });
 
