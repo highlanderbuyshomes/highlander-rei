@@ -14,6 +14,7 @@ export default function SellerHeroImage({
         alt={alt}
         fill
         sizes="(max-width: 850px) 92vw, 420px"
+        quality={60}
         preload={preload || undefined}
         loading={preload ? undefined : "lazy"}
         style={{ objectFit: "cover" }}

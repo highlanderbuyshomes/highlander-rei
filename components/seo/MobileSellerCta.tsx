@@ -8,8 +8,9 @@ import { CONTACT } from "@/lib/site/contact";
 
 export default function MobileSellerCta() {
   const pathname = usePathname();
-  const { lang } = useLanguage();
+  const { lang: siteLang } = useLanguage();
   if (!isSellerPath(pathname)) return null;
+  const lang = pathname.startsWith("/es/") ? "es" : siteLang;
 
   const copy =
     lang === "es"

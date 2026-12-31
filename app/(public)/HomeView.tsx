@@ -465,7 +465,7 @@ export default function HomePage() {
           <small>{t.hero.trust}</small>
         </div>
         <div className="hl-home">
-          <Image src="/brand/home.webp" fill preload sizes="(max-width: 850px) 92vw, (max-width: 1400px) 45vw, 620px" alt="Arizona home" />
+          <Image src="/brand/home.webp" fill preload fetchPriority="high" quality={60} sizes="(max-width: 850px) 92vw, (max-width: 1400px) 45vw, 620px" alt="Arizona home" />
         </div>
       </section>
 
@@ -512,7 +512,7 @@ export default function HomePage() {
         <div className="how-steps">
           {t.how.steps.map((step, i) => (
             <div key={i} className="how-step">
-              <div aria-hidden="true" style={{ fontFamily: "var(--font-display)", fontSize: "64px", color: "rgba(2,40,24,0.28)", lineHeight: 1, marginBottom: "-10px" }}>{step.n}</div>
+              <div aria-hidden="true" style={{ fontFamily: "var(--font-display)", fontSize: "64px", color: "var(--muted)", lineHeight: 1, marginBottom: "-10px" }}>{step.n}</div>
               <div className="step-circle" style={{ width: "40px", height: "40px", background: "var(--blue)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "16px" }}>
                 <span style={{ fontFamily: "var(--font-display)", fontSize: "18px", color: "var(--white)" }}>{i + 1}</span>
               </div>

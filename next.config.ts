@@ -4,6 +4,7 @@ import { withMicrofrontends } from "@vercel/microfrontends/next/config";
 const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
+    qualities: [60, 75],
   },
   outputFileTracingIncludes: {
     "/api/agreements/sign": ["./public/fonts/Satisfy-Regular.ttf"],
