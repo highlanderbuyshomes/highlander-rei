@@ -36,14 +36,17 @@ export default function HomeActions({ token, preview, mls, saved: wasSaved, pass
   };
 
   return (
-    <div className="flex shrink-0 gap-2">
-      <ShareButton token={token} mls={mls} address={address} preview={preview} className="grid h-12 w-12 place-items-center border border-[#1a1a1a]/15 bg-transparent text-[#1a1a1a] active:scale-90" />
+    <div className="flex shrink-0 flex-col items-end gap-1.5">
+    <div className="flex gap-2">
       <button type="button" onClick={() => act(passed ? "unpass" : "pass")} aria-pressed={passed} aria-label={passed ? "Bring this home back" : "Not for me"} title={passed ? "Bring back" : "Not for me"} className={`grid h-12 w-12 place-items-center border active:scale-90 ${passed ? "border-[#1a1a1a] bg-[#1a1a1a] text-white" : "border-[#1a1a1a]/15 bg-transparent text-[#1a1a1a]"}`}>
         <XIcon />
       </button>
       <button type="button" onClick={() => act(saved ? "unsave" : "save")} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save this home"} title={saved ? "Saved" : "Save"} className={`grid h-12 w-12 place-items-center border ${saved ? "border-[#4bb9d4] bg-[#4bb9d4]/10" : "border-[#1a1a1a]/15 bg-transparent"} active:scale-90`}>
         <HeartIcon on={saved} />
       </button>
+    </div>
+      {/* Share, right under the heart and "Not for me" (same as on the cards). */}
+      <ShareButton token={token} mls={mls} address={address} preview={preview} className="-mr-2" />
       {asking && (
         <OptInSheet
           token={token}
