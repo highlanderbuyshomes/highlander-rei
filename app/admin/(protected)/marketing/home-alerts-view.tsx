@@ -243,7 +243,7 @@ const popHead = "flex items-center justify-between gap-2 border-b border-line px
 const popTitle = "text-xs font-semibold uppercase tracking-wide text-muted";
 
 /** The buy box, read-only, in the home icon's card. */
-function BuyBoxCard({ box, extras: x, ready, onEdit }: { box: BuyBox; extras: Extras; ready: boolean; onEdit: () => void }) {
+function BuyBoxCard({ box, extras: x, ready, onEdit, title = "Buy box" }: { box: BuyBox; extras: Extras; ready: boolean; onEdit?: () => void; title?: string }) {
   const rows: [string, string][] = [
     ["Where", box.areas.length ? box.areas.join(", ") : "Add a city or county"],
     ["Price", range(box.priceMin, box.priceMax, (n) => money(n))],
@@ -267,10 +267,12 @@ function BuyBoxCard({ box, extras: x, ready, onEdit }: { box: BuyBox; extras: Ex
   return (
     <>
       <div className={popHead}>
-        <span className={popTitle}>Buy box</span>
-        <button type="button" onClick={onEdit} className="text-xs font-medium text-navy hover:underline">
-          Edit
-        </button>
+        <span className={popTitle}>{title}</span>
+        {onEdit && (
+          <button type="button" onClick={onEdit} className="text-xs font-medium text-navy hover:underline">
+            Edit
+          </button>
+        )}
       </div>
       <dl className="divide-y divide-line px-4">
         {rows.map(([k, v]) => (
@@ -473,7 +475,7 @@ function NumInput({ label, value, onChange, prefix, decimal }: { label: string; 
 }
 
 /** Edit the buy box right here; saves to the buyer's GHL contact (the Buyers pipeline reads the same). */
-function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => void; onNote: (n: { ok: boolean; text: string }) => void }) {
+function BuyBoxEdit({ row, onDone, onNote, bare }: { row: HomeAlertRow; onDone: () => void; onNote: (n: { ok: boolean; text: string }) => void; bare?: boolean }) {
   const router = useRouter();
   const [box, setBox] = useState<BuyBox>(row.box);
   const [ex, setEx] = useState<Extras>(row.extras);
@@ -501,7 +503,7 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
   const hasType = (t: string) => box.propertyTypes.some((p) => p.toLowerCase() === t.toLowerCase());
 
   return (
-    <div className="space-y-4 rounded-lg border border-navy/20 bg-canvas/60 p-3">
+    <div className={bare ? "space-y-5" : "space-y-4 rounded-lg border border-navy/20 bg-canvas/60 p-3"}>
       <div>
         <span className={fieldLabel}>Where</span>
         <div className={`${field} flex !h-auto min-h-9 flex-wrap items-center gap-1.5 py-1.5`}>
@@ -612,6 +614,29 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
         <button type="button" onClick={save} disabled={pending} className={btnPrimary}>
           {pending ? "Saving…" : "Save buy box"}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** The buy box in a big card (about the dialer's size): edit on the left, what's saved now on the right. */
+function BuyBoxPanel({ row, onClose, onNote }: { row: HomeAlertRow; onClose: () => void; onNote: (n: { ok: boolean; text: string }) => void }) {
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+        <div>
+          <div className="text-lg font-semibold text-ink">{row.name}&apos;s buy box</div>
+          <div className="text-sm text-muted">What their home page and alerts search for. Area, price, beds, baths and sq ft also save to their GHL contact.</div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
+          <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
+        </button>
+      </div>
+      <div className="grid max-h-[78vh] gap-6 overflow-y-auto px-6 py-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <BuyBoxEdit key={row.box.areas.join("|")} row={row} onDone={onClose} onNote={onNote} bare />
+        <aside className="h-fit overflow-hidden rounded-xl border border-line lg:sticky lg:top-0">
+          <BuyBoxCard box={row.box} extras={row.extras} ready={row.ready} title="Saved now" />
+        </aside>
       </div>
     </div>
   );
@@ -789,7 +814,6 @@ export function HomeAlertsView({
 }) {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
   const [feed, setFeed] = useState<"all" | "save" | "view">("all");
   const [testEmail, setTestEmail] = useState(defaultTestTo.email);
   const [testPhone, setTestPhone] = useState(defaultTestTo.phone);
@@ -904,18 +928,8 @@ export function HomeAlertsView({
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       <span className={`${pill("navy")} mr-1 max-sm:hidden`}>{r.stage}</span>
                       {!p && <span className={`${pill("gray")} mr-1`}>No page yet</span>}
-                      <IconPop label="Buy box" icon={<Svg>{HOME}</Svg>} tone={r.ready ? "plain" : "rose"}>
-                        {(close) => (
-                          <BuyBoxCard
-                            box={r.box}
-                            extras={r.extras}
-                            ready={r.ready}
-                            onEdit={() => {
-                              close();
-                              setEditing(r.id);
-                            }}
-                          />
-                        )}
+                      <IconPop label="Buy box" icon={<Svg>{HOME}</Svg>} tone={r.ready ? "plain" : "rose"} modal>
+                        {(close) => <BuyBoxPanel row={r} onClose={close} onNote={setNote} />}
                       </IconPop>
                       <IconPop label={`Hearted (${p?.hearts.length ?? 0})`} icon={<Svg fill={p?.hearts.length ? "currentColor" : "none"}>{HEART}</Svg>} tone={p?.hearts.length ? "rose" : "plain"} badge={p?.hearts.length}>
                         {() => (
@@ -940,11 +954,6 @@ export function HomeAlertsView({
                       />
                     </div>
                   </div>
-                  {editing === r.id && (
-                    <div className="px-4 pt-3">
-                      <BuyBoxEdit key={r.box.areas.join("|")} row={r} onDone={() => setEditing(null)} onNote={setNote} />
-                    </div>
-                  )}
 
                   {p && (
                     <>
