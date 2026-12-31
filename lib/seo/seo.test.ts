@@ -60,6 +60,13 @@ describe("Arizona SEO foundations", () => {
     expect(urls).toContain("https://highlanderrei.com/sell/guides/how-to-sell-a-house-fast-in-arizona");
     expect(urls).toContain("https://highlanderrei.com/sell/guides/cash-offer-vs-listing-with-agent-arizona");
     expect(urls).toContain("https://highlanderrei.com/sell/guides/selling-rental-house-with-tenants-arizona");
+    expect(urls).toContain("https://highlanderrei.com/sell/calculator");
+    expect(urls).toContain("https://highlanderrei.com/es/oferta-en-efectivo");
+    expect(urls).toContain("https://highlanderrei.com/es/calculadora-vender-casa");
+    expect(urls).toContain("https://highlanderrei.com/es/guias");
+    expect(urls).toContain("https://highlanderrei.com/sell/phoenix/foreclosure");
+    expect(urls).toContain("https://highlanderrei.com/sell/peoria/inherited");
+    expect(urls).toContain("https://highlanderrei.com/es/guias/linea-de-tiempo-ejecucion-hipotecaria-arizona");
     expect(urls.some((url) => url.includes("/homes/"))).toBe(false);
     expect(urls.some((url) => url.includes("/admin"))).toBe(false);
   });
@@ -169,6 +176,12 @@ describe("Arizona SEO foundations", () => {
     expect(text).toContain("https://highlanderrei.com/sell/cash");
     expect(text).toContain("https://highlanderrei.com/how-it-works");
     expect(text).toContain("https://highlanderrei.com/es/vender-casa-rapido-arizona");
+    expect(text).toContain("https://highlanderrei.com/sell/calculator");
+    expect(text).toContain("https://highlanderrei.com/es/oferta-en-efectivo");
+    expect(text).toContain("https://highlanderrei.com/es/calculadora-vender-casa");
+    expect(text).toContain("https://highlanderrei.com/sell/phoenix/foreclosure");
+    expect(text).toContain("https://highlanderrei.com/sell/gilbert/inherited");
+    expect(text).toContain("https://highlanderrei.com/es/guias/como-vender-casa-rapido-como-esta-arizona");
     expect(text).toContain("Arizona only");
     expect(text).not.toContain("highlanderbuyshomes.com/get-my-cash-offer");
     expect(text).not.toMatch(/Dallas|Texas/);
@@ -252,7 +265,18 @@ describe("Arizona SEO foundations", () => {
     expect(home).toContain("preload");
     expect(home).toContain('formId="cash-offer-form"');
     expect(isSellerPath("/sell/phoenix")).toBe(true);
+    expect(isSellerPath("/sell/calculator")).toBe(true);
+    expect(isSellerPath("/es/oferta-en-efectivo")).toBe(true);
     expect(isSellerPath("/buy")).toBe(false);
     expect(sellerSourceFromPath("/sell/foreclosure")).toEqual({ landing: "/sell/foreclosure", sourceSlug: "foreclosure" });
+    expect(sellerSourceFromPath("/sell/calculator")).toEqual({ landing: "/sell/calculator", sourceSlug: "calculator" });
+    expect(sellerSourceFromPath("/sell/phoenix/foreclosure")).toEqual({
+      landing: "/sell/phoenix/foreclosure",
+      sourceSlug: "phoenix-foreclosure",
+    });
+    expect(sellerSourceFromPath("/es/calculadora-vender-casa")).toEqual({
+      landing: "/es/calculadora-vender-casa",
+      sourceSlug: "es-calculadora-vender-casa",
+    });
   });
 });

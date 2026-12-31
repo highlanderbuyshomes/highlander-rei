@@ -22,4 +22,4 @@ export function getRelatedPages(page: LandingPageContent): LandingPageContent[] 
     .filter((item): item is LandingPageContent => Boolean(item));
 }
 
-export const RESERVED_SELL_SLUGS = new Set(["cash", "flex", "areas", "situations", "guides"]);
+export const RESERVED_SELL_SLUGS = new Set(["cash", "flex", "areas", "situations", "guides", "calculator"]);

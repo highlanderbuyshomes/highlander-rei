@@ -2,6 +2,7 @@
 import { HubLogo } from "@/app/admin/(protected)/_ui/brand";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
+import { CITY_SITUATION_PAGES } from "@/lib/seo/city-situations";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
 import { CONTACT } from "@/lib/site/contact";
 
@@ -13,18 +14,23 @@ const t = {
     paths: [
       { href: "/sell", label: "Sell Your Home" },
       { href: "/sell/cash", label: "Cash Offer" },
+      { href: "/sell/calculator", label: "Cash vs. Listing Calculator" },
       { href: "/sell/flex", label: "Flex Equity Program" },
       { href: "/sell/areas", label: "Sell by City" },
       { href: "/sell/situations", label: "Sell by Situation" },
       { href: "/sell/guides", label: "Arizona Seller Guides" },
       { href: "/how-it-works", label: "How It Works" },
       { href: "/es/vender-casa-rapido-arizona", label: "En Español" },
+      { href: "/es/oferta-en-efectivo", label: "Oferta en efectivo" },
+      { href: "/es/calculadora-vender-casa", label: "Calculadora en español" },
+      { href: "/es/guias", label: "Guías en español" },
       { href: "/buy", label: "Buy" },
       { href: "/invest", label: "Invest With Us" },
     ],
     brandsLabel: "Brands",
     marketsLabel: "Sell by City",
     situationsLabel: "Sell by Situation",
+    localLabel: "City and situation",
     contactLabel: "Contact",
     contactUs: "Contact Us",
     copyright: (year: number) => `© ${year} Highlander REI LLC. All rights reserved.`,
@@ -38,19 +44,22 @@ const t = {
     pathsLabel: "Opciones",
     paths: [
       { href: "/sell", label: "Vender Tu Casa" },
-      { href: "/sell/cash", label: "Oferta en Efectivo" },
+      { href: "/es/oferta-en-efectivo", label: "Oferta en Efectivo" },
+      { href: "/es/calculadora-vender-casa", label: "Calculadora de neto" },
       { href: "/sell/flex", label: "Programa Flex Equity" },
       { href: "/sell/areas", label: "Vender por ciudad" },
       { href: "/sell/situations", label: "Vender por situación" },
-      { href: "/sell/guides", label: "Guías para vendedores" },
+      { href: "/es/guias", label: "Guías en español" },
       { href: "/how-it-works", label: "Cómo funciona" },
       { href: "/es/vender-casa-rapido-arizona", label: "En Español" },
+      { href: "/sell/calculator", label: "Calculadora en inglés" },
       { href: "/buy", label: "Comprar" },
       { href: "/invest", label: "Invertir Con Nosotros" },
     ],
     brandsLabel: "Marcas",
     marketsLabel: "Vender por ciudad",
     situationsLabel: "Vender por situación",
+    localLabel: "Ciudad y situación",
     contactLabel: "Contacto",
     contactUs: "Contáctanos",
     copyright: (year: number) => `© ${year} Highlander REI LLC. Todos los derechos reservados.`,
@@ -118,6 +127,17 @@ export default function Footer() {
             {ALL_SITUATION_PAGES.map((item) => (
               <div key={item.slug} style={{ marginBottom: "10px" }}>
                 <Link href={item.path} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{item.name[lang]}</Link>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.localLabel}</div>
+            {CITY_SITUATION_PAGES.map((item) => (
+              <div key={item.slug} style={{ marginBottom: "10px" }}>
+                <Link href={item.path} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>
+                  {item.cityName} {item.situationSlug === "foreclosure" ? (lang === "es" ? "ejecución" : "foreclosure") : lang === "es" ? "heredada" : "inherited"}
+                </Link>
               </div>
             ))}
           </div>

@@ -56,6 +56,7 @@ export function articleJsonLd(input: {
   description: string;
   path: string;
   datePublished?: string;
+  inLanguage?: string;
 }) {
   const url = `${SITE_URL}${input.path}`;
   return {
@@ -65,6 +66,7 @@ export function articleJsonLd(input: {
     description: input.description,
     datePublished: input.datePublished ?? "2026-12-31",
     dateModified: input.datePublished ?? "2026-12-31",
+    ...(input.inLanguage ? { inLanguage: input.inLanguage } : {}),
     author: { "@type": "Organization", name: LEGAL_NAME, url: SITE_URL },
     publisher: {
       "@type": "Organization",
@@ -74,6 +76,27 @@ export function articleJsonLd(input: {
     },
     mainEntityOfPage: url,
     url,
+  };
+}
+
+export function webApplicationJsonLd(input: {
+  name: string;
+  description: string;
+  path: string;
+  inLanguage: string;
+}) {
+  const url = `${SITE_URL}${input.path}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: input.name,
+    description: input.description,
+    url,
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "Any",
+    inLanguage: input.inLanguage,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@type": "Organization", name: LEGAL_NAME, url: SITE_URL },
   };
 }
 

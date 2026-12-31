@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SubpageSeo from "@/components/seo/SubpageSeo";
+import { hreflangFor } from "@/lib/seo/hreflang";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = pageMetadata({
@@ -7,6 +8,7 @@ export const metadata: Metadata = pageMetadata({
   description:
     "Get a fair cash offer on an Arizona house in any condition. No repairs, no commissions, close in as little as 7 days across the Phoenix metro and Tucson.",
   path: "/sell/cash",
+  languages: hreflangFor("/sell/cash"),
 });
 
 const CASH_FAQS = [

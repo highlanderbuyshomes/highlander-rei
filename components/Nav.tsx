@@ -41,15 +41,17 @@ type NavItem = { href: string; label: string; desc: string; icon: React.ReactNod
 function getSellItems(lang: string): NavItem[] {
   return lang === "es"
     ? [
-        { href: "/sell/cash", label: "Oferta en Efectivo", desc: "Cierra en tan solo 7 días — sin reparaciones ni comisiones", icon: cashIcon },
+        { href: "/es/oferta-en-efectivo", label: "Oferta en Efectivo", desc: "Cierra en tan solo 7 días — sin reparaciones ni comisiones", icon: cashIcon },
+        { href: "/es/calculadora-vender-casa", label: "Calculadora de neto", desc: "Compara efectivo vs. listado con supuestos de Maricopa", icon: flexIcon },
         { href: "/sell/flex", label: "Programa Flex Equity", desc: "Reparamos, amoblamos y listamos — tú te quedas con las ganancias", icon: flexIcon },
         { href: "/sell/areas", label: "Vender por ciudad", desc: "Phoenix, East Valley, West Valley y Tucson", icon: findIcon },
         { href: "/sell/situations", label: "Vender por situación", desc: "Ejecución, herencia, inquilinos y más", icon: propertyIcon },
-        { href: "/sell/guides", label: "Guías para vendedores", desc: "Vender rápido, rentas, ejecución y más", icon: flexIcon },
+        { href: "/es/guias", label: "Guías en español", desc: "Ejecución, sucesión y venta tal como está", icon: flexIcon },
         { href: "/how-it-works", label: "Cómo funciona", desc: "De la oferta en efectivo al cierre con título", icon: cashIcon },
       ]
     : [
         { href: "/sell/cash", label: "Cash Offer", desc: "Close in as little as 7 days — no repairs, no fees", icon: cashIcon },
+        { href: "/sell/calculator", label: "Cash vs. Listing Calculator", desc: "Compare estimated net proceeds in Arizona", icon: flexIcon },
         { href: "/sell/flex", label: "Flex Equity Program", desc: "We repair, stage & list — you keep the upside", icon: flexIcon },
         { href: "/sell/areas", label: "Sell by City", desc: "Phoenix, East Valley, West Valley & Tucson", icon: findIcon },
         { href: "/sell/situations", label: "Sell by Situation", desc: "Foreclosure, probate, tenants, and more", icon: propertyIcon },

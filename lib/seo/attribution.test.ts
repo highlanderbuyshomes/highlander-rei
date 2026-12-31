@@ -23,6 +23,15 @@ describe("SEO lead attribution", () => {
     expect(href).not.toContain("highlanderbuyshomes.com");
   });
 
+  it("sends Spanish landings to the Spanish cash-offer page", () => {
+    const url = new URL(
+      buildOfferUrl({ landing: "/es/calculadora-vender-casa", sourceSlug: "es-calculadora-vender-casa" }),
+      "https://highlanderrei.com",
+    );
+    expect(url.pathname).toBe("/es/oferta-en-efectivo");
+    expect(url.searchParams.get("source")).toBe("seo-es-calculadora-vender-casa");
+  });
+
   it("defaults SEO UTMs when the visitor did not arrive with campaign tags", () => {
     const url = new URL(buildOfferUrl({ landing: "/sell/foreclosure", sourceSlug: "foreclosure" }), "https://highlanderrei.com");
     expect(url.pathname).toBe("/sell/cash");

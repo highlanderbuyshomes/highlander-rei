@@ -34,8 +34,11 @@ export default function SpanishSellerView({ faqs }: { faqs: FaqItem[] }) {
             Si necesitas vender en Phoenix, el West Valley o Tucson, te hacemos una oferta en efectivo. Sin comisiones, sin reparaciones y con cierre a tu ritmo. Hablamos español.
           </p>
           <AddressOfferForm placeholder="Escribe la dirección de tu casa..." cta="Quiero mi oferta" landing="/es/vender-casa-rapido-arizona" sourceSlug="es-vender-casa-rapido-arizona" formId="cash-offer-form" />
-          <div style={{ marginTop: "16px" }}>
+          <div style={{ marginTop: "16px", display: "flex", flexWrap: "wrap", gap: "10px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Llama al {CONTACT.phone}</a>
+            <Link href="/es/oferta-en-efectivo" className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Oferta en efectivo</Link>
+            <Link href="/es/calculadora-vender-casa" className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Calculadora</Link>
+            <Link href="/es/guias" className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Guías en español</Link>
           </div>
         </div>
       </section>
