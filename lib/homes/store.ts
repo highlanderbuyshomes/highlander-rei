@@ -28,7 +28,21 @@ export type HomeSearch = {
   yearMin: number | null;
   types: HomeType[];
   pool: boolean;
+} & SearchExtras;
+
+/** Must-haves kept here (GHL has no fields for them): pool, RV gate, lot size, stories, HOA, garage, carport. */
+export type SearchExtras = {
+  rvGate: boolean;
+  carport: boolean;
+  garageMin: number | null;
+  lotMin: number | null;
+  stories: "any" | "single" | "multi";
+  hoa: "any" | "none";
+  hoaMax: number | null;
 };
+export const NO_EXTRAS: SearchExtras & { pool: boolean } = { pool: false, rvGate: false, carport: false, garageMin: null, lotMin: null, stories: "any", hoa: "any", hoaMax: null };
+/** A buyer's saved must-haves, with anything missing on older rows filled in. */
+export const extrasOf = (b: Pick<HomeBuyer, "extras"> | null | undefined): SearchExtras & { pool: boolean } => ({ ...NO_EXTRAS, ...(b?.extras ?? {}) });
 
 export type BuyerEvent = { mls: string; kind: "view" | "save" | "unsave" | "pass" | "unpass" | "open"; at: string };
 
@@ -56,6 +70,8 @@ export type HomeBuyer = {
   saved: string[];
   passed: string[];
   events: BuyerEvent[];
+  /** Must-haves edited on Home alerts (missing = none). */
+  extras?: Partial<SearchExtras & { pool: boolean }>;
 };
 
 type IndexRow = { id: string; token: string; name: string };
@@ -66,7 +82,7 @@ const MAX_EVENTS = 300;
 const MAX_SENT = 2000;
 
 export function blankSearch(): HomeSearch {
-  return { id: randomUUID().slice(0, 8), name: "", cities: [], counties: [], zips: [], priceMin: null, priceMax: null, bedsMin: null, bathsMin: null, sqftMin: null, sqftMax: null, yearMin: null, types: [], pool: false };
+  return { id: randomUUID().slice(0, 8), name: "", cities: [], counties: [], zips: [], priceMin: null, priceMax: null, bedsMin: null, bathsMin: null, sqftMin: null, sqftMax: null, yearMin: null, types: [], ...NO_EXTRAS };
 }
 
 /** "3 bd · 2+ ba · 1,500+ sq ft in Avondale" when the search has no name of its own. */
@@ -77,6 +93,9 @@ export function searchTitle(s: HomeSearch): string {
     s.bathsMin ? `${s.bathsMin}+ ba` : null,
     s.sqftMin ? `${s.sqftMin.toLocaleString("en-US")}+ sq ft` : null,
     s.priceMax ? `under $${Math.round(s.priceMax / 1000)}K` : null,
+    s.stories === "single" ? "1 story" : s.stories === "multi" ? "2+ story" : null,
+    s.pool ? "pool" : null,
+    s.rvGate ? "RV gate" : null,
   ].filter(Boolean);
   const where = [...s.cities, ...s.counties.map((c) => `${c} County`), ...s.zips].join(", ");
   return [bits.join(" · ") || "Homes", where ? `in ${where}` : ""].filter(Boolean).join(" ");

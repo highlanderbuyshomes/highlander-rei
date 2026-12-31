@@ -23,6 +23,8 @@ const STORED_KEYS = new Set([
   "BuyerFinancing",
   // Shown on buyer home pages (/homes).
   "GarageSpaces", "AssociationFee", "AssociationFeeFrequency", "OnMarketDate",
+  // Buy box must-haves on /homes: carport, RV gate (ARMLS parking/exterior features), in an HOA.
+  "CarportSpaces", "ParkingFeatures", "ExteriorFeatures", "Fencing", "AssociationYN",
   // Leased land (park manufactured homes, leasehold condos) is excluded from Deal Search.
   ...LAND_LEASE_KEYS,
 ]);

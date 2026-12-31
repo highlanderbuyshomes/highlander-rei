@@ -48,6 +48,8 @@ export function wholeSentences(text: string): string {
 export function factsOf(r: Row): ListingFacts {
   const raw = (r.rawJson ?? {}) as Record<string, unknown>;
   const praw = (r.property.rawJson ?? {}) as Record<string, unknown>;
+  const parking = [raw.ParkingFeatures, raw.ExteriorFeatures, raw.Fencing].flat().filter((v) => typeof v === "string").join(", ");
+  const hoaMonthly = monthly(num(raw.AssociationFee), str(raw.AssociationFeeFrequency));
   const pool = [raw.PoolPrivateYN, praw.PoolPrivateYN, raw.PrivatePoolYN, praw.PrivatePoolYN].some((v) => v === true || v === "Y" || v === "Yes");
   return {
     mls: r.mlsNumber,
@@ -70,7 +72,11 @@ export function factsOf(r: Row): ListingFacts {
     comingOn: r.mlsStatus === "Coming Soon" && str(raw.OnMarketDate) > new Date().toISOString().slice(0, 10) ? str(raw.OnMarketDate) : null,
     garage: num(raw.GarageSpaces),
     stories: num(raw.StoriesTotal) ?? num(praw.StoriesTotal) ?? num(raw.Stories),
-    hoaMonthly: monthly(num(raw.AssociationFee), str(raw.AssociationFeeFrequency)),
+    hoaMonthly,
+    hoa: raw.AssociationYN === true || raw.AssociationYN === "Y" || hoaMonthly != null,
+    carport: num(raw.CarportSpaces) ?? (/carport/i.test(parking) ? 1 : null),
+    // ARMLS puts it in ParkingFeatures ("RV Gate"); older rows only have it in the remarks.
+    rvGate: /rv\s*gate/i.test(parking) || /rv\s*gate/i.test(str(raw.PublicRemarks)),
     remarks: wholeSentences(str(raw.PublicRemarks) || str(raw.Remarks)),
     office: str(raw.ListOfficeName),
     latitude: r.property.latitude,
@@ -95,6 +101,7 @@ export async function homesFor(s: HomeSearch, opts: { since?: Date; limit?: numb
         OR: area,
         ...(s.bedsMin != null ? { beds: { gte: s.bedsMin } } : {}),
         ...(s.bathsMin != null ? { baths: { gte: s.bathsMin } } : {}),
+        ...(s.lotMin != null ? { lotSqft: { gte: s.lotMin } } : {}),
         ...(s.sqftMin != null || s.sqftMax != null ? { sqft: { ...(s.sqftMin != null ? { gte: s.sqftMin } : {}), ...(s.sqftMax != null ? { lte: s.sqftMax } : {}) } } : {}),
       },
     },
