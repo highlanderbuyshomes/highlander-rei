@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useState, useSyncExternalStore, ReactNode } from "react";
 
 type Lang = "en" | "es";
 
@@ -10,15 +10,28 @@ interface LanguageCtx {
 
 const LanguageContext = createContext<LanguageCtx>({ lang: "en", setLang: () => {} });
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => {
-    if (typeof window === "undefined") return "en";
+// Match server HTML until hydration, then restore the visitor's preference.
+const subscribe = () => () => {};
+function savedLanguage(): Lang {
+  try {
     return localStorage.getItem("hl-lang") === "es" ? "es" : "en";
-  });
+  } catch {
+    return "en";
+  }
+}
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const saved = useSyncExternalStore(subscribe, savedLanguage, (): Lang => "en");
+  const [selected, setSelected] = useState<Lang | null>(null);
+  const lang = selected ?? saved;
 
   const setLang = (l: Lang) => {
-    setLangState(l);
-    localStorage.setItem("hl-lang", l);
+    setSelected(l);
+    try {
+      localStorage.setItem("hl-lang", l);
+    } catch {
+      // Keep the in-memory selection when storage is unavailable.
+    }
   };
 
   return (

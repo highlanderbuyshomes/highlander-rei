@@ -1,4 +1,5 @@
 "use client";
+import { HubLogo } from "@/app/admin/(protected)/_ui/brand";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
 import { CONTACT } from "@/lib/site/contact";
@@ -55,58 +56,57 @@ export default function Footer() {
       <div style={{ maxWidth: "1160px", margin: "0 auto", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "40px" }}>
         <div style={{ maxWidth: "260px" }}>
           <div style={{ display: "flex", alignItems: "center", marginBottom: "14px" }}>
-            <span style={{ fontFamily: "var(--font-display)", fontSize: "22px", color: "var(--white)", letterSpacing: "2.5px" }}>HIGHLANDER REI</span>
-            <span style={{ fontFamily: "var(--font-display)", fontSize: "26px", color: "var(--blue)", lineHeight: "0.65", marginLeft: "2px" }}>.</span>
+            <HubLogo className="hl-wordmark" />
           </div>
           <p style={{ fontSize: "12.5px", lineHeight: 1.75 }}>{c.tagline}</p>
-          <p style={{ fontSize: "11.5px", marginTop: "12px", color: "rgba(255,255,255,0.3)" }}>{c.entity}</p>
+          <p style={{ fontSize: "11.5px", marginTop: "12px", color: "var(--mid)" }}>{c.entity}</p>
         </div>
 
         <div style={{ display: "flex", gap: "56px", flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.pathsLabel}</div>
+            <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.pathsLabel}</div>
             {c.paths.map((l) => (
               <div key={l.href} style={{ marginBottom: "10px" }}>
-                <Link href={l.href} style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{l.label}</Link>
+                <Link href={l.href} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{l.label}</Link>
               </div>
             ))}
           </div>
 
           <div>
-            <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.brandsLabel}</div>
+            <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.brandsLabel}</div>
             <div style={{ marginBottom: "10px" }}>
-              <a href="https://highlanderrei.com" style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>Highlander REI</a>
+              <a href="https://highlanderrei.com" style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>Highlander REI</a>
             </div>
             <div style={{ marginBottom: "10px" }}>
-              <a href="https://highlanderbuyshomes.com" style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>Highlander Buys Homes</a>
+              <a href="https://highlanderbuyshomes.com" style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>Highlander Buys Homes</a>
             </div>
             <div style={{ marginBottom: "10px" }}>
-              <a href="https://flipwithhighlander.com" style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>Flip With Highlander</a>
+              <a href="https://flipwithhighlander.com" style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>Flip With Highlander</a>
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.marketsLabel}</div>
-            <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", marginBottom: "10px" }}>Phoenix, AZ</div>
-            <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)" }}>Dallas, TX</div>
+            <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.marketsLabel}</div>
+            <div style={{ fontSize: "13px", color: "var(--mid)", marginBottom: "10px" }}>Phoenix, AZ</div>
+            <div style={{ fontSize: "13px", color: "var(--mid)" }}>Dallas, TX</div>
           </div>
 
           <div>
-            <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.contactLabel}</div>
+            <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.contactLabel}</div>
             <div style={{ marginBottom: "10px" }}>
-              <a href={CONTACT.phoneHref} style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{CONTACT.phone}</a>
+              <a href={CONTACT.phoneHref} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{CONTACT.phone}</a>
             </div>
             <div style={{ marginBottom: "10px" }}>
-              <a href={`mailto:${CONTACT.email}`} style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{CONTACT.email}</a>
+              <a href={`mailto:${CONTACT.email}`} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{CONTACT.email}</a>
             </div>
             <div style={{ marginBottom: "10px" }}>
-              <Link href="/contact" style={{ fontSize: "13px", color: "var(--white)", textDecoration: "none", fontWeight: 600 }}>{c.contactUs} →</Link>
+              <Link href="/contact" style={{ fontSize: "13px", color: "var(--black)", textDecoration: "none", fontWeight: 600 }}>{c.contactUs} →</Link>
             </div>
           </div>
         </div>
       </div>
 
-      <div style={{ maxWidth: "1160px", margin: "36px auto 0", paddingTop: "24px", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", fontSize: "11.5px", color: "rgba(255,255,255,0.25)" }}>
+      <div style={{ maxWidth: "1160px", margin: "36px auto 0", paddingTop: "24px", borderTop: "1px solid var(--border-mid)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", fontSize: "11.5px", color: "var(--mid)" }}>
         <span>{c.copyright(new Date().getFullYear())}</span>
         <span style={{ display: "flex", gap: "18px", flexWrap: "wrap" }}>
           <Link href="/privacy" style={{ color: "inherit", textDecoration: "none" }}>{c.privacy}</Link>
