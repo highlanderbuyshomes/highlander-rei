@@ -24,6 +24,58 @@ export function HeartIcon({ on }: { on: boolean }) {
   );
 }
 
+const SORTS: { key: Sort; label: string; short: string }[] = [
+  { key: "new", label: "Newest listings", short: "Newest" },
+  { key: "low", label: "Price: low to high", short: "Price: low" },
+  { key: "high", label: "Price: high to low", short: "Price: high" },
+];
+
+/** "Sort: Newest ▾" that opens a short menu (a native select reads as a form field here). */
+function SortMenu({ value, onChange }: { value: Sort; onChange: (v: Sort) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const current = SORTS.find((x) => x.key === value) ?? SORTS[0];
+  return (
+    <div ref={box} className="relative mb-2.5 shrink-0">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex h-9 items-center gap-2 rounded-full border border-[#1a1a1a]/15 bg-[#fafaf8] pl-3.5 pr-3 text-[12px] text-[#1a1a1a] transition hover:border-[#1a1a1a]/35"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M3 6h18M6 12h12M10 18h4" /></svg>
+        <span className="hidden text-[#1a1a1a]/50 sm:inline">Sort:</span> {current.short}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition ${open ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {open && (
+        <ul role="listbox" aria-label="Sort homes" className="absolute right-0 top-11 z-30 w-56 overflow-hidden rounded-[6px] border border-[#1a1a1a]/10 bg-white py-1.5 shadow-[0_18px_40px_-18px_rgba(10,14,26,0.45)]">
+          {SORTS.map((o) => (
+            <li key={o.key} role="option" aria-selected={o.key === value}>
+              <button
+                type="button"
+                onClick={() => { onChange(o.key); setOpen(false); }}
+                className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-[14px] transition hover:bg-[#f4f2ee] ${o.key === value ? "text-[#1a1a1a]" : "text-[#1a1a1a]/70"}`}
+              >
+                {o.label}
+                {o.key === value && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4bb9d4" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function HomeFeed({ token, preview, homes, initialSaved, initialPassed, agentFirst }: { token: string; preview: boolean; homes: FeedHome[]; initialSaved: string[]; initialPassed: string[]; agentFirst: string }) {
   const [saved, setSaved] = useState(initialSaved);
   const [passed, setPassed] = useState(initialPassed);
@@ -78,11 +130,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
             </button>
           ))}
         </div>
-        <select aria-label="Sort homes" value={sort} onChange={(e) => { setSort(e.target.value as Sort); setLimit(BATCH); }} className="mb-2.5 h-9 shrink-0 border border-[#1a1a1a]/15 bg-transparent px-2 text-[11px] uppercase tracking-[0.12em] text-[#1a1a1a]">
-          <option value="new">Newest</option>
-          <option value="low">Price ↑</option>
-          <option value="high">Price ↓</option>
-        </select>
+        <SortMenu value={sort} onChange={(v) => { setSort(v); setLimit(BATCH); }} />
       </div>
 
       {shown.length === 0 ? (

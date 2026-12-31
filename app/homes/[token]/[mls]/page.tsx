@@ -40,7 +40,12 @@ export default async function HomePage({ params, searchParams }: { params: Promi
       <BrandHeader brand={brand} back={{ href: `/homes/${token}${preview ? "?preview=1" : ""}`, label: "All homes" }} />
       <main className="mx-auto max-w-4xl">
         <div className="relative">
-          <div className="aspect-[4/3] w-full sm:mt-6"><Gallery photos={photos} alt={full} eager variant="hero" /></div>
+          {/* A soft frame lifts the photo off the page. */}
+          <div className="px-4 pt-4 sm:px-0 sm:pt-8">
+            <div className="rounded-[6px] bg-white p-1.5 shadow-[0_22px_45px_-24px_rgba(10,14,26,0.45)] ring-1 ring-[#1a1a1a]/[0.06] sm:p-2">
+              <div className="aspect-[4/3] w-full overflow-hidden rounded-[3px]"><Gallery photos={photos} alt={full} eager variant="hero" /></div>
+            </div>
+          </div>
         </div>
 
         <div className="px-4 pt-6 sm:px-0">

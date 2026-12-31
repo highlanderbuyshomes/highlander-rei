@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isNew, marketLine } from "./format";
-import { monthly } from "./listings";
+import { monthly, wholeSentences } from "./listings";
 import { listedOn, toBaths } from "@/lib/integrations/reso-sync";
 
 const now = Date.parse("2026-12-30T18:00:00Z");
@@ -37,5 +37,12 @@ describe("buyer listing facts", () => {
     expect(isNew({ status: "Active", listDate: ago(40) }, now)).toBe(false);
     expect(isNew({ status: "Active", listDate: ago(5) }, now)).toBe(true);
     expect(isNew({ status: "Coming Soon", listDate: ago(0) }, now)).toBe(false);
+  });
+
+  it("ends cut-off remarks at the last full sentence", () => {
+    const body = "Beautifully renovated three bedroom home with a new kitchen and a big yard.";
+    expect(wholeSentences(`${body}\r\n\r\nBuyer to verify all facts & figur`)).toBe(body);
+    expect(wholeSentences("Great home. Big yard.")).toBe("Great home. Big yard.");
+    expect(wholeSentences("No punctuation here at all")).toBe("No punctuation here at all");
   });
 });
