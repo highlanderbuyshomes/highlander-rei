@@ -20,6 +20,13 @@ export const ARIZONA_CITIES = [
   "Tempe",
   "Peoria",
   "Tucson",
+  "Surprise",
+  "Avondale",
+  "Goodyear",
+  "Buckeye",
+  "Laveen",
+  "South Phoenix",
+  "Apache Junction",
 ] as const;
 
 export const PUBLIC_STATIC_PATHS = [
@@ -30,6 +37,8 @@ export const PUBLIC_STATIC_PATHS = [
   "/sell/areas",
   "/sell/situations",
   "/sell/guides",
+  "/how-it-works",
+  "/es/vender-casa-rapido-arizona",
   "/buy",
   "/buy/find-home",
   "/buy/investment-property",

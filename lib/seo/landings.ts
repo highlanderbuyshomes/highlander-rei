@@ -1,9 +1,10 @@
 import { CITY_PAGES } from "./cities";
 import { MORE_CITY_PAGES } from "./cities-more";
+import { SUBMARKET_CITY_PAGES } from "./cities-submarkets";
 import { SITUATION_PAGES } from "./situations";
 import type { LandingPageContent } from "./types";
 
-export const ALL_CITY_PAGES: LandingPageContent[] = [...CITY_PAGES, ...MORE_CITY_PAGES];
+export const ALL_CITY_PAGES: LandingPageContent[] = [...CITY_PAGES, ...MORE_CITY_PAGES, ...SUBMARKET_CITY_PAGES];
 export const ALL_SITUATION_PAGES: LandingPageContent[] = SITUATION_PAGES;
 export const ALL_LANDING_PAGES: LandingPageContent[] = [...ALL_CITY_PAGES, ...ALL_SITUATION_PAGES];
 

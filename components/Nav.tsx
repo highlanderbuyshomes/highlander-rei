@@ -44,12 +44,14 @@ function getSellItems(lang: string): NavItem[] {
         { href: "/sell/flex", label: "Programa Flex Equity", desc: "Reparamos, amoblamos y listamos — tú te quedas con las ganancias", icon: flexIcon },
         { href: "/sell/areas", label: "Zonas de Arizona", desc: "Phoenix, East Valley, West Valley y Tucson", icon: findIcon },
         { href: "/sell/guides", label: "Guías para vendedores", desc: "Ejecución, sucesión y ventas tal como está", icon: flexIcon },
+        { href: "/how-it-works", label: "Cómo funciona", desc: "De la oferta en efectivo al cierre con título", icon: cashIcon },
       ]
     : [
         { href: "/sell/cash", label: "Cash Offer", desc: "Close in as little as 7 days — no repairs, no fees", icon: cashIcon },
         { href: "/sell/flex", label: "Flex Equity Program", desc: "We repair, stage & list — you keep the upside", icon: flexIcon },
         { href: "/sell/areas", label: "Arizona Service Areas", desc: "Phoenix, East Valley, West Valley & Tucson", icon: findIcon },
         { href: "/sell/guides", label: "Arizona Seller Guides", desc: "Foreclosure, probate, and as-is sales", icon: flexIcon },
+        { href: "/how-it-works", label: "How It Works", desc: "From cash offer to Arizona title closing", icon: cashIcon },
       ];
 }
 
@@ -216,6 +218,7 @@ export default function Nav() {
         {/* Right-side language toggle */}
         <div className="nav-right">
           <LangToggle />
+          <Link href="/es/vender-casa-rapido-arizona" style={{ fontSize: "12px", color: "var(--mid)", textDecoration: "none", whiteSpace: "nowrap" }}>En Español</Link>
           <Link href="/contact" className="btn-blue" style={{ padding: "9px 18px", fontSize: "13px" }}>
             {lang === "es" ? "Contáctanos" : "Contact Us"}
           </Link>

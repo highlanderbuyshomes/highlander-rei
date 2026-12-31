@@ -7,11 +7,14 @@ import { readUtmParams } from "@/lib/seo/attribution";
 export default function SellerLeadForm({
   landing,
   sourceSlug,
+  forceLang,
 }: {
   landing: string;
   sourceSlug: string;
+  forceLang?: "en" | "es";
 }) {
-  const { lang } = useLanguage();
+  const { lang: siteLang } = useLanguage();
+  const lang = forceLang ?? siteLang;
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
 
   const copy = {

@@ -6,21 +6,29 @@ type PageMetaInput = {
   description: string;
   path: string;
   index?: boolean;
+  locale?: "en_US" | "es_US";
+  languages?: Record<string, string>;
 };
 
-export function pageMetadata({ title, description, path, index = true }: PageMetaInput): Metadata {
+export const SELLER_HREFLANG = {
+  "en-US": "/sell",
+  "es-US": "/es/vender-casa-rapido-arizona",
+  "x-default": "/sell",
+};
+
+export function pageMetadata({ title, description, path, index = true, locale = "en_US", languages }: PageMetaInput): Metadata {
   const canonical = path === "/" ? "/" : path;
   return {
     title,
     description,
-    alternates: { canonical },
+    alternates: { canonical, ...(languages ? { languages } : {}) },
     robots: index ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: {
       title,
       description,
       url: canonical,
       siteName: SITE_NAME,
-      locale: "en_US",
+      locale,
       type: "website",
     },
     twitter: {

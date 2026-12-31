@@ -38,10 +38,11 @@ export function localBusinessJsonLd() {
   };
 }
 
-export function faqPageJsonLd(items: FaqItem[]) {
+export function faqPageJsonLd(items: FaqItem[], inLanguage?: string) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    ...(inLanguage ? { inLanguage } : {}),
     mainEntity: items.map((item) => ({
       "@type": "Question",
       name: item.q,

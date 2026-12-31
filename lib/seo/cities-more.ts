@@ -251,7 +251,7 @@ export const MORE_CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["peoria", "phoenix", "tucson", "inherited-property", "foreclosure", "sell-as-is"],
+    relatedSlugs: ["peoria", "phoenix", "surprise", "tucson", "inherited-property", "foreclosure", "sell-as-is"],
   },
   {
     slug: "tempe",
@@ -419,7 +419,7 @@ export const MORE_CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["glendale", "phoenix", "tucson", "inherited-property", "divorce", "sell-as-is"],
+    relatedSlugs: ["glendale", "phoenix", "surprise", "avondale", "inherited-property", "divorce", "sell-as-is"],
   },
   {
     slug: "tucson",

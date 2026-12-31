@@ -29,6 +29,13 @@ Highlander REI LLC is a local real estate investment company. Public pages on hi
 - Tempe: https://highlanderrei.com/sell/tempe
 - Peoria: https://highlanderrei.com/sell/peoria
 - Tucson: https://highlanderrei.com/sell/tucson
+- Surprise: https://highlanderrei.com/sell/surprise
+- Avondale: https://highlanderrei.com/sell/avondale
+- Goodyear: https://highlanderrei.com/sell/goodyear
+- Buckeye: https://highlanderrei.com/sell/buckeye
+- Laveen: https://highlanderrei.com/sell/laveen
+- South Phoenix: https://highlanderrei.com/sell/south-phoenix
+- Apache Junction: https://highlanderrei.com/sell/apache-junction
 - All service areas: https://highlanderrei.com/sell/areas
 
 ## Seller situations
@@ -55,6 +62,8 @@ These guides are general information, not legal, tax, or financial advice.
 - Home: https://highlanderrei.com/
 - Sell options: https://highlanderrei.com/sell
 - Cash offer: https://highlanderrei.com/sell/cash
+- How it works: https://highlanderrei.com/how-it-works
+- Spanish seller page: https://highlanderrei.com/es/vender-casa-rapido-arizona
 - Flex Equity: https://highlanderrei.com/sell/flex
 - Get started: https://highlanderrei.com/get-started
 - Privacy: https://highlanderrei.com/privacy

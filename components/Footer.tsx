@@ -15,6 +15,8 @@ const t = {
       { href: "/sell/flex", label: "Flex Equity Program" },
       { href: "/sell/areas", label: "Arizona Service Areas" },
       { href: "/sell/guides", label: "Arizona Seller Guides" },
+      { href: "/how-it-works", label: "How It Works" },
+      { href: "/es/vender-casa-rapido-arizona", label: "En Español" },
       { href: "/buy", label: "Buy" },
       { href: "/invest", label: "Invest With Us" },
     ],
@@ -37,6 +39,8 @@ const t = {
       { href: "/sell/flex", label: "Programa Flex Equity" },
       { href: "/sell/areas", label: "Zonas de Arizona" },
       { href: "/sell/guides", label: "Guías para vendedores" },
+      { href: "/how-it-works", label: "Cómo funciona" },
+      { href: "/es/vender-casa-rapido-arizona", label: "En Español" },
       { href: "/buy", label: "Comprar" },
       { href: "/invest", label: "Invertir Con Nosotros" },
     ],
@@ -119,6 +123,7 @@ export default function Footer() {
         <span style={{ display: "flex", gap: "18px", flexWrap: "wrap" }}>
           <Link href="/privacy" style={{ color: "inherit", textDecoration: "none" }}>{c.privacy}</Link>
           <Link href="/sms-terms" style={{ color: "inherit", textDecoration: "none" }}>{c.sms}</Link>
+          <Link href="/es/vender-casa-rapido-arizona" style={{ color: "inherit", textDecoration: "none" }}>En Español</Link>
           <span>{c.markets}</span>
         </span>
       </div>

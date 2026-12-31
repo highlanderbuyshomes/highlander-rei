@@ -58,7 +58,16 @@ describe("Arizona SEO foundations", () => {
       "tempe",
       "peoria",
       "tucson",
+      "surprise",
+      "avondale",
+      "goodyear",
+      "buckeye",
+      "laveen",
+      "south-phoenix",
+      "apache-junction",
     ]);
+    expect(getLandingPage("surprise")?.faqs.length).toBeGreaterThan(2);
+    expect(getLandingPage("south-phoenix")?.kind).toBe("city");
     expect(ALL_SITUATION_PAGES.map((page) => page.slug)).toEqual([
       "foreclosure",
       "inherited-property",
@@ -100,8 +109,29 @@ describe("Arizona SEO foundations", () => {
     expect(text).toContain("https://highlanderrei.com/sell/phoenix");
     expect(text).toContain("https://highlanderrei.com/sell/tucson");
     expect(text).toContain("https://highlanderrei.com/sell/guides/arizona-foreclosure-timeline");
+    expect(text).toContain("https://highlanderrei.com/sell/surprise");
+    expect(text).toContain("https://highlanderrei.com/how-it-works");
+    expect(text).toContain("https://highlanderrei.com/es/vender-casa-rapido-arizona");
     expect(text).toContain("Arizona only");
     expect(text).not.toMatch(/Dallas|Texas/);
+  });
+
+  it("keeps buy and invest metadata distinct from the homepage", () => {
+    const buy = readFileSync(path.resolve("app/(public)/buy/layout.tsx"), "utf8");
+    const invest = readFileSync(path.resolve("app/(public)/invest/layout.tsx"), "utf8");
+    const home = readFileSync(path.resolve("app/(public)/page.tsx"), "utf8");
+    expect(buy).toContain("Buy or Invest in Arizona Real Estate");
+    expect(invest).toContain("Invest in Arizona Real Estate Flips");
+    expect(home).toContain("Sell Your House Fast in Phoenix & Arizona");
+    expect(buy).not.toContain("Sell Your House Fast in Phoenix & Arizona");
+    expect(invest).not.toContain("Sell Your House Fast in Phoenix & Arizona");
+  });
+
+  it("has no public nav or footer links to private /homes routes", () => {
+    const files = [path.resolve("components/Nav.tsx"), path.resolve("components/Footer.tsx")];
+    for (const file of files) {
+      expect(readFileSync(file, "utf8")).not.toMatch(/href=["']\/homes/);
+    }
   });
 
   it("keeps Dallas out of public marketing copy", () => {
