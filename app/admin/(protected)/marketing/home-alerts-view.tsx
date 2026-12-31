@@ -40,6 +40,10 @@ export type HomeAlertRow = {
     link: string;
     hearts: (Listing & { mls: string; at: string | null })[];
     viewed: (Listing & { mls: string; at: string; count: number })[];
+    /** When the buyer gave their phone and email on their page. */
+    optedInAt: string | null;
+    /** People the buyer shared the link with who opted in (each also a GHL contact). */
+    members: { id: string; name: string; phone: string; email: string; inGhl: boolean; createdAt: string; lastSeenAt: string | null; passed: number; hearts: (Listing & { mls: string; at: string | null })[] }[];
   };
 };
 
@@ -762,6 +766,29 @@ export function HomeAlertsView({
                               <span className="text-xs text-muted">{p?.hearts.length ?? 0}</span>
                             </div>
                             {p?.hearts.length ? <ul className="divide-y divide-line">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul> : emptyLine("No hearts yet.")}
+                            <div className={`${popHead} border-t`}>
+                              <span className={popTitle}>Also on this link</span>
+                              <span className="text-xs text-muted">{p?.optedInAt ? `${r.name.split(" ")[0]} opted in ${ago(p.optedInAt).toLowerCase()}` : "Not opted in yet"}</span>
+                            </div>
+                            {p?.members.length ? (
+                              <ul className="divide-y divide-line">
+                                {p.members.map((m) => (
+                                  <li key={m.id} className="px-4 py-2.5">
+                                    <div className="flex items-baseline justify-between gap-3">
+                                      <span className="truncate text-sm font-medium text-ink">{m.name}</span>
+                                      <span className="shrink-0 text-xs text-muted">joined {ago(m.createdAt).toLowerCase()}</span>
+                                    </div>
+                                    <div className="truncate text-xs text-muted">{[m.phone, m.email, m.inGhl ? "in GHL" : null].filter(Boolean).join(" · ")}</div>
+                                    <div className="mt-0.5 text-xs text-muted">
+                                      <span className="text-rose-600">♥ {m.hearts.length}</span> · {m.passed} not for me{m.lastSeenAt ? ` · last seen ${ago(m.lastSeenAt).toLowerCase()}` : ""}
+                                    </div>
+                                    {m.hearts.length > 0 && <ul className="-mx-4 mt-1 divide-y divide-line">{m.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul>}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              emptyLine("Nobody else yet. If they share their link, whoever opts in shows here.")
+                            )}
                           </div>
                         )}
                       </IconPop>

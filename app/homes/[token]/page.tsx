@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { homesFor, photosFor } from "@/lib/homes/listings";
+import { stateFor } from "@/lib/homes/visitor";
 import { photoUrl } from "@/lib/homes/photo";
 import { agentBrand, buyerRecord, firstName, searchOf } from "@/lib/homes/portal";
 import { searchReady } from "@/lib/homes/search";
@@ -29,7 +30,7 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
   const preview = (await searchParams).preview === "1";
   const b = await buyerByToken(token);
   if (!b) notFound();
-  const [rec, brand] = await Promise.all([buyerRecord(b.id), agentBrand()]);
+  const [rec, brand, me] = await Promise.all([buyerRecord(b.id), agentBrand(), stateFor(token, b)]);
   const search = rec ? searchOf(rec, b) : null;
   const homes = search && searchReady(search) ? await homesFor(search, { limit: 200 }) : [];
   const photos = await photosFor(homes.map((h) => h.mls));
@@ -61,7 +62,7 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
       </section>
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         {search ? <span className="sr-only">{searchTitle(search)}</span> : null}
-        <HomeFeed token={token} preview={preview} homes={feed} initialSaved={b.saved} initialPassed={b.passed} agentFirst={brand.first} />
+        <HomeFeed token={token} preview={preview} homes={feed} initialSaved={me.saved} initialPassed={me.passed} optedIn={me.optedIn} agentFirst={brand.first} />
       </main>
       <BrandFooter brand={brand} />
       <ContactBar brand={brand} message={`Hi ${brand.first}, it's ${name}. I'd like to see some of the homes you sent me.`} />

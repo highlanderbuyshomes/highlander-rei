@@ -5,6 +5,7 @@ import type { ListingFacts } from "@/lib/homes/search";
 import { factsLine, isNew, marketLine } from "@/lib/homes/format";
 import { homeEvent } from "../actions";
 import Gallery from "../Gallery";
+import OptInSheet from "../OptInSheet";
 
 // Homes shown per batch: the rest come in as the buyer scrolls (a phone can't hold 160 cards of photos).
 const BATCH = 18;
@@ -90,7 +91,7 @@ function SortMenu({ value, onChange }: { value: Sort; onChange: (v: Sort) => voi
   );
 }
 
-export default function HomeFeed({ token, preview, homes, initialSaved, initialPassed, agentFirst }: { token: string; preview: boolean; homes: FeedHome[]; initialSaved: string[]; initialPassed: string[]; agentFirst: string }) {
+export default function HomeFeed({ token, preview, homes, initialSaved, initialPassed, optedIn: wasIn, agentFirst }: { token: string; preview: boolean; homes: FeedHome[]; initialSaved: string[]; initialPassed: string[]; optedIn: boolean; agentFirst: string }) {
   const [saved, setSaved] = useState(initialSaved);
   const [passed, setPassed] = useState(initialPassed);
   const [tab, setTab] = useState<Tab>("all");
@@ -101,6 +102,9 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
   // Swipe motion: a passed card flies off left; a hearted one swipes right (and springs back if it stays in the tab).
   const [leaving, setLeaving] = useState<Record<string, "left" | "right">>({});
   const [nudge, setNudge] = useState<string | null>(null);
+  // The first heart or "Not for me" asks for name, phone and email; the tap waits and goes through after.
+  const [optedIn, setOptedIn] = useState(wasIn);
+  const [asking, setAsking] = useState<{ mls: string; kind: Kind } | null>(null);
 
   useEffect(() => {
     if (!preview) void homeEvent(token, "page", "open");
@@ -109,6 +113,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
 
   const tap = (mls: string, kind: Kind) => {
     if (leaving[mls]) return;
+    if (!preview && !optedIn) return setAsking({ mls, kind });
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return act(mls, kind);
     const right = kind === "save" || kind === "unpass";
     // Leaves this tab once the tap lands? (For you keeps hearted homes.)
@@ -131,6 +136,11 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
     }, SWIPE_MS);
   };
 
+  const tapAfter = (mls: string, kind: Kind, r: { saved: string[]; passed: string[] }) => {
+    if ((kind === "save" && r.saved.includes(mls)) || (kind === "pass" && r.passed.includes(mls))) return;
+    act(mls, kind);
+  };
+
   const act = (mls: string, kind: Kind) => {
     // Show it at once; the server answer settles it.
     if (kind === "save") { setSaved((s) => [...s.filter((m) => m !== mls), mls]); setPassed((p) => p.filter((m) => m !== mls)); }
@@ -140,6 +150,10 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
     if (preview) return;
     start(async () => {
       const r = await homeEvent(token, mls, kind);
+      if (r && "optIn" in r) {
+        setOptedIn(false);
+        return setAsking({ mls, kind });
+      }
       if (r) { setSaved(r.saved); setPassed(r.passed); }
     });
   };
@@ -248,6 +262,22 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
             Show more homes · {shown.length - limit} left
           </button>
         </div>
+      )}
+      {asking && (
+        <OptInSheet
+          token={token}
+          agentFirst={agentFirst}
+          onClose={() => setAsking(null)}
+          onDone={(r) => {
+            const go = asking;
+            setSaved(r.saved);
+            setPassed(r.passed);
+            setOptedIn(true);
+            setAsking(null);
+            // The list may now be this person's own: run the tap against it.
+            requestAnimationFrame(() => tapAfter(go.mls, go.kind, r));
+          }}
+        />
       )}
     </section>
   );

@@ -74,6 +74,10 @@ export type HomeBuyer = {
   saved: string[];
   passed: string[];
   events: BuyerEvent[];
+  /** When the buyer gave their phone and email on their page (the first heart or "Not for me"). */
+  ownerOptedInAt?: string | null;
+  /** People the buyer shared the link with who gave their phone and email: tracked on their own, under this buyer. */
+  members?: HomeMember[];
   /** Must-haves edited on Home alerts (missing = none). */
   extras?: Partial<SearchExtras & { pool: boolean }>;
 };
@@ -127,6 +131,7 @@ export async function buyerByToken(token: string): Promise<HomeBuyer | null> {
 
 export async function saveBuyer(b: HomeBuyer): Promise<void> {
   b.events = b.events.slice(-MAX_EVENTS);
+  for (const m of b.members ?? []) m.events = m.events.slice(-MAX_EVENTS);
   b.sent = b.sent.slice(-MAX_SENT);
   await kvSet(keyOf(b.id), b);
   const rows = await index();
@@ -189,16 +194,52 @@ export async function saveHomeAlertSettings(s: HomeAlertSettings): Promise<void>
 }
 
 /** Clears what the buyer did on their page (visits, views, saved, passed). Link, alerts and sent homes stay. */
+/** Someone the buyer shared their link with, who opted in: their own hearts, passes and views. */
+export type HomeMember = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  /** Their GHL contact (made when they opted in), when GHL is set up. */
+  contactId: string | null;
+  createdAt: string;
+  saved: string[];
+  passed: string[];
+  events: BuyerEvent[];
+  lastSeenAt: string | null;
+};
+
+type Tracked = Pick<HomeBuyer, "saved" | "passed" | "events" | "lastSeenAt">;
+
+const digits10 = (p: string | null | undefined) => (p ?? "").replace(/\D/g, "").slice(-10);
+const sameEmail = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+const samePhone = (a: string | null | undefined, b: string | null | undefined) => digits10(a).length === 10 && digits10(a) === digits10(b);
+
+/**
+ * Who opted in on a buyer's link: the buyer themselves (their phone or email matches the record or the one set
+ * on Home alerts), someone already added under them, or nobody yet (a new person).
+ */
+export function whoIs(b: HomeBuyer, input: { phone: string; email: string }): "owner" | HomeMember | null {
+  const own = [b.phone, b.sendTo?.phone].some((p) => samePhone(p, input.phone)) || [b.email, b.sendTo?.email].some((e) => sameEmail(e, input.email));
+  if (own) return "owner";
+  return (b.members ?? []).find((m) => samePhone(m.phone, input.phone) || sameEmail(m.email, input.email)) ?? null;
+}
+
+export function newMember(input: { name: string; phone: string; email: string; contactId: string | null }): HomeMember {
+  return { id: randomBytes(6).toString("base64url"), ...input, createdAt: new Date().toISOString(), saved: [], passed: [], events: [], lastSeenAt: null };
+}
+
 export function resetActivity(b: HomeBuyer): HomeBuyer {
   b.events = [];
   b.saved = [];
   b.passed = [];
   b.lastSeenAt = null;
+  for (const m of b.members ?? []) Object.assign(m, { events: [], saved: [], passed: [], lastSeenAt: null });
   return b;
 }
 
 /** Saves, passes and views from the buyer's page. Returns the updated buyer. */
-export function applyEvent(b: HomeBuyer, mls: string, kind: BuyerEvent["kind"], at = new Date().toISOString()): HomeBuyer {
+export function applyEvent<T extends Tracked>(b: T, mls: string, kind: BuyerEvent["kind"], at = new Date().toISOString()): T {
   const without = (list: string[]) => list.filter((m) => m !== mls);
   if (kind === "save") { b.saved = [...without(b.saved), mls]; b.passed = without(b.passed); }
   if (kind === "unsave") b.saved = without(b.saved);

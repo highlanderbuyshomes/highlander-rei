@@ -71,7 +71,7 @@ export function BrandFooter({ brand }: { brand: AgentBrand }) {
         </div>
         <p className="mt-6 max-w-3xl text-[11px] leading-relaxed">
           Listing information is provided by the Arizona Regional Multiple Listing Service (ARMLS) and is deemed reliable but not guaranteed. Each listing
-          names its listing brokerage. Information should be verified independently. This page is private to you; please don&apos;t share the link.
+          names its listing brokerage. Information should be verified independently. Sharing with someone? They&apos;ll add their own info to save homes.
         </p>
       </div>
     </footer>
