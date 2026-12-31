@@ -29,17 +29,17 @@ describe("twice-a-week alerts", () => {
 });
 
 describe("home texts", () => {
-  const brand = { name: "Steven Culebro", brokerage: "eXp Realty" };
+  const brand = { name: "Steven Culebro", first: "Steven", brokerage: "eXp Realty" };
   it("come from Steven with the link", () => {
     const t = homesText({ brand, firstName: "Azucena", fresh: 3, total: 166, area: "Avondale", link: "https://stevenculebro.com/homes/abc" });
-    expect(t).toBe("Hi Azucena, it's Steven Culebro with eXp Realty. 3 new homes in Avondale just hit the market for you. You're just one click away from your dream home: https://stevenculebro.com/homes/abc");
+    expect(t).toBe("Hi Azucena, it's Steven with eXp Realty. 3 new homes in Avondale just hit the market for you. You're just one click away from your dream home: https://stevenculebro.com/homes/abc");
   });
   it("with nothing new, say how many fit", () => {
     expect(homesText({ brand, firstName: "A", fresh: 0, total: 1, area: "", link: "L" })).toContain("1 home fits what you're looking for. You're just one click away from your dream home: L");
   });
   it("go in Spanish for Spanish leads", () => {
     expect(homesText({ brand, firstName: "Azucena", fresh: 3, total: 9, area: "Avondale", link: "L", lang: "es" })).toBe(
-      "Hola Azucena, soy Steven Culebro de eXp Realty. Acaban de salir al mercado 3 casas nuevas en Avondale para ti. Estás a un solo clic de la casa de tus sueños: L",
+      "Hola Azucena, soy Steven de eXp Realty. Acaban de salir al mercado 3 casas nuevas en Avondale para ti. Estás a un solo clic de la casa de tus sueños: L",
     );
   });
   it("normalize US numbers", () => {
