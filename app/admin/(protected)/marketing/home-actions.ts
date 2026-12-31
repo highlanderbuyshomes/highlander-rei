@@ -87,6 +87,8 @@ export async function setHomeTextFrom(number: string): Promise<{ ok: true } | { 
 }
 
 type Extras = typeof NO_EXTRAS;
+/** Baths can be halves (2.5). */
+const half = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.round(n * 2) / 2 : null);
 const count = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.round(n) : null);
 
 /**
@@ -103,6 +105,9 @@ export async function saveHomeBuyBox(buyerId: string, contactId: string | null, 
     carport: !!extras.carport,
     garageMin: count(extras.garageMin),
     lotMin: count(extras.lotMin),
+    lotMax: count(extras.lotMax),
+    bedsMax: count(extras.bedsMax),
+    bathsMax: half(extras.bathsMax),
     stories: extras.stories === "single" || extras.stories === "multi" ? extras.stories : "any",
     hoa: extras.hoa === "none" ? "none" : "any",
     hoaMax: count(extras.hoaMax),

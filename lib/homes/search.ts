@@ -84,7 +84,9 @@ export function misfit(l: ListingFacts, s: HomeSearch): string | null {
   if (s.priceMin != null && (l.price ?? 0) < s.priceMin) return "price";
   if (s.priceMax != null && (l.price ?? Infinity) > s.priceMax) return "price";
   if (s.bedsMin != null && (l.beds ?? 0) < s.bedsMin) return "beds";
+  if (s.bedsMax != null && l.beds != null && l.beds > s.bedsMax) return "beds";
   if (s.bathsMin != null && (l.baths ?? 0) < s.bathsMin) return "baths";
+  if (s.bathsMax != null && l.baths != null && l.baths > s.bathsMax) return "baths";
   if (s.sqftMin != null && (l.sqft ?? 0) < s.sqftMin) return "sqft";
   if (s.sqftMax != null && (l.sqft ?? Infinity) > s.sqftMax) return "sqft";
   if (s.yearMin != null && (l.yearBuilt ?? 0) < s.yearMin) return "year";
@@ -97,6 +99,7 @@ export function misfit(l: ListingFacts, s: HomeSearch): string | null {
   if (s.carport && !(l.carport && l.carport > 0)) return "carport";
   if (s.garageMin != null && (l.garage ?? 0) < s.garageMin) return "garage";
   if (s.lotMin != null && (l.lotSqft ?? 0) < s.lotMin) return "lot";
+  if (s.lotMax != null && l.lotSqft != null && l.lotSqft > s.lotMax) return "lot";
   // Unknown stories pass: most ARMLS rows say, and dropping the rest would hide real fits.
   if (s.stories === "single" && l.stories != null && l.stories > 1) return "stories";
   if (s.stories === "multi" && l.stories != null && l.stories < 2) return "stories";

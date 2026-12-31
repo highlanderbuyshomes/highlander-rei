@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { homesEmail } from "./emails";
 import { homeTypes, misfit, searchFromBuyBox, searchReady, type ListingFacts } from "./search";
-import { applyEvent, searchTitle, type HomeBuyer } from "./store";
+import { applyEvent, NO_EXTRAS, searchTitle, type HomeBuyer } from "./store";
 
 const box = {
   id: "g:abc",
@@ -116,5 +116,19 @@ describe("must-haves", () => {
     expect(misfit({ ...home, hoa: true, hoaMonthly: 90 }, { ...s, hoa: "none" })).toBe("hoa");
     expect(misfit({ ...home, hoa: true, hoaMonthly: 90 }, { ...s, hoaMax: 100 })).toBeNull();
     expect(misfit({ ...home, hoa: true, hoaMonthly: 150 }, { ...s, hoaMax: 100 })).toBe("hoa");
+  });
+});
+
+describe("buy box caps", () => {
+  const s0 = { ...searchFromBuyBox({ id: "g:1", cities: ["Avondale"], counties: [], priceRanges: [], minBeds: 3, minBaths: 2, minSqft: 1500, maxSqft: 2500, minYear: null, propertyTypes: [] }), ...NO_EXTRAS };
+  const fit = { mls: "1", status: "Active", price: 400000, listDate: null, address: "1 Main St", city: "Avondale", zip: "85323", county: "Maricopa", beds: 4, baths: 2.5, sqft: 2000, lotSqft: 7000, yearBuilt: 2005, subType: "Single Family - Detached", pool: false, dom: 1, remarks: "", office: "", latitude: null, longitude: null } as unknown as ListingFacts;
+  it("keep homes inside max beds, baths, lot and sq ft", () => {
+    expect(misfit(fit, { ...s0, bedsMax: 4, bathsMax: 3, lotMax: 8000 })).toBeNull();
+  });
+  it("drop homes over a cap", () => {
+    expect(misfit({ ...fit, beds: 5 }, { ...s0, bedsMax: 4 })).toBe("beds");
+    expect(misfit({ ...fit, baths: 3 }, { ...s0, bathsMax: 2.5 })).toBe("baths");
+    expect(misfit({ ...fit, lotSqft: 12000 }, { ...s0, lotMax: 10000 })).toBe("lot");
+    expect(misfit({ ...fit, sqft: 2600 }, s0)).toBe("sqft");
   });
 });
