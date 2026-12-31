@@ -10,35 +10,6 @@ import HomeFeed, { type FeedHome } from "./HomeFeed";
 
 export const dynamic = "force-dynamic";
 
-const TYPE_LABEL = { house: "Houses", townhouse: "Townhomes", condo: "Condos", mobile: "Mobile homes" } as const;
-const k = (n: number) => `$${n.toLocaleString("en-US")}`;
-/** "Lot rent $500–$800/mo", "Owns the land": only for a search that includes mobile homes. */
-function landChip(s: ReturnType<typeof searchOf>): string | null {
-  if (!s.types.includes("mobile")) return null;
-  if (s.land === "owned") return "Owns the land";
-  const lo = s.lotRentMin, hi = s.lotRentMax;
-  const rent = lo != null && hi != null ? `${k(lo)}–${k(hi)}/mo` : hi != null ? `up to ${k(hi)}/mo` : lo != null ? `${k(lo)}+/mo` : "";
-  if (s.land === "lot_rent") return `Lot rent${rent ? ` ${rent}` : ""}`;
-  return rent ? `Lot rent ${rent} OK` : null;
-}
-
-function chips(s: ReturnType<typeof searchOf>): string[] {
-  return [
-    ...s.cities,
-    ...s.counties.map((c) => `${c} County`),
-    ...s.zips,
-    s.bedsMin ? `${s.bedsMin}+ beds` : null,
-    s.bathsMin ? `${s.bathsMin}+ baths` : null,
-    s.sqftMin ? `${s.sqftMin.toLocaleString("en-US")}+ sq ft` : null,
-    s.sqftMax ? `Up to ${s.sqftMax.toLocaleString("en-US")} sq ft` : null,
-    s.priceMin ? `From $${Math.round(s.priceMin / 1000)}K` : null,
-    s.priceMax ? `Up to $${Math.round(s.priceMax / 1000)}K` : null,
-    s.yearMin ? `Built ${s.yearMin}+` : null,
-    ...s.types.map((t) => TYPE_LABEL[t]),
-    landChip(s),
-  ].filter((c): c is string => !!c);
-}
-
 export default async function HomesPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ preview?: string }> }) {
   const { token } = await params;
   const preview = (await searchParams).preview === "1";
@@ -65,13 +36,6 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
           <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-[#1a1a1a]/70">
             Every home for sale that fits what you told me, updated through the day. Tap the heart on the ones you like and I&apos;ll line up showings.
           </p>
-          {search && (
-            <div className="mt-6 flex flex-wrap gap-2">
-              {chips(search).map((c) => (
-                <span key={c} className="border border-[#1a1a1a]/15 bg-[#fafaf8] px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] text-[#1a1a1a]/80">{c}</span>
-              ))}
-            </div>
-          )}
         </div>
       </section>
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
