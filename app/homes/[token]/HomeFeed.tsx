@@ -15,6 +15,10 @@ export type FeedHome = Omit<ListingFacts, "remarks" | "latitude" | "longitude"> 
 type Tab = "all" | "saved" | "passed";
 type Sort = "new" | "low" | "high";
 
+/** How long a card takes to swipe off (keep in step with the card's duration class). */
+const SWIPE_MS = 380;
+type Kind = "save" | "unsave" | "pass" | "unpass";
+
 const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
 
 export function HeartIcon({ on }: { on: boolean }) {
@@ -94,13 +98,40 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
   const [, start] = useTransition();
   const [limit, setLimit] = useState(BATCH);
   const more = useRef<HTMLDivElement>(null);
+  // Swipe motion: a passed card flies off left; a hearted one swipes right (and springs back if it stays in the tab).
+  const [leaving, setLeaving] = useState<Record<string, "left" | "right">>({});
+  const [nudge, setNudge] = useState<string | null>(null);
 
   useEffect(() => {
     if (!preview) void homeEvent(token, "page", "open");
   }, [token, preview]);
   const q = preview ? "?preview=1" : "";
 
-  const act = (mls: string, kind: "save" | "unsave" | "pass" | "unpass") => {
+  const tap = (mls: string, kind: Kind) => {
+    if (leaving[mls]) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return act(mls, kind);
+    const right = kind === "save" || kind === "unpass";
+    // Leaves this tab once the tap lands? (For you keeps hearted homes.)
+    const leaves = tab === "all" ? kind === "pass" : tab === "saved" ? kind === "unsave" || kind === "pass" : kind === "unpass" || kind === "save";
+    if (!leaves) {
+      if (kind === "save") {
+        setNudge(null);
+        requestAnimationFrame(() => setNudge(mls));
+      }
+      return act(mls, kind);
+    }
+    setLeaving((l) => ({ ...l, [mls]: right ? "right" : "left" }));
+    setTimeout(() => {
+      act(mls, kind);
+      setLeaving((l) => {
+        const rest = { ...l };
+        delete rest[mls];
+        return rest;
+      });
+    }, SWIPE_MS);
+  };
+
+  const act = (mls: string, kind: Kind) => {
     // Show it at once; the server answer settles it.
     if (kind === "save") { setSaved((s) => [...s.filter((m) => m !== mls), mls]); setPassed((p) => p.filter((m) => m !== mls)); }
     if (kind === "unsave") setSaved((s) => s.filter((m) => m !== mls));
@@ -131,7 +162,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
   const tabs: [Tab, string][] = [["all", "For you"], ["saved", "Saved"], ["passed", "Passed"]];
 
   return (
-    <section>
+    <section className="overflow-x-clip">
       <div className="sticky top-16 z-20 -mx-4 flex items-end gap-3 border-b border-[#e5e2dc] bg-[#fafaf8]/95 px-4 backdrop-blur sm:top-20 sm:-mx-6 sm:px-6">
         <div className="flex flex-1 gap-6">
           {tabs.map(([k, label]) => (
@@ -154,8 +185,15 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
             const listed = marketLine(h);
             const isSaved = saved.includes(h.mls);
             const isPassed = passed.includes(h.mls);
+            const out = leaving[h.mls];
             return (
-              <article key={h.mls} className="group bg-transparent">
+              <article
+                key={h.mls}
+                onAnimationEnd={() => nudge === h.mls && setNudge(null)}
+                className={`group bg-transparent transition-[translate,rotate,opacity] duration-[380ms] ease-in ${
+                  out === "right" ? "pointer-events-none translate-x-[115%] rotate-[14deg] opacity-0" : out === "left" ? "pointer-events-none -translate-x-[115%] -rotate-[14deg] opacity-0" : ""
+                } ${nudge === h.mls ? "animate-[swipe-nudge_520ms_cubic-bezier(.3,.7,.4,1)]" : ""}`}
+              >
                 <div className="relative">
                   <a href={`/homes/${token}/${encodeURIComponent(h.mls)}${q}`} aria-label={`${h.address}, ${money(h.price)}`}>
                     <div className="aspect-[4/3] w-full"><Gallery photos={h.photos} alt={h.address} eager={idx < 2} variant="card" /></div>
@@ -170,7 +208,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                   <div className="absolute right-3 top-3 flex gap-2">
                     <button
                       type="button"
-                      onClick={() => act(h.mls, isPassed ? "unpass" : "pass")}
+                      onClick={() => tap(h.mls, isPassed ? "unpass" : "pass")}
                       aria-label={isPassed ? "Bring this home back" : "Not for me"}
                       title={isPassed ? "Bring back" : "Not for me"}
                       aria-pressed={isPassed}
@@ -180,7 +218,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                     </button>
                     <button
                       type="button"
-                      onClick={() => act(h.mls, isSaved ? "unsave" : "save")}
+                      onClick={() => tap(h.mls, isSaved ? "unsave" : "save")}
                       aria-label={isSaved ? "Remove from saved" : "Save this home"}
                       title={isSaved ? "Saved" : "Save"}
                       aria-pressed={isSaved}
