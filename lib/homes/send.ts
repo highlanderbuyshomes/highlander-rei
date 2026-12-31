@@ -4,7 +4,7 @@ import { homesFor, photosFor } from "./listings";
 import { agentBrand, alertBuyerRecords, buyerRecord, firstName, homeLink, homesBase, searchOf } from "./portal";
 import { photoUrl } from "./photo";
 import { searchReady } from "./search";
-import { channelsOf, sendToOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, searchTitle, type AlertChannel, type HomeBuyer } from "./store";
+import { channelsOf, sendToOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, type AlertChannel, type HomeBuyer } from "./store";
 import { areaOf, homesText, textHomes } from "./texts";
 import type { ListingFacts } from "./search";
 
@@ -55,16 +55,15 @@ async function deliverBoth(input: {
   const brand = await agentBrand();
   const out = { emailed: false, texted: false, problems: [] as string[] };
   const preview = !!test;
+  const lang = langOf(rec);
   if (input.channels.includes("email")) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.emailTo)) out.problems.push("no email address");
     else {
       try {
-        const lang = langOf(rec);
         const mail = homesEmail({
           brand,
           firstName: firstName(rec.name),
           kind: input.kind,
-          searchTitle: searchTitle(search, lang),
           homes: await emailHomes(b, input.shown, preview),
           total: homes.length,
           link: homeLink(b, undefined, preview),
@@ -85,7 +84,7 @@ async function deliverBoth(input: {
     else if (!input.phoneTo.trim()) out.problems.push("no mobile number");
     else {
       try {
-        await textHomes(textFrom, input.phoneTo, homesText({ brand, firstName: firstName(rec.name), fresh: input.fresh, total: homes.length, area: areaOf(search), link: homeLink(b, undefined, preview), ...(test ? { test } : {}) }));
+        await textHomes(textFrom, input.phoneTo, homesText({ brand, firstName: firstName(rec.name), fresh: input.fresh, total: homes.length, area: areaOf(search), link: homeLink(b, undefined, preview), lang, ...(test ? { test } : {}) }));
         out.texted = true;
       } catch (e) {
         out.problems.push(`text: ${e instanceof Error ? e.message : "didn't send"}`);

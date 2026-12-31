@@ -75,22 +75,23 @@ describe("applyEvent", () => {
 describe("homesEmail", () => {
   const brand = { name: "Steven Culebro", first: "Steven", phone: "602-555-0100", email: "s@example.com", brokerage: "eXp Realty", license: "", initials: "SC" };
   it("shows each home with its listing office and a link to the page", () => {
-    const m = homesEmail({ brand, firstName: "Azuvena", kind: "welcome", searchTitle: "3+ bd in Avondale", homes: [{ ...home, photo: "https://cdn.example/1.jpg", url: "https://x/homes/t/7000001" }], total: 12, link: "https://x/homes/t" });
+    const m = homesEmail({ brand, firstName: "Azuvena", kind: "welcome", homes: [{ ...home, photo: "https://cdn.example/1.jpg", url: "https://x/homes/t/7000001" }], total: 12, link: "https://x/homes/t" });
     expect(m.subject).toBe("Azuvena, your home search is ready");
     expect(m.html).toContain("$365,000");
     expect(m.html).toContain("Listing courtesy of Sample Realty");
+    expect(m.html).not.toContain("3+ bd");
     expect(m.html).toContain("See all 12 homes");
     expect(m.html).toContain("stevenculebro.com/newlogo-white.png");
     expect(m.html).toContain("exp-realty-white.png");
     expect(m.html).toContain("one click away from your dream home");
   });
   it("marks a test copy", () => {
-    const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", searchTitle: "x", homes: [{ ...home, photo: null, url: "u" }], total: 1, link: "l", test: { buyerName: "Azuvena Quijada" } });
+    const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", homes: [{ ...home, photo: null, url: "u" }], total: 1, link: "l", test: { buyerName: "Azuvena Quijada" } });
     expect(m.subject).toBe("[Test] 1 new home for you in Avondale");
-    expect(m.html).toContain("exactly what Azuvena Quijada would receive");
+    expect(m.html).toContain("Test copy for Azuvena Quijada");
   });
   it("writes Spanish for Spanish leads", () => {
-    const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", searchTitle: "x", homes: [{ ...home, photo: null, url: "u" }], total: 9, fresh: 3, link: "l", lang: "es" });
+    const m = homesEmail({ brand, firstName: "Azuvena", kind: "alert", homes: [{ ...home, photo: null, url: "u" }], total: 9, fresh: 3, link: "l", lang: "es" });
     expect(m.subject).toBe("3 casas nuevas para ti en Avondale");
     expect(m.html).toContain("Estás a un solo clic de la casa de tus sueños.");
     expect(m.html).toContain("Ver las 9 casas");

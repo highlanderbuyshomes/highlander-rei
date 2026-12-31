@@ -26,7 +26,8 @@ export async function agentBrand(): Promise<AgentBrand> {
     first: name.split(/\s+/)[0],
     phone: prettyPhone(process.env.HOMES_AGENT_PHONE || "(602) 780-1049"),
     email: a?.agentEmail?.trim() ?? "",
-    brokerage: a?.firmName?.trim() ?? "",
+    // Buyers see "eXp Realty", not the legal "eXp Realty LLC" the offers use.
+    brokerage: (a?.firmName ?? "").replace(/,?\s*L\.?L\.?C\.?\s*$/i, "").trim(),
     license: a?.agentLicense?.trim() ?? "",
     initials: name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
   };
