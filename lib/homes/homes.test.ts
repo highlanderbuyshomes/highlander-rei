@@ -18,7 +18,7 @@ const box = {
 
 const home: ListingFacts = {
   mls: "7000001", status: "Active", price: 365000, listDate: "2026-12-28T00:00:00Z", address: "123 W Main St", city: "Avondale", zip: "85323",
-  county: "Maricopa", beds: 3, baths: 2, sqft: 1620, lotSqft: 6000, yearBuilt: 2004, subType: "Single Family Residence", pool: false, dom: 2,
+  county: "Maricopa", beds: 3, baths: 2, sqft: 1620, lotSqft: 6000, yearBuilt: 2004, subType: "Single Family Residence", pool: false, dom: 2, comingOn: null, garage: 2, stories: 1, hoaMonthly: null,
   remarks: "", office: "Sample Realty", latitude: null, longitude: null,
 };
 

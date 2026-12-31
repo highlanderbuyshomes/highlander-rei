@@ -59,6 +59,12 @@ export type ListingFacts = {
   subType: string;
   pool: boolean;
   dom: number | null;
+  /** A Coming Soon home's first day on the market (ISO date), when the MLS has set one. */
+  comingOn: string | null;
+  garage: number | null;
+  stories: number | null;
+  /** HOA dues per month. */
+  hoaMonthly: number | null;
   remarks: string;
   office: string;
   latitude: number | null;
@@ -85,3 +91,4 @@ export function misfit(l: ListingFacts, s: HomeSearch): string | null {
   if (s.pool && !l.pool) return "pool";
   return null;
 }
+

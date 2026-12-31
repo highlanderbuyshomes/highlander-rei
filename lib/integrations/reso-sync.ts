@@ -36,10 +36,25 @@ export function formatStreetAddress(listing: ResoListing): string {
   return listing.UnitNumber ? `${base} #${listing.UnitNumber}` : base || "Unknown address";
 }
 
-function toBaths(listing: ResoListing): number | undefined {
-  if (listing.BathroomsTotalInteger != null) return listing.BathroomsTotalInteger;
-  if (listing.BathroomsFull == null && listing.BathroomsHalf == null) return undefined;
-  return (listing.BathroomsFull ?? 0) + (listing.BathroomsHalf ?? 0) * 0.5;
+/** Full baths plus half baths as halves (2 full + 1 half = 2.5). BathroomsTotalInteger counts a half
+ *  bath as a whole one, so it's only the fallback. */
+export function toBaths(listing: ResoListing): number | undefined {
+  if (listing.BathroomsFull != null || listing.BathroomsHalf != null) return (listing.BathroomsFull ?? 0) + (listing.BathroomsHalf ?? 0) * 0.5;
+  return listing.BathroomsTotalInteger ?? undefined;
+}
+
+const validDate = (v: unknown) => {
+  if (typeof v !== "string" || !v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** When the listing went on the market. ARMLS never sends ListDate: use OnMarketDate once it has passed,
+ *  else (a Coming Soon home) the date it was put in the MLS. */
+export function listedOn(listing: ResoListing, now = new Date()): Date | null {
+  const onMarket = validDate(listing.OnMarketDate);
+  if (onMarket && onMarket <= now) return onMarket;
+  return validDate(listing.ListingContractDate) ?? validDate(listing.OriginalEntryTimestamp) ?? validDate(listing.ListDate);
 }
 
 function buildAgentData(listing: ResoListing) {
@@ -94,7 +109,7 @@ function buildListingData(listing: ResoListing, propertyId: string, agentId: str
     propertyId,
     mlsStatus: listing.StandardStatus ?? null,
     listPrice: listing.ListPrice ?? null,
-    listDate: listing.ListDate ? new Date(listing.ListDate) : null,
+    listDate: listedOn(listing),
     pendingDate: listing.PendingTimestamp ? new Date(listing.PendingTimestamp) : null,
     soldDate: listing.CloseDate ? new Date(listing.CloseDate) : null,
     soldPrice: listing.ClosePrice ?? null,
