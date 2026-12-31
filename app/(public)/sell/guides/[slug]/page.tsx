@@ -4,6 +4,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import GuideView from "@/components/seo/GuideView";
 import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, howToJsonLd } from "@/lib/seo/jsonld";
 import { getSellerGuide, SELLER_GUIDES } from "@/lib/seo/guides";
+import { hreflangFor } from "@/lib/seo/hreflang";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: guide.title,
     description: guide.description,
     path: guide.path,
+    languages: hreflangFor(guide.path),
   });
 }
 

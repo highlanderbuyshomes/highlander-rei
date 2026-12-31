@@ -3,6 +3,7 @@ import Link from "next/link";
 import AddressOfferForm from "@/components/AddressOfferForm";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { CITY_SITUATION_PAGES } from "@/lib/seo/city-situations";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { CASH_OFFER_FORM_ID } from "@/lib/seo/seller-pages";
@@ -75,6 +76,19 @@ export default function AreasHubPage() {
                 {item.name.en}
               </Link>
             ))}
+          </div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 3.5vw, 36px)", letterSpacing: "1.2px", textTransform: "uppercase", margin: "32px 0 16px" }}>
+            City and situation pages
+          </h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            {CITY_SITUATION_PAGES.map((item) => (
+              <Link key={item.slug} href={item.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
+                {item.cityName} {item.situationName}
+              </Link>
+            ))}
+            <Link href="/sell/calculator" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              Cash vs. listing calculator
+            </Link>
           </div>
         </div>
       </section>

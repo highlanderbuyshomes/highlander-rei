@@ -616,6 +616,12 @@ export default function HomePage() {
           <Link href="/sell/areas" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
             {lang === "es" ? "Vender por ciudad" : "Sell by City"}
           </Link>
+          <Link href={lang === "es" ? "/es/calculadora-vender-casa" : "/sell/calculator"} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+            {lang === "es" ? "Calculadora de neto" : "Cash vs. listing calculator"}
+          </Link>
+          <Link href="/es/guias" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+            {lang === "es" ? "Guías en español" : "Spanish seller guides"}
+          </Link>
         </div>
         <div style={{ textAlign: "center", marginTop: "36px" }}>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(22px, 3vw, 36px)", color: "var(--black)", letterSpacing: "1.4px", textTransform: "uppercase" }}>

@@ -1,4 +1,4 @@
-import { OFFER_PATH } from "./site";
+import { OFFER_PATH, SPANISH_OFFER_PATH } from "./site";
 
 export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 export type UtmKey = (typeof UTM_KEYS)[number];
@@ -67,5 +67,6 @@ export function buildOfferUrl(input: {
   params.set("utm_campaign", utm.utm_campaign || "arizona-seo");
   params.set("utm_content", utm.utm_content || input.landing || input.sourceSlug || "seo-landing");
   if (utm.utm_term) params.set("utm_term", utm.utm_term);
-  return `${OFFER_PATH}?${params.toString()}#cash-offer-form`;
+  const offerPath = input.landing?.startsWith("/es/") ? SPANISH_OFFER_PATH : OFFER_PATH;
+  return `${offerPath}?${params.toString()}#cash-offer-form`;
 }

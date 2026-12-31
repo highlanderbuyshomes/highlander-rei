@@ -3,6 +3,7 @@ import Link from "next/link";
 import AddressOfferForm from "@/components/AddressOfferForm";
 import SellerHeroImage from "@/components/seo/SellerHeroImage";
 import SellerLeadForm from "@/components/seo/SellerLeadForm";
+import { counterpartPath } from "@/lib/seo/hreflang";
 import { GUIDE_DISCLAIMER, SELLER_GUIDES, type SellerGuide } from "@/lib/seo/guides";
 import { CASH_OFFER_FORM_ID } from "@/lib/seo/seller-pages";
 import { CONTACT } from "@/lib/site/contact";
@@ -41,6 +42,9 @@ export default function GuideView({ guide }: { guide: SellerGuide }) {
           <div style={{ marginTop: "16px", display: "flex", flexWrap: "wrap", gap: "10px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Call {CONTACT.phone}</a>
             <Link href="/sell/cash" className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Request a cash offer</Link>
+            {counterpartPath(guide.path) ? (
+              <Link href={counterpartPath(guide.path)!} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Leer en español</Link>
+            ) : null}
           </div>
           <div style={{ marginTop: "22px" }}>
             <SellerHeroImage alt="Arizona house" />

@@ -246,6 +246,12 @@ export default function SellPage() {
             <Link href="/sell/guides" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
               {lang === "es" ? "Guías para vendedores" : "Seller guides"}
             </Link>
+            <Link href={lang === "es" ? "/es/calculadora-vender-casa" : "/sell/calculator"} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              {lang === "es" ? "Calculadora de neto" : "Cash vs. listing calculator"}
+            </Link>
+            <Link href="/es/guias" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              {lang === "es" ? "Guías en español" : "Spanish seller guides"}
+            </Link>
           </div>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 3.5vw, 36px)", letterSpacing: "1.2px", textTransform: "uppercase", textAlign: "center", margin: "28px 0 16px" }}>
             {lang === "es" ? "Vender por situación" : "Sell by Situation"}

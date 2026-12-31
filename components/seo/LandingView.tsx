@@ -5,6 +5,7 @@ import SellerHeroImage from "@/components/seo/SellerHeroImage";
 import SellerLeadForm from "@/components/seo/SellerLeadForm";
 import { useLanguage } from "@/lib/LanguageContext";
 import { SELLER_GUIDES } from "@/lib/seo/guides";
+import { citySituationPagesForCity, citySituationPagesForSituation } from "@/lib/seo/city-situations";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES, getRelatedPages } from "@/lib/seo/landings";
 import { CASH_OFFER_FORM_ID } from "@/lib/seo/seller-pages";
 import { CONTACT } from "@/lib/site/contact";
@@ -15,6 +16,8 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
   const related = getRelatedPages(page);
   const otherCities = ALL_CITY_PAGES.filter((city) => city.slug !== page.slug);
   const otherSituations = ALL_SITUATION_PAGES.filter((item) => item.slug !== page.slug);
+  const localPages =
+    page.kind === "city" ? citySituationPagesForCity(page.slug) : citySituationPagesForSituation(page.slug);
 
   const copy = {
     en: {
@@ -37,6 +40,8 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       ready: "Ready to see your number?",
       readySub: "It takes a couple of minutes. No commitment. No cost.",
       cash: "Request a cash offer",
+      local: "Local city and situation pages",
+      calculator: "Cash vs. listing calculator",
     },
     es: {
       placeholder: "Ingresa la dirección de tu casa...",
@@ -58,6 +63,8 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       ready: "¿Listo para ver tu número?",
       readySub: "Toma un par de minutos. Sin compromiso. Sin costo.",
       cash: "Pedir una oferta en efectivo",
+      local: "Páginas locales de ciudad y situación",
+      calculator: "Calculadora de efectivo vs. listado",
     },
   }[lang];
 
@@ -174,7 +181,20 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
             {related.map((item) => (
               <Link key={item.slug} href={item.path} className="landing-chip">{item.name[lang]}</Link>
             ))}
+            <Link href="/sell/calculator" className="landing-chip">{copy.calculator}</Link>
           </div>
+          {localPages.length > 0 ? (
+            <>
+              <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "12px" }}>{copy.local}</h2>
+              <div className="landing-links" style={{ marginBottom: "24px" }}>
+                {localPages.map((item) => (
+                  <Link key={item.slug} href={item.path} className="landing-chip">
+                    {item.cityName} {item.situationName}
+                  </Link>
+                ))}
+              </div>
+            </>
+          ) : null}
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "12px" }}>{copy.cities}</h2>
           <div className="landing-links" style={{ marginBottom: "24px" }}>
             {otherCities.map((city) => (

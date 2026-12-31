@@ -4,7 +4,9 @@ import AddressOfferForm from "@/components/AddressOfferForm";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { SELLER_GUIDES } from "@/lib/seo/guides";
+import { CITY_SITUATION_PAGES } from "@/lib/seo/city-situations";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
+import { SPANISH_SELLER_GUIDES } from "@/lib/seo/spanish-guides";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { CASH_OFFER_FORM_ID } from "@/lib/seo/seller-pages";
 
@@ -82,6 +84,32 @@ export default function GuidesHubPage() {
                 {item.name.en}
               </Link>
             ))}
+          </div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 3.5vw, 36px)", letterSpacing: "1.2px", textTransform: "uppercase", margin: "32px 0 16px" }}>
+            City and situation pages
+          </h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "28px" }}>
+            {CITY_SITUATION_PAGES.map((item) => (
+              <Link key={item.slug} href={item.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
+                {item.cityName} {item.situationName}
+              </Link>
+            ))}
+          </div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 3.5vw, 36px)", letterSpacing: "1.2px", textTransform: "uppercase", marginBottom: "16px" }}>
+            Guías en español
+          </h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            <Link href="/es/guias" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              Guías en español
+            </Link>
+            {SPANISH_SELLER_GUIDES.map((guide) => (
+              <Link key={guide.slug} href={guide.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
+                {guide.h1}
+              </Link>
+            ))}
+            <Link href="/sell/calculator" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              Cash vs. listing calculator
+            </Link>
           </div>
         </div>
       </section>

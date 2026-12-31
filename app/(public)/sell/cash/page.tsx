@@ -162,10 +162,16 @@ export default function CashOfferPage() {
               </div>
             ))}
           </div>
-          <div style={{ marginTop: "16px" }}>
+          <div style={{ marginTop: "16px", display: "flex", flexWrap: "wrap", gap: "10px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>
               {lang === "es" ? `Llama al ${CONTACT.phone}` : `Call ${CONTACT.phone}`}
             </a>
+            <Link href="/sell/calculator" className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>
+              {lang === "es" ? "Calculadora de neto" : "Cash vs. listing calculator"}
+            </Link>
+            <Link href="/es/oferta-en-efectivo" className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>
+              Oferta en efectivo
+            </Link>
           </div>
         </div>
       </section>
