@@ -43,15 +43,17 @@ function getSellItems(lang: string): NavItem[] {
     ? [
         { href: "/sell/cash", label: "Oferta en Efectivo", desc: "Cierra en tan solo 7 días — sin reparaciones ni comisiones", icon: cashIcon },
         { href: "/sell/flex", label: "Programa Flex Equity", desc: "Reparamos, amoblamos y listamos — tú te quedas con las ganancias", icon: flexIcon },
-        { href: "/sell/areas", label: "Zonas de Arizona", desc: "Phoenix, East Valley, West Valley y Tucson", icon: findIcon },
-        { href: "/sell/guides", label: "Guías para vendedores", desc: "Ejecución, sucesión y ventas tal como está", icon: flexIcon },
+        { href: "/sell/areas", label: "Vender por ciudad", desc: "Phoenix, East Valley, West Valley y Tucson", icon: findIcon },
+        { href: "/sell/situations", label: "Vender por situación", desc: "Ejecución, herencia, inquilinos y más", icon: propertyIcon },
+        { href: "/sell/guides", label: "Guías para vendedores", desc: "Vender rápido, rentas, ejecución y más", icon: flexIcon },
         { href: "/how-it-works", label: "Cómo funciona", desc: "De la oferta en efectivo al cierre con título", icon: cashIcon },
       ]
     : [
         { href: "/sell/cash", label: "Cash Offer", desc: "Close in as little as 7 days — no repairs, no fees", icon: cashIcon },
         { href: "/sell/flex", label: "Flex Equity Program", desc: "We repair, stage & list — you keep the upside", icon: flexIcon },
-        { href: "/sell/areas", label: "Arizona Service Areas", desc: "Phoenix, East Valley, West Valley & Tucson", icon: findIcon },
-        { href: "/sell/guides", label: "Arizona Seller Guides", desc: "Foreclosure, probate, and as-is sales", icon: flexIcon },
+        { href: "/sell/areas", label: "Sell by City", desc: "Phoenix, East Valley, West Valley & Tucson", icon: findIcon },
+        { href: "/sell/situations", label: "Sell by Situation", desc: "Foreclosure, probate, tenants, and more", icon: propertyIcon },
+        { href: "/sell/guides", label: "Arizona Seller Guides", desc: "Sell fast, rentals, foreclosure, and more", icon: flexIcon },
         { href: "/how-it-works", label: "How It Works", desc: "From cash offer to Arizona title closing", icon: cashIcon },
       ];
 }

@@ -21,7 +21,7 @@ const ROWS = [
 export default function HowItWorksView({ faqs }: { faqs: FaqItem[] }) {
   return (
     <>
-      <section style={{ background: "var(--near-black)", padding: "72px 48px 80px" }}>
+      <section className="seller-simple-hero" style={{ background: "var(--near-black)", padding: "72px 48px 80px" }}>
         <div style={{ maxWidth: "860px", margin: "0 auto" }}>
           <span className="section-label" style={{ color: "rgba(100,150,255,0.75)" }}>Arizona cash offer</span>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(36px, 6vw, 64px)", color: "var(--white)", letterSpacing: "1.5px", lineHeight: 1.02, textTransform: "uppercase", marginBottom: "18px" }}>
@@ -32,7 +32,7 @@ export default function HowItWorksView({ faqs }: { faqs: FaqItem[] }) {
           <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.62)", lineHeight: 1.8, marginBottom: "28px" }}>
             A Highlander cash sale is a direct purchase. You get a number, you choose the date, and an Arizona title company handles escrow, payoffs, and recording.
           </p>
-          <AddressOfferForm placeholder="Enter your home address..." cta="Get My Cash Offer" landing="/how-it-works" sourceSlug="how-it-works" />
+          <AddressOfferForm placeholder="Enter your home address..." cta="Get My Cash Offer" landing="/how-it-works" sourceSlug="how-it-works" formId="cash-offer-form" />
           <div style={{ marginTop: "16px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Call {CONTACT.phone}</a>
           </div>

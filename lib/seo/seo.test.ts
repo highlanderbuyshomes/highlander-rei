@@ -3,8 +3,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { breadcrumbJsonLd, faqPageJsonLd, localBusinessJsonLd } from "./jsonld";
+import { breadcrumbJsonLd, faqPageJsonLd, howToJsonLd, localBusinessJsonLd } from "./jsonld";
 import { SELLER_GUIDES } from "./guides";
+import { isSellerPath, sellerSourceFromPath } from "./seller-pages";
 import { ALL_CITY_PAGES, ALL_LANDING_PAGES, ALL_SITUATION_PAGES, getLandingPage } from "./landings";
 import { PUBLIC_STATIC_PATHS } from "./site";
 
@@ -52,9 +53,13 @@ describe("Arizona SEO foundations", () => {
       expect(urls).toContain(`https://highlanderrei.com${page.path}`);
     }
     expect(urls).toContain("https://highlanderrei.com/sell/guides");
+    expect(SELLER_GUIDES).toHaveLength(6);
     for (const guide of SELLER_GUIDES) {
       expect(urls).toContain(`https://highlanderrei.com${guide.path}`);
     }
+    expect(urls).toContain("https://highlanderrei.com/sell/guides/how-to-sell-a-house-fast-in-arizona");
+    expect(urls).toContain("https://highlanderrei.com/sell/guides/cash-offer-vs-listing-with-agent-arizona");
+    expect(urls).toContain("https://highlanderrei.com/sell/guides/selling-rental-house-with-tenants-arizona");
     expect(urls.some((url) => url.includes("/homes/"))).toBe(false);
     expect(urls.some((url) => url.includes("/admin"))).toBe(false);
   });
@@ -146,6 +151,11 @@ describe("Arizona SEO foundations", () => {
     expect(text).toContain("https://highlanderrei.com/sell/phoenix");
     expect(text).toContain("https://highlanderrei.com/sell/tucson");
     expect(text).toContain("https://highlanderrei.com/sell/guides/arizona-foreclosure-timeline");
+    expect(text).toContain("https://highlanderrei.com/sell/guides/how-to-sell-a-house-fast-in-arizona");
+    expect(text).toContain("https://highlanderrei.com/sell/guides/cash-offer-vs-listing-with-agent-arizona");
+    expect(text).toContain("https://highlanderrei.com/sell/guides/selling-rental-house-with-tenants-arizona");
+    expect(text).toContain("Sell by City");
+    expect(text).toContain("Sell by Situation");
     expect(text).toContain("https://highlanderrei.com/sell/surprise");
     expect(text).toContain("https://highlanderrei.com/sell/queen-creek");
     expect(text).toContain("https://highlanderrei.com/sell/san-tan-valley");
@@ -208,5 +218,41 @@ describe("Arizona SEO foundations", () => {
     const files = roots.flatMap((root) => (statSync(root).isDirectory() ? walk(root) : [root]));
     const offenders = files.filter((file) => /Dallas|dallas-tx|DFW/.test(readFileSync(file, "utf8")));
     expect(offenders).toEqual([]);
+  });
+
+  it("adds HowTo schema for the sell-fast guide and keeps tenant guidance informational", () => {
+    const fast = SELLER_GUIDES.find((guide) => guide.slug === "how-to-sell-a-house-fast-in-arizona");
+    const tenants = SELLER_GUIDES.find((guide) => guide.slug === "selling-rental-house-with-tenants-arizona");
+    expect(fast?.howTo?.steps.length).toBeGreaterThan(3);
+    const howTo = howToJsonLd({ ...fast!.howTo!, path: fast!.path });
+    expect(howTo["@type"]).toBe("HowTo");
+    expect(howTo.step).toHaveLength(fast!.howTo!.steps.length);
+    expect(tenants?.disclaimer).toMatch(/Arizona Residential Landlord and Tenant Act/);
+    expect(tenants?.disclaimer).toMatch(/not legal advice/i);
+  });
+
+  it("wires sticky mobile seller CTAs, next/image heroes, and cash-offer form anchors", () => {
+    const layout = readFileSync(path.resolve("app/(public)/layout.tsx"), "utf8");
+    const cta = readFileSync(path.resolve("components/seo/MobileSellerCta.tsx"), "utf8");
+    const landing = readFileSync(path.resolve("components/seo/LandingView.tsx"), "utf8");
+    const guide = readFileSync(path.resolve("components/seo/GuideView.tsx"), "utf8");
+    const hero = readFileSync(path.resolve("components/seo/SellerHeroImage.tsx"), "utf8");
+    const home = readFileSync(path.resolve("app/(public)/HomeView.tsx"), "utf8");
+    expect(layout).toContain("MobileSellerCta");
+    expect(cta).toContain("CONTACT.phoneHref");
+    expect(readFileSync(path.resolve("lib/site/contact.ts"), "utf8")).toContain("tel:+14809192344");
+    expect(cta).toContain("Get My Cash Offer");
+    expect(cta).toContain("buildOfferUrl");
+    expect(hero).toContain('from "next/image"');
+    expect(hero).toContain("loading={preload ? undefined : \"lazy\"}");
+    expect(landing).toContain("SellerHeroImage");
+    expect(landing).toContain("CASH_OFFER_FORM_ID");
+    expect(guide).toContain("/sell/cash");
+    expect(guide).toContain("SellerLeadForm");
+    expect(home).toContain("preload");
+    expect(home).toContain('formId="cash-offer-form"');
+    expect(isSellerPath("/sell/phoenix")).toBe(true);
+    expect(isSellerPath("/buy")).toBe(false);
+    expect(sellerSourceFromPath("/sell/foreclosure")).toEqual({ landing: "/sell/foreclosure", sourceSlug: "foreclosure" });
   });
 });

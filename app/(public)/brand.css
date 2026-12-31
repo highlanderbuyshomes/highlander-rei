@@ -107,7 +107,76 @@
   font-weight: 650;
   line-height: 1.04 !important;
 }
+.seller-simple-hero { padding: 72px 48px 80px; }
+@media (max-width: 600px) {
+  .seller-simple-hero { padding: 28px 16px 32px !important; }
+}
+.seller-hero-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 180px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #13261c;
+}
+.seller-hero-image img { object-fit: cover; }
+#cash-offer-form { scroll-margin-top: 88px; }
+.hl-address { min-height: 64px; }
+.seller-lead-form { min-height: 420px; }
+.mobile-seller-cta { display: none; }
 @media (max-width: 600px) {
   .hl-public main h1:not(.hl-intro h1) { font-size: clamp(27px, 8vw, 44px) !important; }
   .hl-public main h2 { overflow-wrap: anywhere; }
+  .hl-address { min-height: 118px; }
+}
+@media (max-width: 900px) {
+  .hl-public:has(.mobile-seller-cta) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .hl-public:has(.mobile-seller-cta) .site-footer {
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-seller-cta {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(15, 29, 22, 0.96);
+    border-top: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.18);
+  }
+  .mobile-seller-cta-call,
+  .mobile-seller-cta-offer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    font-family: inherit;
+  }
+  .mobile-seller-cta-call {
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    background: transparent;
+  }
+  .mobile-seller-cta-offer {
+    color: #fff;
+    border: 0;
+    background: var(--blue);
+    cursor: pointer;
+  }
+  body:has(.mobile-seller-cta) #lc_text-widget,
+  body:has(.mobile-seller-cta) .lc_text-widget,
+  body:has(.mobile-seller-cta) iframe[title*="chat" i] {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import GuideView from "@/components/seo/GuideView";
-import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd } from "@/lib/seo/jsonld";
+import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, howToJsonLd } from "@/lib/seo/jsonld";
 import { getSellerGuide, SELLER_GUIDES } from "@/lib/seo/guides";
 import { pageMetadata } from "@/lib/seo/metadata";
 
@@ -39,6 +39,7 @@ export default async function SellerGuidePage({ params }: Props) {
         ])}
       />
       <JsonLd data={articleJsonLd({ title: guide.h1, description: guide.description, path: guide.path })} />
+      {guide.howTo ? <JsonLd data={howToJsonLd({ ...guide.howTo, path: guide.path })} /> : null}
       <JsonLd data={faqPageJsonLd(guide.faqs)} />
       <GuideView guide={guide} />
     </>

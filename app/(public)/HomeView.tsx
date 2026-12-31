@@ -461,11 +461,11 @@ export default function HomePage() {
           <div className="hl-markets">{t.hero.badge}</div>
           <h1>{t.hero.h1[0]} <em>{t.hero.h1[1]}</em> {t.hero.h1[2]}</h1>
           <p>{t.hero.sub}</p>
-          <AddressOfferForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} landing="/" sourceSlug="home" />
+          <AddressOfferForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} landing="/" sourceSlug="home" formId="cash-offer-form" />
           <small>{t.hero.trust}</small>
         </div>
         <div className="hl-home">
-          <Image src="/brand/home.webp" fill loading="eager" fetchPriority="high" sizes="(max-width: 850px) 100vw, (max-width: 1400px) 45vw, 620px" alt="Arizona home" />
+          <Image src="/brand/home.webp" fill preload sizes="(max-width: 850px) 92vw, (max-width: 1400px) 45vw, 620px" alt="Arizona home" />
         </div>
       </section>
 
@@ -512,7 +512,7 @@ export default function HomePage() {
         <div className="how-steps">
           {t.how.steps.map((step, i) => (
             <div key={i} className="how-step">
-              <div style={{ fontFamily: "var(--font-display)", fontSize: "64px", color: "rgba(0,0,0,0.04)", lineHeight: 1, marginBottom: "-10px" }}>{step.n}</div>
+              <div aria-hidden="true" style={{ fontFamily: "var(--font-display)", fontSize: "64px", color: "rgba(2,40,24,0.28)", lineHeight: 1, marginBottom: "-10px" }}>{step.n}</div>
               <div className="step-circle" style={{ width: "40px", height: "40px", background: "var(--blue)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "16px" }}>
                 <span style={{ fontFamily: "var(--font-display)", fontSize: "18px", color: "var(--white)" }}>{i + 1}</span>
               </div>
@@ -548,7 +548,7 @@ export default function HomePage() {
       {/* ── SITUATIONS ────────────────────────────────────────── */}
       <section className="situations-section">
         <div style={{ textAlign: "center" }}>
-          <span style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "2px", color: "rgba(255,255,255,0.4)", marginBottom: "12px" }}>{t.situations.label}</span>
+          <span style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "2px", color: "rgba(255,255,255,0.78)", marginBottom: "12px" }}>{t.situations.label}</span>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 4vw, 48px)", color: "var(--white)", letterSpacing: "2px", lineHeight: 1, textTransform: "uppercase" }}>
             {t.situations.h2}
           </h2>
@@ -601,7 +601,7 @@ export default function HomePage() {
       <section className="faq-section" style={{ background: "var(--off-white)" }}>
         <div style={{ textAlign: "center" }}>
           <span style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "2px", color: "var(--blue)", marginBottom: "12px" }}>
-            {lang === "es" ? "Zonas de Arizona" : "Arizona service areas"}
+            {lang === "es" ? "Vender por ciudad" : "Sell by City"}
           </span>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(24px, 4vw, 52px)", color: "var(--black)", letterSpacing: "2px", lineHeight: 1, textTransform: "uppercase" }}>
             {lang === "es" ? "COMPRAMOS EN EL VALLE Y TUCSON." : "WE BUY ACROSS THE VALLEY AND TUCSON."}
@@ -614,8 +614,13 @@ export default function HomePage() {
             </Link>
           ))}
           <Link href="/sell/areas" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
-            {lang === "es" ? "Todas las zonas" : "All service areas"}
+            {lang === "es" ? "Vender por ciudad" : "Sell by City"}
           </Link>
+        </div>
+        <div style={{ textAlign: "center", marginTop: "36px" }}>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(22px, 3vw, 36px)", color: "var(--black)", letterSpacing: "1.4px", textTransform: "uppercase" }}>
+            {lang === "es" ? "Vender por situación" : "Sell by Situation"}
+          </h2>
         </div>
         <div style={{ maxWidth: "960px", margin: "18px auto 0", display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center" }}>
           {ALL_SITUATION_PAGES.map((item) => (
@@ -623,6 +628,9 @@ export default function HomePage() {
               {item.name[lang]}
             </Link>
           ))}
+          <Link href="/sell/situations" style={{ padding: "8px 12px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "12.5px", fontWeight: 600 }}>
+            {lang === "es" ? "Vender por situación" : "Sell by Situation"}
+          </Link>
         </div>
       </section>
 
@@ -689,7 +697,7 @@ export default function HomePage() {
         <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(36px, 7vw, 80px)", color: "var(--white)", letterSpacing: "2px", lineHeight: 0.92, textTransform: "uppercase", marginBottom: "20px" }}>
           {t.cta.h2[0]}<br />{t.cta.h2[1]}
         </h2>
-        <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.45)", maxWidth: "400px", margin: "0 auto 32px", lineHeight: 1.65 }}>
+        <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.78)", maxWidth: "400px", margin: "0 auto 32px", lineHeight: 1.65 }}>
           {t.cta.sub}
         </p>
         <div style={{ maxWidth: "560px", margin: "0 auto" }}>

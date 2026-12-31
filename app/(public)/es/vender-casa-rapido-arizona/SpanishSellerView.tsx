@@ -22,7 +22,7 @@ const SITUATIONS = [
 export default function SpanishSellerView({ faqs }: { faqs: FaqItem[] }) {
   return (
     <>
-      <section style={{ background: "var(--near-black)", padding: "72px 48px 80px" }}>
+      <section className="seller-simple-hero" style={{ background: "var(--near-black)", padding: "72px 48px 80px" }}>
         <div style={{ maxWidth: "860px", margin: "0 auto" }}>
           <span className="section-label" style={{ color: "rgba(100,150,255,0.75)" }}>Phoenix · West Valley · Tucson</span>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(34px, 6vw, 60px)", color: "var(--white)", letterSpacing: "1.4px", lineHeight: 1.05, textTransform: "uppercase", marginBottom: "18px" }}>
@@ -33,7 +33,7 @@ export default function SpanishSellerView({ faqs }: { faqs: FaqItem[] }) {
           <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.62)", lineHeight: 1.8, marginBottom: "28px" }}>
             Si necesitas vender en Phoenix, el West Valley o Tucson, te hacemos una oferta en efectivo. Sin comisiones, sin reparaciones y con cierre a tu ritmo. Hablamos español.
           </p>
-          <AddressOfferForm placeholder="Escribe la dirección de tu casa..." cta="Quiero mi oferta" landing="/es/vender-casa-rapido-arizona" sourceSlug="es-vender-casa-rapido-arizona" />
+          <AddressOfferForm placeholder="Escribe la dirección de tu casa..." cta="Quiero mi oferta" landing="/es/vender-casa-rapido-arizona" sourceSlug="es-vender-casa-rapido-arizona" formId="cash-offer-form" />
           <div style={{ marginTop: "16px" }}>
             <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>Llama al {CONTACT.phone}</a>
           </div>

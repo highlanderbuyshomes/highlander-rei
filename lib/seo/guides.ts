@@ -1,7 +1,14 @@
 import type { FaqItem } from "./jsonld";
 import type { Localized } from "./types";
+import { PHASE5_GUIDES } from "./guides-phase5";
 
 export type GuideSection = { title: string; body: string[] };
+
+export type GuideHowTo = {
+  name: string;
+  description: string;
+  steps: { name: string; text: string }[];
+};
 
 export type SellerGuide = {
   slug: string;
@@ -14,6 +21,8 @@ export type SellerGuide = {
   sections: GuideSection[];
   faqs: FaqItem[];
   relatedPaths: { href: string; label: string }[];
+  disclaimer?: string;
+  howTo?: GuideHowTo;
 };
 
 export const GUIDE_DISCLAIMER =
@@ -218,6 +227,7 @@ export const SELLER_GUIDES: SellerGuide[] = [
       { href: "/sell/phoenix", label: "Sell in Phoenix" },
     ],
   },
+  ...PHASE5_GUIDES,
 ];
 
 export function getSellerGuide(slug: string): SellerGuide | undefined {
