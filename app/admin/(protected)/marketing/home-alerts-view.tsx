@@ -11,7 +11,7 @@ import { homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, send
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
-type Listing = { mls: string | null; address: string | null; price: number | null; status: string; link: string };
+type Listing = { mls: string | null; address: string | null; price: number | null; status: string; link: string; photo?: string | null; facts?: string };
 
 export type ActivityRow = Listing & { buyerId: string; name: string; kind: "view" | "save" | "pass" | "open" | "share"; at: string };
 
@@ -35,6 +35,8 @@ export type HomeAlertRow = {
     lastSeenAt: string | null;
     lastAlertAt: string | null;
     views: number;
+    /** Times they opened their page. */
+    visits: number;
     saved: number;
     passed: number;
     link: string;
@@ -189,7 +191,7 @@ function Toggle<T extends string>({ value, options, onChange, label }: { value: 
 }
 
 /** A round icon button that opens a floating card (closes on outside click or Escape). */
-function IconPop({ label, icon, badge, tone = "plain", disabled, width = "w-80", children }: { label: string; icon: React.ReactNode; badge?: number; tone?: "plain" | "on" | "rose"; disabled?: boolean; width?: string; children: (close: () => void) => React.ReactNode }) {
+function IconPop({ label, icon, badge, tone = "plain", disabled, width = "w-80", modal, children }: { label: string; icon: React.ReactNode; badge?: number; tone?: "plain" | "on" | "rose"; disabled?: boolean; width?: string; modal?: boolean; children: (close: () => void) => React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -211,7 +213,15 @@ function IconPop({ label, icon, badge, tone = "plain", disabled, width = "w-80",
         {icon}
         {badge ? <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ink px-1 text-[10px] font-semibold tabular-nums text-white">{badge}</span> : null}
       </button>
-      {open && (
+      {open && modal && (
+        // A big card in the middle of the screen (too wide to hang off a small icon).
+        <div onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)} className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-ink/25 p-4 pt-[6vh] sm:p-8 sm:pt-[8vh]">
+          <div role="dialog" aria-label={label} className="w-full max-w-5xl overflow-hidden rounded-2xl border border-line bg-white text-ink shadow-[0_30px_80px_-20px_rgba(16,24,40,0.45)]">
+            {children(() => setOpen(false))}
+          </div>
+        </div>
+      )}
+      {open && !modal && (
         <div role="dialog" aria-label={label} className={`absolute right-0 z-30 mt-2 ${width} max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-[0_16px_40px_-10px_rgba(16,24,40,0.28)]`}>
           {children(() => setOpen(false))}
         </div>
@@ -286,6 +296,148 @@ function HomeLine({ h, right }: { h: Listing; right: React.ReactNode }) {
         <span className="shrink-0 text-right text-xs text-muted">{right}</span>
       </a>
     </li>
+  );
+}
+
+type Portal = NonNullable<HomeAlertRow["portal"]>;
+
+/** One home as a photo tile, with what the buyer did with it. */
+function HomeTile({ h, tags }: { h: Listing; tags: React.ReactNode }) {
+  return (
+    <a href={h.link} target="_blank" rel="noopener" className="group block overflow-hidden rounded-xl border border-line bg-white transition hover:border-ink/25 hover:shadow-sm">
+      <div className="relative aspect-[4/3] bg-canvas">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {h.photo ? <img src={h.photo} alt="" loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-muted">No photo</div>}
+        <div className="absolute left-2 top-2 flex flex-wrap gap-1">{tags}</div>
+      </div>
+      <div className="px-3 py-2.5">
+        <div className="text-sm font-semibold tabular-nums text-ink">{h.price != null ? money(h.price) : "—"}</div>
+        <div className="truncate text-xs text-ink/80">{h.address ?? `MLS #${h.mls}`}</div>
+        {h.facts && <div className="truncate text-xs text-muted">{h.facts}</div>}
+      </div>
+    </a>
+  );
+}
+
+const Tag = ({ tone, children }: { tone: "rose" | "navy" | "teal"; children: React.ReactNode }) => (
+  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm ${tone === "rose" ? "bg-rose-600 text-white" : tone === "navy" ? "bg-navy text-white" : "bg-teal-600 text-white"}`}>{children}</span>
+);
+
+/**
+ * Everything a buyer did on their page, big enough to read: what they love (hearts, and homes they keep
+ * reopening or shared), what they keep coming back to, and what they sent to someone.
+ */
+function ActivityPanel({ name, p, live, onClose }: { name: string; p: Portal; live: boolean; onClose: () => void }) {
+  const first = name.split(" ")[0];
+  const views = new Map(p.viewed.map((v) => [v.mls, v]));
+  const hearted = new Set(p.hearts.map((h) => h.mls));
+  const sharedCount = new Map<string, number>();
+  for (const s of p.shares) sharedCount.set(s.mls, (sharedCount.get(s.mls) ?? 0) + 1);
+  // Their favorites, strongest signal first: a heart, a share, then each extra look.
+  const all = new Map<string, Listing>();
+  for (const h of [...p.hearts, ...p.viewed, ...p.shares]) if (h.mls && !all.has(h.mls)) all.set(h.mls, h);
+  const score = (m: string) => (hearted.has(m) ? 5 : 0) + (sharedCount.get(m) ?? 0) * 4 + Math.max(0, (views.get(m)?.count ?? 0) - 1) * 2;
+  const loves = [...all.keys()].filter((m) => score(m) > 0).sort((a, b) => score(b) - score(a)).slice(0, 8);
+  const comeBack = [...p.viewed].sort((a, b) => b.count - a.count || b.at.localeCompare(a.at));
+  const tagsFor = (m: string) => (
+    <>
+      {hearted.has(m) && <Tag tone="rose">♥ Hearted</Tag>}
+      {(views.get(m)?.count ?? 0) > 1 && <Tag tone="navy">{views.get(m)!.count} views</Tag>}
+      {sharedCount.has(m) && <Tag tone="teal">Shared{sharedCount.get(m)! > 1 ? ` ×${sharedCount.get(m)}` : ""}</Tag>}
+    </>
+  );
+  const stats: [string, string | number][] = [
+    ["Last visit", live ? "Now" : p.lastSeenAt ? ago(p.lastSeenAt) : "Never"],
+    ["Visits", p.visits],
+    ["Homes viewed", p.viewed.length],
+    ["Hearted", p.hearts.length],
+    ["Shared", p.shares.length],
+    ["Not for me", p.passed],
+  ];
+  const col = "min-w-0 rounded-xl border border-line";
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+        <div>
+          <div className="text-lg font-semibold text-ink">{name}&apos;s activity</div>
+          <div className="text-sm text-muted">What {first} loves, keeps coming back to, and shares.</div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
+          <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-px border-b border-line bg-line sm:grid-cols-6">
+        {stats.map(([k, v]) => (
+          <div key={k} className="bg-white px-5 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{k}</div>
+            <div className={`mt-0.5 text-xl font-semibold tabular-nums ${k === "Last visit" && live ? "text-emerald-600" : "text-ink"}`}>{v}</div>
+          </div>
+        ))}
+      </div>
+      <div className="max-h-[70vh] space-y-6 overflow-y-auto px-6 py-5">
+        <section>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h3 className="text-sm font-semibold text-ink">What {first} really likes</h3>
+            <span className="text-xs text-muted">Hearts, shares and repeat looks, strongest first</span>
+          </div>
+          {loves.length ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{loves.map((m) => <HomeTile key={m} h={all.get(m)!} tags={tagsFor(m)} />)}</div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">Nothing stands out yet. Hearts, shares and homes they reopen show up here.</div>
+          )}
+        </section>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <section className={col}>
+            <div className={popHead}>
+              <span className={popTitle}>Keeps coming back to</span>
+              <span className="text-xs text-muted">{comeBack.length}</span>
+            </div>
+            {comeBack.length ? (
+              <ul className="max-h-80 divide-y divide-line overflow-y-auto">
+                {comeBack.map((h) => <HomeLine key={h.mls} h={h} right={<><span className={`block font-semibold ${h.count > 1 ? "text-navy" : ""}`}>{h.count} view{h.count === 1 ? "" : "s"}</span>{ago(h.at)}</>} />)}
+              </ul>
+            ) : emptyLine("No homes viewed yet.")}
+          </section>
+          <section className={col}>
+            <div className={popHead}>
+              <span className={popTitle}>Hearted</span>
+              <span className="text-xs text-muted">{p.hearts.length}</span>
+            </div>
+            {p.hearts.length ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul> : emptyLine("No hearts yet.")}
+          </section>
+          <section className={col}>
+            <div className={popHead}>
+              <span className={popTitle}>Shared</span>
+              <span className="text-xs text-muted">{p.shares.length}</span>
+            </div>
+            {p.shares.length ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{p.shares.map((h, i) => <HomeLine key={`${h.mls}-${i}`} h={h} right={<>{ago(h.at)}{h.who && <span className="block">by {h.who}</span>}</>} />)}</ul> : emptyLine("Nothing shared yet.")}
+          </section>
+        </div>
+        <section className={col}>
+          <div className={popHead}>
+            <span className={popTitle}>Also on this link</span>
+            <span className="text-xs text-muted">{p.optedInAt ? `${first} opted in ${ago(p.optedInAt).toLowerCase()}` : "Not opted in yet"}</span>
+          </div>
+          {p.members.length ? (
+            <ul className="divide-y divide-line">
+              {p.members.map((m) => (
+                <li key={m.id} className="px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-sm font-medium text-ink">{m.name}</span>
+                    <span className="shrink-0 text-xs text-muted">joined {ago(m.createdAt).toLowerCase()}</span>
+                  </div>
+                  <div className="truncate text-xs text-muted">{[m.phone, m.email, m.inGhl ? "in GHL" : null].filter(Boolean).join(" · ")}</div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    <span className="text-rose-600">♥ {m.hearts.length}</span> · {m.passed} not for me{m.lastSeenAt ? ` · last seen ${ago(m.lastSeenAt).toLowerCase()}` : ""}
+                  </div>
+                  {m.hearts.length > 0 && <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">{m.hearts.slice(0, 8).map((h) => <HomeTile key={h.mls} h={h} tags={<Tag tone="rose">♥ {m.name.split(" ")[0]}</Tag>} />)}</div>}
+                </li>
+              ))}
+            </ul>
+          ) : emptyLine("Nobody else yet. If they share their link, whoever opts in shows here.")}
+        </section>
+      </div>
+    </div>
   );
 }
 
@@ -776,49 +928,8 @@ export function HomeAlertsView({
                           </>
                         )}
                       </IconPop>
-                      <IconPop label="Their activity" icon={<Svg>{PULSE}</Svg>} tone={now ? "on" : "plain"} width="w-96">
-                        {() => (
-                          <div className="max-h-[26rem] overflow-y-auto">
-                            <div className={popHead}>
-                              <span className={popTitle}>Viewed</span>
-                              <span className="text-xs text-muted">{p ? `Last visit ${now ? "now" : ago(p.lastSeenAt).toLowerCase()}` : ""}</span>
-                            </div>
-                            {p?.viewed.length ? <ul className="divide-y divide-line">{p.viewed.map((h) => <HomeLine key={h.mls} h={h} right={<>{ago(h.at)}{h.count > 1 && <span className="block">{h.count} views</span>}</>} />)}</ul> : emptyLine("No homes viewed yet.")}
-                            <div className={`${popHead} border-t`}>
-                              <span className={popTitle}>Hearted</span>
-                              <span className="text-xs text-muted">{p?.hearts.length ?? 0}</span>
-                            </div>
-                            {p?.hearts.length ? <ul className="divide-y divide-line">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul> : emptyLine("No hearts yet.")}
-                            <div className={`${popHead} border-t`}>
-                              <span className={popTitle}>Shared</span>
-                              <span className="text-xs text-muted">{p?.shares.length ?? 0}</span>
-                            </div>
-                            {p?.shares.length ? <ul className="divide-y divide-line">{p.shares.map((h, i) => <HomeLine key={`${h.mls}-${i}`} h={h} right={<>{ago(h.at)}{h.who && <span className="block">by {h.who}</span>}</>} />)}</ul> : emptyLine("Nothing shared yet.")}
-                            <div className={`${popHead} border-t`}>
-                              <span className={popTitle}>Also on this link</span>
-                              <span className="text-xs text-muted">{p?.optedInAt ? `${r.name.split(" ")[0]} opted in ${ago(p.optedInAt).toLowerCase()}` : "Not opted in yet"}</span>
-                            </div>
-                            {p?.members.length ? (
-                              <ul className="divide-y divide-line">
-                                {p.members.map((m) => (
-                                  <li key={m.id} className="px-4 py-2.5">
-                                    <div className="flex items-baseline justify-between gap-3">
-                                      <span className="truncate text-sm font-medium text-ink">{m.name}</span>
-                                      <span className="shrink-0 text-xs text-muted">joined {ago(m.createdAt).toLowerCase()}</span>
-                                    </div>
-                                    <div className="truncate text-xs text-muted">{[m.phone, m.email, m.inGhl ? "in GHL" : null].filter(Boolean).join(" · ")}</div>
-                                    <div className="mt-0.5 text-xs text-muted">
-                                      <span className="text-rose-600">♥ {m.hearts.length}</span> · {m.passed} not for me{m.lastSeenAt ? ` · last seen ${ago(m.lastSeenAt).toLowerCase()}` : ""}
-                                    </div>
-                                    {m.hearts.length > 0 && <ul className="-mx-4 mt-1 divide-y divide-line">{m.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul>}
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              emptyLine("Nobody else yet. If they share their link, whoever opts in shows here.")
-                            )}
-                          </div>
-                        )}
+                      <IconPop label="Their activity" icon={<Svg>{PULSE}</Svg>} tone={now ? "on" : "plain"} modal disabled={!p}>
+                        {(close) => p && <ActivityPanel name={r.name} p={p} live={!!now} onClose={close} />}
                       </IconPop>
                       <AlertsMenu
                         row={r}
