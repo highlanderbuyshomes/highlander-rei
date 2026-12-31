@@ -50,6 +50,7 @@ export function factsOf(r: Row): ListingFacts {
   const praw = (r.property.rawJson ?? {}) as Record<string, unknown>;
   const parking = [raw.ParkingFeatures, raw.ExteriorFeatures, raw.Fencing].flat().filter((v) => typeof v === "string").join(", ");
   const hoaMonthly = monthly(num(raw.AssociationFee), str(raw.AssociationFeeFrequency));
+  const landLease = raw.LandLeaseYN === true || praw.LandLeaseYN === true || /land lease|leasehold/i.test(str(raw.Ownership) || str(praw.Ownership));
   const pool = [raw.PoolPrivateYN, praw.PoolPrivateYN, raw.PrivatePoolYN, praw.PrivatePoolYN].some((v) => v === true || v === "Y" || v === "Yes");
   return {
     mls: r.mlsNumber,
@@ -73,6 +74,8 @@ export function factsOf(r: Row): ListingFacts {
     garage: num(raw.GarageSpaces),
     stories: num(raw.StoriesTotal) ?? num(praw.StoriesTotal) ?? num(raw.Stories),
     hoaMonthly,
+    landLease,
+    lotRent: landLease ? monthly(num(raw.LandLeaseAmount) ?? num(praw.LandLeaseAmount), str(raw.LandLeaseAmountFrequency)) : null,
     hoa: raw.AssociationYN === true || raw.AssociationYN === "Y" || hoaMonthly != null,
     carport: num(raw.CarportSpaces) ?? (/carport/i.test(parking) ? 1 : null),
     // ARMLS puts it in ParkingFeatures ("RV Gate"); older rows only have it in the remarks.
@@ -109,12 +112,8 @@ export async function homesFor(s: HomeSearch, opts: { since?: Date; limit?: numb
     orderBy: [{ listDate: "desc" }, { updatedAt: "desc" }],
     take: Math.min(400, (opts.limit ?? 60) * 3),
   });
-  // Leased land (park homes) isn't a home a retail buyer can finance.
-  const owned = rows.filter((r) => {
-    const raw = (r.rawJson ?? {}) as Record<string, unknown>;
-    return raw.LandLeaseYN !== true && !/land lease|leasehold/i.test(str(raw.Ownership));
-  });
-  return owned.map(factsOf).filter((l) => !misfit(l, s)).slice(0, opts.limit ?? 60);
+  // Leased land (park homes) only shows to buyers who picked mobile homes and lot rent: see misfit.
+  return rows.map(factsOf).filter((l) => !misfit(l, s)).slice(0, opts.limit ?? 60);
 }
 
 export async function homeByMls(mls: string): Promise<ListingFacts | null> {

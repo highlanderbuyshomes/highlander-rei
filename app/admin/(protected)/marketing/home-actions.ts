@@ -111,6 +111,9 @@ export async function saveHomeBuyBox(buyerId: string, contactId: string | null, 
     stories: extras.stories === "single" || extras.stories === "multi" ? extras.stories : "any",
     hoa: extras.hoa === "none" ? "none" : "any",
     hoaMax: count(extras.hoaMax),
+    land: extras.land === "owned" || extras.land === "lot_rent" ? extras.land : "any",
+    lotRentMin: count(extras.lotRentMin),
+    lotRentMax: count(extras.lotRentMax),
   };
   await saveBuyer(p.b);
   if (box) {

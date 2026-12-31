@@ -172,7 +172,9 @@ function NumberPicker({ value, numbers, disabled, onPick }: { value: string | nu
 const num = (n: number | null) => (n == null ? "" : n.toLocaleString("en-US"));
 const range = (lo: number | null, hi: number | null, f: (n: number) => string) =>
   lo != null && hi != null ? `${f(lo)}–${f(hi)}` : lo != null ? `${f(lo)}+` : hi != null ? `Up to ${f(hi)}` : "Any";
-const RETAIL_TYPES = ["Single family", "Townhome", "Condo"];
+const RETAIL_TYPES = ["Single family", "Townhome", "Condo", "Mobile home"];
+/** "Mobile home", "Manufactured", "Mfg/Mobile Housing"… */
+const isMobileType = (t: string) => /mobile|manufactured|mfg|modular|pre-?fab/i.test(t);
 
 function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
@@ -242,6 +244,10 @@ function BuyBoxCard({ box, extras: x, ready, onEdit }: { box: BuyBox; extras: Ex
   if (x.lotMin != null || x.lotMax != null) rows.push(["Lot (sq ft)", range(x.lotMin, x.lotMax, num)]);
   if (box.minYear != null) rows.push(["Built", `${box.minYear}+`]);
   if (box.propertyTypes.length) rows.push(["Type", box.propertyTypes.join(", ")]);
+  if (box.propertyTypes.some(isMobileType)) {
+    const rent = x.land !== "owned" && (x.lotRentMin != null || x.lotRentMax != null) ? ` ${range(x.lotRentMin, x.lotRentMax, (n) => money(n))}/mo` : "";
+    rows.push(["Land", x.land === "owned" ? "Owns the land" : x.land === "lot_rent" ? `Lot rent${rent}` : `Owned or lot rent${rent}`]);
+  }
   if (x.stories !== "any") rows.push(["Stories", x.stories === "single" ? "1 story" : "2+ story"]);
   if (x.garageMin != null) rows.push(["Garage", `${x.garageMin}+ spaces`]);
   if (x.hoa === "none") rows.push(["HOA", "No HOA"]);
@@ -401,6 +407,20 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
             </button>
           ))}
         </div>
+        {box.propertyTypes.some(isMobileType) && (
+          <div className="mt-3 space-y-3 rounded-lg border border-line bg-white/70 p-3">
+            <div>
+              <span className={fieldLabel}>Mobile home land</span>
+              <Toggle label="Mobile home land" value={ex.land} onChange={setX("land")} options={[["any", "Either"], ["owned", "Owns the land"], ["lot_rent", "Lot rent"]]} />
+            </div>
+            {ex.land !== "owned" && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <NumInput label="Min lot rent / month" value={ex.lotRentMin} onChange={setX("lotRentMin")} prefix="$" />
+                <NumInput label="Max lot rent / month" value={ex.lotRentMax} onChange={setX("lotRentMax")} prefix="$" />
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className="space-y-3 border-t border-line pt-3">
         <div className="text-xs font-semibold text-ink">Must haves</div>

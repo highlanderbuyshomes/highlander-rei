@@ -12,7 +12,7 @@ export const RAW_KEYS = [
 // what made a valley-wide sync outgrow the database. Only what the app reads
 // (search mapping, comps, distress remarks, listing identity) is persisted.
 const REMARK_KEYS = ["PublicRemarks", "Remarks", "MarketingRemarks", "description"];
-export const LAND_LEASE_KEYS = ["LandLeaseYN", "LandLeaseAmount", "Ownership"];
+export const LAND_LEASE_KEYS = ["LandLeaseYN", "LandLeaseAmount", "LandLeaseAmountFrequency", "Ownership"];
 const STORED_KEYS = new Set([
   ...RAW_KEYS,
   "ClosePrice",
