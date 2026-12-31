@@ -46,7 +46,7 @@ export default function HomeActions({ token, preview, mls, saved: wasSaved, pass
       </button>
     </div>
       {/* Share, right under the heart and "Not for me" (same as on the cards). */}
-      <ShareButton token={token} mls={mls} address={address} preview={preview} className="-mr-2" />
+      <ShareButton token={token} mls={mls} address={address} preview={preview} className="relative -mr-2" />
       {asking && (
         <OptInSheet
           token={token}
