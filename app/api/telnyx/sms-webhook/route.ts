@@ -72,18 +72,25 @@ export async function POST(request: Request) {
     }
   }
   // A buyer's text was already noted in GHL with its deal.
-  if (reply && !buyer && ghlConfig()) {
+  if (reply && !buyer) {
+    let contactId: string | null = null;
+    if (ghlConfig()) {
+      try {
+        contactId = (await findContact(reply.from, null)) ?? (await upsertContact({ name: "", phone: reply.from, source: "Telnyx text reply" }));
+        await Promise.all([
+          addContactNote(contactId, replyNote(reply)),
+          addTags(contactId, ["telnyx reply"]).catch(() => null),
+        ]);
+      } catch (e) {
+        // Answer 200 anyway: a retry would only add the same note twice once GHL recovers.
+        console.error("telnyx sms-webhook: couldn't log reply in GHL", e instanceof Error ? e.message : "unknown error");
+      }
+    }
     try {
-      const contactId = (await findContact(reply.from, null)) ?? (await upsertContact({ name: "", phone: reply.from, source: "Telnyx text reply" }));
-      await Promise.all([
-        addContactNote(contactId, replyNote(reply)),
-        addTags(contactId, ["telnyx reply"]).catch(() => null),
-        // In the Inbox (and the bell) on the board for the number they texted.
-        logTelnyxText({ contactId, name: "", from: reply.from, to: reply.to, text: reply.text, media: reply.media, messageId: reply.id }),
-      ]);
+      // In the Inbox (and the bell) on the board for the number they texted, with that line stored.
+      await logTelnyxText({ contactId, name: "", from: reply.from, to: reply.to, text: reply.text, media: reply.media, messageId: reply.id });
     } catch (e) {
-      // Answer 200 anyway: a retry would only add the same note twice once GHL recovers.
-      console.error("telnyx sms-webhook: couldn't log reply in GHL", e instanceof Error ? e.message : "unknown error");
+      console.error("telnyx sms-webhook: couldn't log reply locally", e instanceof Error ? e.message : "unknown error");
     }
   }
 

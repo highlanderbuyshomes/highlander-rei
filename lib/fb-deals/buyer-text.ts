@@ -26,6 +26,7 @@ export async function recordBuyerText(m: InboundText): Promise<boolean> {
 
   let contactId: string | null = null;
   let name = pretty(m.from);
+  let logged = false;
   if (ghlConfig()) {
     try {
       const found = await findContact(m.from, null);
@@ -38,9 +39,16 @@ export async function recordBuyerText(m: InboundText): Promise<boolean> {
         // The Buyers Inbox and the bell.
         logTelnyxText({ contactId, name: name === pretty(m.from) ? "" : name, from: m.from, to: m.to, text: m.text, media: m.media, messageId: m.id, card: false }),
       ]);
+      logged = true;
     } catch (e) {
       console.error("fb buyer text: couldn't log in GHL", e instanceof Error ? e.message : "unknown error");
     }
+  }
+  // Keep the local thread even when GHL is down, so the Buyer Lead Manager can still see the text.
+  if (!logged) {
+    await logTelnyxText({ contactId, name: name === pretty(m.from) ? "" : name, from: m.from, to: m.to, text: m.text, media: m.media, messageId: m.id, card: false }).catch((e) => {
+      console.error("fb buyer text: couldn't log locally", e instanceof Error ? e.message : "unknown error");
+    });
   }
 
   // One inquiry per buyer per day: follow-up texts go on the GHL contact, not as new rows.

@@ -1,5 +1,6 @@
 import { BRAND } from "./model";
 import { dealFor, dealsFor, inquiriesFor, markPosted, payloadFor, reportInquiry, type DealFilter } from "./grok-ops";
+import { getConversation, listInboundTexts, listMissedCalls, lookupLead, markHandled, sendBuyerSms, updateLead } from "./buyer-lead-ops";
 
 // Highlander's Grok connector: a small MCP server (JSON-RPC over HTTP, stateless, JSON replies).
 // Grok adds it as a custom connector with just a URL: https://highlanderrei.com/api/mcp/<GROK_API_SECRET>.
@@ -12,7 +13,13 @@ Deals here are homes Steven packaged for Facebook after the listing agent said i
 - Post the caption exactly as given. It ends with "Listing courtesy of <agent> with <brokerage>": that line must stay in every post, word for word, even if you shorten the rest.
 - After each post, call mark_posted with the group's name and the post's link.
 - Never give the street address in comments; give the area and ask buyers to text ${BRAND.phone} or leave their number.
-- Report every comment and message with report_inquiry, including any phone or email they share.`;
+- Report every comment and message with report_inquiry, including any phone or email they share.
+
+Buyer Lead Manager (${BRAND.phone} / +14809192344):
+- Poll list_missed_calls and list_inbound_texts with an ISO since timestamp. line defaults to +14809192344.
+- Look up the person with lookup_lead before treating them as an existing pipeline lead: the inbound webhook auto-creates a contact and a Facebook Post Lead card, often with no real last name yet.
+- Read the full thread with get_conversation. Reply with send_sms (from +14809192344). Never text someone who opted out or is on DND.
+- After collecting a last name or criteria, call update_contact. Mark a thread handled with mark_handled.`;
 
 type Tool = { name: string; description: string; inputSchema: Record<string, unknown>; annotations?: Record<string, unknown> };
 
@@ -67,6 +74,104 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: { status: { type: "string", enum: ["new", "all"] } } },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "list_missed_calls",
+    description: "Missed calls since an ISO timestamp, newest first. line defaults to +14809192344 (the public buyer number); pass line \"all\" for every Telnyx line. Each item has caller phone, name if known, time, receiving line, missed-call details, whether it was handled/replied, and GHL contact ID.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        since: { type: "string", description: "ISO-8601 timestamp; only calls at or after this time" },
+        line: { type: "string", description: "Receiving Telnyx number. Default +14809192344. Use \"all\" for every line." },
+        to: { type: "string", description: "Alias for line" },
+        limit: { type: "number", description: "Max items (default 50, max 200)" },
+      },
+      required: ["since"],
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "list_inbound_texts",
+    description: "Inbound texts since an ISO timestamp, newest first. line defaults to +14809192344; pass line \"all\" for every Telnyx line. Each item has sender phone, name if known, time, body, receiving line, whether it was handled/replied, and GHL contact ID.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        since: { type: "string", description: "ISO-8601 timestamp; only texts at or after this time" },
+        line: { type: "string", description: "Receiving Telnyx number. Default +14809192344. Use \"all\" for every line." },
+        to: { type: "string", description: "Alias for line" },
+        limit: { type: "number", description: "Max items (default 50, max 200)" },
+      },
+      required: ["since"],
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "get_conversation",
+    description: "Full conversation thread for a phone number or GHL contact ID: texts and calls, oldest first, both directions.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        phone: { type: "string", description: "The person's phone number" },
+        contact_id: { type: "string", description: "GHL contact ID" },
+      },
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "lookup_lead",
+    description: "Find a person by phone across Buyers, Sellers, Agent Outreach, Investors, and GHL. Returns name, email, pipeline, stage, notes/criteria, DND and SMS opt-out, open opportunity cards, when/how the contact and card were created, and whether they still need a real last name (auto-created Facebook Post Leads often don't have one yet).",
+    inputSchema: {
+      type: "object",
+      properties: { phone: { type: "string", description: "The person's phone number" } },
+      required: ["phone"],
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "update_contact",
+    description: "Update a contact's first name, last name, email, and notes/criteria in GHL and the local buyer profile.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        contact_id: { type: "string" },
+        phone: { type: "string", description: "Used to find the contact when contact_id is omitted" },
+        first_name: { type: "string" },
+        last_name: { type: "string" },
+        email: { type: "string" },
+        notes: { type: "string", description: "Buyer notes or criteria to store" },
+        criteria: { type: "string", description: "Alias for notes" },
+      },
+    },
+  },
+  {
+    name: "send_sms",
+    description: "Send an outbound SMS from +14809192344 (or another allowed Highlander Telnyx line) via Telnyx. Refuses STOP opt-outs and GHL DND. Saves the text on the local Inbox thread and in GHL.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        to: { type: "string", description: "Recipient phone" },
+        phone: { type: "string", description: "Alias for to" },
+        text: { type: "string" },
+        message: { type: "string", description: "Alias for text" },
+        from: { type: "string", description: "Sending Telnyx number. Default +14809192344." },
+        line: { type: "string", description: "Alias for from" },
+        contact_id: { type: "string" },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    name: "mark_handled",
+    description: "Mark a buyer thread or missed call as handled/read so it leaves the unread queue.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        phone: { type: "string" },
+        contact_id: { type: "string" },
+        activity_id: { type: "string", description: "A missed-call or text activity id" },
+        call_id: { type: "string", description: "Alias for activity_id" },
+      },
+    },
+  },
 ];
 
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
@@ -74,6 +179,7 @@ const ok = (id: Rpc["id"], result: unknown) => ({ jsonrpc: "2.0", id: id ?? null
 const fail = (id: Rpc["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 const text = (v: unknown, isError = false) => ({ content: [{ type: "text", text: typeof v === "string" ? v : JSON.stringify(v, null, 2) }], ...(isError ? { isError: true } : {}) });
 const s = (v: unknown) => (typeof v === "string" ? v : undefined);
+const toolResult = (r: unknown) => (r && typeof r === "object" && "error" in r ? text((r as { error: string }).error, true) : text(r));
 
 async function callTool(name: string, a: Record<string, unknown>, origin: string) {
   switch (name) {
@@ -99,6 +205,20 @@ async function callTool(name: string, a: Record<string, unknown>, origin: string
       const list = await inquiriesFor(s(a.status) === "all" ? "all" : "new");
       return text(list.length ? { inquiries: list.map((i) => ({ ...i, contactId: undefined })) } : "No new inquiries.");
     }
+    case "list_missed_calls":
+      return toolResult(await listMissedCalls(a));
+    case "list_inbound_texts":
+      return toolResult(await listInboundTexts(a));
+    case "get_conversation":
+      return toolResult(await getConversation(a));
+    case "lookup_lead":
+      return toolResult(await lookupLead(a));
+    case "update_contact":
+      return toolResult(await updateLead(a));
+    case "send_sms":
+      return toolResult(await sendBuyerSms(a));
+    case "mark_handled":
+      return toolResult(await markHandled(a));
   }
   return null;
 }
@@ -112,7 +232,7 @@ export async function handleRpc(m: Rpc, origin: string) {
       return ok(m.id, {
         protocolVersion: asked && SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "highlander-rei", title: "Highlander REI deals", version: "1.0.0" },
+        serverInfo: { name: "highlander-rei", title: "Highlander REI deals", version: "1.1.0" },
         instructions: INSTRUCTIONS,
       });
     }

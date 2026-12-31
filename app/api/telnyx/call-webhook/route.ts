@@ -6,6 +6,8 @@ import { findContact } from "@/lib/hub/ghl-pipeline";
 import { callEvent, verifyTelnyx, type CallEvent } from "@/lib/hub/telnyx-inbound";
 import { answerCall, hangupCall, speak, spokenNumber, transferToCell } from "@/lib/hub/telnyx-calls";
 import { logMissedCall } from "@/lib/hub/telnyx-activity";
+import { addToNewLead } from "@/lib/hub/ghl-pipeline";
+import { FB_LEAD_SOURCE, toFbNumber } from "@/lib/fb-deals/model";
 
 // Call Control events for Highlander's Telnyx numbers. The Call Control application's webhook points here,
 // and calls Highlander places set it as their webhook_url (lib/hub/telnyx-calls.ts).
@@ -26,15 +28,22 @@ async function ownerCell() {
 
 async function missed(caller: string, line: string | null, sessionId: string) {
   let contactId: string | null = null;
+  const fb = toFbNumber(line);
   if (ghlConfig()) {
     try {
-      contactId = (await findContact(caller, null)) ?? (await upsertContact({ name: "", phone: caller, source: "Telnyx missed call" }));
+      contactId = (await findContact(caller, null)) ?? (await upsertContact({ name: "", phone: caller, source: fb ? FB_LEAD_SOURCE : "Telnyx missed call" }));
     } catch (e) {
       console.error("telnyx call-webhook: couldn't find the caller in GHL", e instanceof Error ? e.message : "unknown error");
     }
   }
-  const note = await logMissedCall({ contactId, name: "", from: caller, to: line, sessionId });
-  if (contactId) await Promise.all([addContactNote(contactId, note).catch(() => null), addTags(contactId, ["missed call"]).catch(() => null)]);
+  const note = await logMissedCall({ contactId, name: "", from: caller, to: line, sessionId, card: !fb });
+  if (contactId) {
+    await Promise.all([
+      addContactNote(contactId, note).catch(() => null),
+      addTags(contactId, fb ? ["missed call", "buyer", "facebook deal"] : ["missed call"]).catch(() => null),
+      fb ? addToNewLead(contactId, caller, FB_LEAD_SOURCE).catch(() => null) : null,
+    ]);
+  }
 }
 
 async function handle(ev: CallEvent) {

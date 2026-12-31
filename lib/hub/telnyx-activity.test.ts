@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("./db", () => ({ sql: vi.fn(), kvGet: vi.fn(async () => null) }));
+vi.mock("./db", () => ({ sql: vi.fn(), kvGet: vi.fn(async () => null), ensureLineColumns: vi.fn(async () => {}) }));
 
 import { boardForRole, lineInfo } from "./telnyx-activity";
 import { spokenNumber } from "./telnyx-calls";
