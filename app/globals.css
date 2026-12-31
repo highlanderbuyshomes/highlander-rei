@@ -990,10 +990,3 @@ html.app-locked[data-kb] {
     text-align: center;
   }
 }
-
-/* Buyer home cards: a heart swipes the card right and it springs back (it stays in For you). */
-@keyframes swipe-nudge {
-  0% { transform: none; }
-  40% { transform: translateX(22%) rotate(7deg); }
-  100% { transform: none; }
-}

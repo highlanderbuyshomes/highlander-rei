@@ -101,7 +101,6 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
   const more = useRef<HTMLDivElement>(null);
   // Swipe motion: a passed card flies off left; a hearted one swipes right (and springs back if it stays in the tab).
   const [leaving, setLeaving] = useState<Record<string, "left" | "right">>({});
-  const [nudge, setNudge] = useState<string | null>(null);
   // The first heart or "Not for me" asks for name, phone and email; the tap waits and goes through after.
   const [optedIn, setOptedIn] = useState(wasIn);
   const [asking, setAsking] = useState<{ mls: string; kind: Kind } | null>(null);
@@ -116,15 +115,9 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
     if (!preview && !optedIn) return setAsking({ mls, kind });
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return act(mls, kind);
     const right = kind === "save" || kind === "unpass";
-    // Leaves this tab once the tap lands? (For you keeps hearted homes.)
-    const leaves = tab === "all" ? kind === "pass" : tab === "saved" ? kind === "unsave" || kind === "pass" : kind === "unpass" || kind === "save";
-    if (!leaves) {
-      if (kind === "save") {
-        setNudge(null);
-        requestAnimationFrame(() => setNudge(mls));
-      }
-      return act(mls, kind);
-    }
+    // Leaves this tab once the tap lands? (A heart moves the home from For you to Saved.)
+    const leaves = tab === "all" ? kind === "save" || kind === "pass" : tab === "saved" ? kind === "unsave" || kind === "pass" : kind === "unpass" || kind === "save";
+    if (!leaves) return act(mls, kind);
     setLeaving((l) => ({ ...l, [mls]: right ? "right" : "left" }));
     setTimeout(() => {
       act(mls, kind);
@@ -159,7 +152,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
   };
 
   const shown = useMemo(() => {
-    const list = homes.filter((h) => (tab === "saved" ? saved.includes(h.mls) : tab === "passed" ? passed.includes(h.mls) : !passed.includes(h.mls)));
+    const list = homes.filter((h) => (tab === "saved" ? saved.includes(h.mls) : tab === "passed" ? passed.includes(h.mls) : !passed.includes(h.mls) && !saved.includes(h.mls)));
     const by = { new: (a: FeedHome, b: FeedHome) => (b.listDate ?? "").localeCompare(a.listDate ?? ""), low: (a: FeedHome, b: FeedHome) => (a.price ?? 0) - (b.price ?? 0), high: (a: FeedHome, b: FeedHome) => (b.price ?? 0) - (a.price ?? 0) }[sort];
     return [...list].sort(by);
   }, [homes, tab, sort, saved, passed]);
@@ -172,7 +165,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
     return () => io.disconnect();
   }, [limit, shown.length]);
 
-  const count = { all: homes.filter((h) => !passed.includes(h.mls)).length, saved: homes.filter((h) => saved.includes(h.mls)).length, passed: homes.filter((h) => passed.includes(h.mls)).length };
+  const count = { all: homes.filter((h) => !passed.includes(h.mls) && !saved.includes(h.mls)).length, saved: homes.filter((h) => saved.includes(h.mls)).length, passed: homes.filter((h) => passed.includes(h.mls)).length };
   const tabs: [Tab, string][] = [["all", "For you"], ["saved", "Saved"], ["passed", "Passed"]];
 
   return (
@@ -190,8 +183,8 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
 
       {shown.length === 0 ? (
         <div className="mt-8 border border-[#e5e2dc] bg-[#f4f2ee] px-6 py-14 text-center">
-          <div className="[font-family:var(--font-sc-serif)] text-[28px]">{tab === "saved" ? "No saved homes yet" : tab === "passed" ? "Nothing passed on" : "No homes match right now"}</div>
-          <p className="mt-2 text-[14px] text-[#1a1a1a]/60">{tab === "all" ? `New listings show up here, and ${agentFirst} will email you when they do.` : "Tap the heart on a home to keep it here."}</p>
+          <div className="[font-family:var(--font-sc-serif)] text-[28px]">{tab === "saved" ? "No saved homes yet" : tab === "passed" ? "Nothing passed on" : count.saved + count.passed ? "You're all caught up" : "No homes match right now"}</div>
+          <p className="mt-2 text-[14px] text-[#1a1a1a]/60">{tab === "all" ? `${count.saved ? "Your hearted homes are in Saved. " : ""}New listings show up here, and ${agentFirst} will email you when they do.` : "Tap the heart on a home to keep it here."}</p>
         </div>
       ) : (
         <div className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -203,10 +196,9 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
             return (
               <article
                 key={h.mls}
-                onAnimationEnd={() => nudge === h.mls && setNudge(null)}
                 className={`group bg-transparent transition-[translate,rotate,opacity] duration-[380ms] ease-in ${
                   out === "right" ? "pointer-events-none translate-x-[115%] rotate-[14deg] opacity-0" : out === "left" ? "pointer-events-none -translate-x-[115%] -rotate-[14deg] opacity-0" : ""
-                } ${nudge === h.mls ? "animate-[swipe-nudge_520ms_cubic-bezier(.3,.7,.4,1)]" : ""}`}
+                }`}
               >
                 <div className="relative">
                   <a href={`/homes/${token}/${encodeURIComponent(h.mls)}${q}`} aria-label={`${h.address}, ${money(h.price)}`}>
