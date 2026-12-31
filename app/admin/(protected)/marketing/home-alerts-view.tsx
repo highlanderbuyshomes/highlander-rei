@@ -79,16 +79,81 @@ function KindIcon({ kind }: { kind: ActivityRow["kind"] }) {
   );
 }
 
-/** A native select that looks like the admin's inputs (its own chevron, no browser arrow). */
-function Select({ value, onChange, disabled, children, label }: { value: string; onChange: (v: string) => void; disabled?: boolean; children: React.ReactNode; label: string }) {
+const prettyNumber = (n: string) => n.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
+
+/** Pick the number texts come from: a clean list (name over number, check on the one in use). */
+function NumberPicker({ value, numbers, disabled, onPick }: { value: string | null; numbers: { number: string; label: string }[]; disabled?: boolean; onPick: (n: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const cur = numbers.find((n) => n.number === value);
   return (
-    <div className="relative">
-      <select aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={`${field} cursor-pointer appearance-none pr-9 disabled:cursor-default disabled:opacity-60`}>
-        {children}
-      </select>
-      <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled || !numbers.length}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex h-11 w-full items-center gap-3 rounded-lg border bg-white px-3 text-left transition-colors disabled:opacity-60 ${open ? "border-navy/40 ring-2 ring-navy/15" : "border-line hover:border-navy/30"}`}
+      >
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${cur ? "bg-navy/[0.07] text-navy" : "bg-amber-50 text-amber-600"}`} aria-hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          {cur ? (
+            <>
+              <span className="block truncate text-sm font-medium text-ink">{cur.label || "Telnyx number"}</span>
+              <span className="block text-xs tabular-nums text-muted">{prettyNumber(cur.number)}</span>
+            </>
+          ) : (
+            <span className="block text-sm text-muted">{numbers.length ? "Pick a number" : "No Telnyx numbers"}</span>
+          )}
+        </span>
+        <svg className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <ul role="listbox" className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_16px_40px_-10px_rgba(16,24,40,0.28)]">
+          {numbers.map((n) => {
+            const on = n.number === value;
+            return (
+              <li key={n.number}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  onClick={() => {
+                    setOpen(false);
+                    if (!on) onPick(n.number);
+                  }}
+                  className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-canvas ${on ? "bg-navy/[0.04]" : ""}`}
+                >
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-sm font-medium text-ink">{n.label || "Telnyx number"}</span>
+                    <span className="block text-xs tabular-nums text-muted">{prettyNumber(n.number)}</span>
+                  </span>
+                  {on && <span className="text-sm text-navy">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -524,26 +589,29 @@ export function HomeAlertsView({
             </span>
           )}
         </div>
-        <div className="grid gap-3 px-4 py-3 sm:grid-cols-3">
+        <div className="grid gap-4 px-4 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
-            <label className={fieldLabel}>Texts come from</label>
-            <Select label="Texts come from" value={textFrom ?? ""} disabled={!!busy || !numbers.length} onChange={(v) => run("settings", "from", () => setHomeTextFrom(v))}>
-              <option value="">{numbers.length ? "Pick a number…" : "No Telnyx numbers"}</option>
-              {numbers.map((n) => (
-                <option key={n.number} value={n.number}>
-                  {n.label ? `${n.label} · ` : ""}
-                  {n.number.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3")}
-                </option>
-              ))}
-            </Select>
+            <span className={fieldLabel}>Texts come from</span>
+            <NumberPicker value={textFrom} numbers={numbers} disabled={!!busy} onPick={(n) => run("settings", "from", () => setHomeTextFrom(n))} />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="test-email">Test emails go to</label>
-            <input id="test-email" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} className={field} type="email" />
-          </div>
-          <div>
-            <label className={fieldLabel} htmlFor="test-phone">Test texts go to</label>
-            <input id="test-phone" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} className={field} type="tel" />
+            <span className={fieldLabel}>Send tests to me at</span>
+            <div className="flex h-11 items-stretch divide-x divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15">
+              <label className="flex min-w-0 flex-[3] items-center gap-2 px-3">
+                <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-10 6L2 7" />
+                </svg>
+                <input aria-label="Test emails go to" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} type="email" placeholder="Email" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
+              </label>
+              <label className="flex min-w-0 flex-[2] items-center gap-2 px-3">
+                <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="6" y="2" width="12" height="20" rx="2" />
+                  <path d="M11 18h2" />
+                </svg>
+                <input aria-label="Test texts go to" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} type="tel" placeholder="Phone" className="min-w-0 flex-1 bg-transparent text-sm tabular-nums text-ink outline-none placeholder:text-muted" />
+              </label>
+            </div>
           </div>
         </div>
         {!textFrom && <div className="border-t border-line px-4 py-2.5 text-xs text-amber-700">Pick the number texts come from; until then alerts go by email only.</div>}
@@ -554,12 +622,7 @@ export function HomeAlertsView({
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Buyers */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
-            <span className="text-xs text-muted">
-              {rows.length} {rows.length === 1 ? "buyer" : "buyers"} at Lender Hand Off, Buyer Search, Offers or Under Contract with a buy box
-            </span>
-          </div>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
 
           {shown.length === 0 ? (
             <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>{q ? "No buyers match that search." : "No buyers here yet. Buyers show up once they reach Lender Hand Off (or later) on the Buyers pipeline and their buy box has a city or county."}</div>
