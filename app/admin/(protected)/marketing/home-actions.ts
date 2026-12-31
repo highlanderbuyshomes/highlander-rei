@@ -5,9 +5,10 @@ import { requireHubAdmin } from "@/lib/hub/auth";
 import { textLines } from "@/lib/hub/text-lines";
 import { buyerRecord, homeLink } from "@/lib/homes/portal";
 import { sendHomeLink } from "@/lib/homes/send";
+import { smsNumber } from "@/lib/homes/texts";
 import { saveBuyBox } from "../pipeline/_ui/dialer-actions";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
-import { ALERT_FREQUENCIES, channelsOf, ensureBuyer, getBuyer, homeAlertSettings, resetActivity, saveBuyer, saveHomeAlertSettings, type AlertChannel, type AlertFrequency } from "@/lib/homes/store";
+import { ALERT_FREQUENCIES, channelsOf, sendToOf, ensureBuyer, getBuyer, homeAlertSettings, resetActivity, saveBuyer, saveHomeAlertSettings, type AlertChannel, type AlertFrequency } from "@/lib/homes/store";
 
 const PATH = "/admin/marketing/homes";
 
@@ -50,7 +51,8 @@ export async function setHomeAlerts(buyerId: string, alerts: AlertFrequency): Pr
   if (!ALERT_FREQUENCIES.includes(alerts)) return { error: "Unknown alert setting." };
   const p = await portalFor(buyerId);
   if (!p) return { error: "That buyer isn't on the Buyers pipeline." };
-  if (alerts !== "off" && !p.rec.email && !p.rec.phone) return { error: "Add an email or phone for this buyer first." };
+  const to = sendToOf(p.b, p.rec);
+  if (alerts !== "off" && !to.email && !to.phone) return { error: "Add an email or phone for this buyer first." };
   p.b.alerts = alerts;
   await saveBuyer(p.b);
   revalidatePath(PATH);
@@ -91,4 +93,23 @@ export async function saveHomeBuyBox(buyerId: string, contactId: string | null, 
   if (r.error) return { error: r.error };
   revalidatePath(PATH);
   return { ok: true };
+}
+
+/** The email or phone alerts go to for this buyer (empty = back to the one on their GHL contact). Their GHL contact isn't changed. */
+export async function setHomeContact(buyerId: string, field: "email" | "phone", value: string): Promise<{ ok: true; value: string } | { error: string }> {
+  await requireHubAdmin();
+  if (field !== "email" && field !== "phone") return { error: "Unknown field." };
+  const v = value.trim();
+  if (v && field === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return { error: "That email doesn't look right." };
+  if (v && field === "phone" && !smsNumber(v)) return { error: "Enter a 10-digit US phone number." };
+  const p = await portalFor(buyerId);
+  if (!p) return { error: "That buyer isn't on the Buyers pipeline." };
+  const original = (field === "email" ? p.rec.email : p.rec.phone)?.trim() ?? "";
+  const next = { ...(p.b.sendTo ?? {}) };
+  if (!v || v === original) delete next[field];
+  else next[field] = v;
+  p.b.sendTo = next.email || next.phone ? next : undefined;
+  await saveBuyer(p.b);
+  revalidatePath(PATH);
+  return { ok: true, value: sendToOf(p.b, p.rec)[field] };
 }

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill, seg, segItem } from "../_ui/look";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
-import { homePortalLink, resetHomeActivity, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
+import { homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
@@ -17,6 +17,8 @@ export type HomeAlertRow = {
   name: string;
   email: string;
   phone: string;
+  /** True when the email / phone was changed here (alerts only; the GHL contact keeps its own). */
+  custom: { email: boolean; phone: boolean };
   /** Buyers-pipeline stage (Lender Hand Off, Buyer Search, Offers, Under Contract). */
   stage: string;
   search: string;
@@ -299,6 +301,74 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
   );
 }
 
+/** The email or phone alerts go to: click to change it (just for alerts), Enter or Save to keep it. */
+function ContactField({ buyerId, field, value, custom, onNote }: { buyerId: string; field: "email" | "phone"; value: string; custom: boolean; onNote: (n: { ok: boolean; text: string }) => void }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [pending, start] = useTransition();
+  const label = field === "email" ? "Email" : "Phone";
+  const save = () =>
+    start(async () => {
+      const r = await setHomeContact(buyerId, field, draft);
+      if ("error" in r) return onNote({ ok: false, text: r.error });
+      setEditing(false);
+      onNote({ ok: true, text: `${label} for alerts ${r.value ? `is now ${r.value}` : "cleared"}.` });
+      router.refresh();
+    });
+  if (editing)
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <input
+          autoFocus
+          type={field === "email" ? "email" : "tel"}
+          value={draft}
+          disabled={pending}
+          placeholder={field === "email" ? "name@example.com" : "(602) 555-0100"}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+            if (e.key === "Escape") {
+              setDraft(value);
+              setEditing(false);
+            }
+          }}
+          className={`${field === "email" ? "w-56" : "w-36"} h-7 rounded-md border border-navy/30 bg-white px-2 text-xs text-ink outline-none focus:ring-2 focus:ring-navy/15`}
+        />
+        <button type="button" onClick={save} disabled={pending} className="h-7 rounded-md bg-navy px-2 text-xs font-medium text-white disabled:opacity-50">
+          {pending ? "Saving…" : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(value);
+            setEditing(false);
+          }}
+          className="text-xs text-muted hover:text-ink"
+        >
+          Cancel
+        </button>
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setDraft(value);
+        setEditing(true);
+      }}
+      title={`Change the ${field} alerts go to${custom ? " (changed here; the GHL contact keeps its own)" : ""}`}
+      className="group inline-flex max-w-full items-center gap-1 rounded text-muted hover:text-navy"
+    >
+      <span className={`truncate ${value ? "" : "italic"} underline decoration-dotted decoration-line underline-offset-2 group-hover:decoration-navy/40`}>{value || `Add ${field}`}</span>
+      {custom && <span className="rounded bg-navy/[0.07] px-1 text-[10px] font-medium text-navy">alerts only</span>}
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-0 group-hover:opacity-100" aria-hidden>
+        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </svg>
+    </button>
+  );
+}
+
 /** The bell: how often and how (email, text), in a menu. */
 function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeAlertRow; channels: Channel[]; disabled: boolean; onFreq: (f: Frequency) => void; onChannel: (c: Channel, on: boolean) => void }) {
   const [open, setOpen] = useState(false);
@@ -512,7 +582,10 @@ export function HomeAlertsView({
                           </span>
                         )}
                       </div>
-                      <div className="truncate text-xs text-muted">{[r.email, r.phone].filter(Boolean).join(" · ") || "No email or phone"}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <ContactField buyerId={r.id} field="email" value={r.email} custom={r.custom.email} onNote={setNote} />
+                        <ContactField buyerId={r.id} field="phone" value={r.phone} custom={r.custom.phone} onNote={setNote} />
+                      </div>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       <span className={`${pill("navy")} mr-1 max-sm:hidden`}>{r.stage}</span>
@@ -565,7 +638,6 @@ export function HomeAlertsView({
                       />
                     </div>
                   </div>
-                  <div className="px-4 pt-1.5 text-sm text-muted">{r.search}</div>
                   {editing === r.id && (
                     <div className="px-4 pt-3">
                       <BuyBoxEdit key={r.box.areas.join("|")} row={r} onDone={() => setEditing(null)} onNote={setNote} />
