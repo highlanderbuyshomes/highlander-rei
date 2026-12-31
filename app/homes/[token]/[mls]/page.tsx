@@ -3,6 +3,7 @@ import { homeByMls, photosFor } from "@/lib/homes/listings";
 import { photoUrl } from "@/lib/homes/photo";
 import { agentBrand, firstName } from "@/lib/homes/portal";
 import { buyerByToken } from "@/lib/homes/store";
+import { stateFor } from "@/lib/homes/visitor";
 import { BrandFooter, BrandHeader, ContactBar } from "../../_ui";
 import HomeActions from "./HomeActions";
 import Gallery from "../../Gallery";
@@ -18,6 +19,7 @@ export default async function HomePage({ params, searchParams }: { params: Promi
   const mls = decodeURIComponent(rawMls);
   const [b, home, brand] = await Promise.all([buyerByToken(token), homeByMls(mls), agentBrand()]);
   if (!b || !home) notFound();
+  const me = await stateFor(token, b);
   const photos = ((await photosFor([mls]))[mls] ?? []).map((u) => photoUrl(u, 1200));
   const days = daysListed(home);
   const full = `${home.address}, ${home.city}, AZ ${home.zip}`;
@@ -56,7 +58,7 @@ export default async function HomePage({ params, searchParams }: { params: Promi
               </div>
               <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[15px] text-[#1a1a1a]/60 underline decoration-[#4bb9d4]/60 underline-offset-4">{full}</a>
             </div>
-            <HomeActions token={token} preview={preview} mls={home.mls} saved={b.saved.includes(home.mls)} passed={b.passed.includes(home.mls)} />
+            <HomeActions token={token} preview={preview} mls={home.mls} saved={me.saved.includes(home.mls)} passed={me.passed.includes(home.mls)} optedIn={me.optedIn} agentFirst={brand.first} />
           </div>
 
           <div className="mt-7 grid grid-cols-2 gap-px border border-[#e5e2dc] bg-[#e5e2dc] sm:grid-cols-5">

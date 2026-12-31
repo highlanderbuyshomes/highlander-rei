@@ -29,10 +29,14 @@ async function load() {
 
   // Every buyer's taps, newest first.
   const events = portals
-    .flatMap((p) => p.events.filter((e) => e.kind !== "unsave" && e.kind !== "unpass").map((e) => ({ ...e, p })))
+    .flatMap((p) => [
+      ...p.events.map((e) => ({ ...e, p, who: null as string | null })),
+      // People the buyer shared their link with: their taps show with their own name.
+      ...(p.members ?? []).flatMap((m) => m.events.map((e) => ({ ...e, p, who: m.name }))),
+    ].filter((e) => e.kind !== "unsave" && e.kind !== "unpass"))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, FEED);
-  const savedMls = portals.flatMap((p) => p.saved.slice(-30));
+  const savedMls = portals.flatMap((p) => [...p.saved.slice(-30), ...(p.members ?? []).flatMap((m) => m.saved.slice(-30))]);
   // Each buyer's homes viewed: newest first, one row per home with how many times.
   const viewedOf = (p: (typeof portals)[number]) => {
     const seen = new Map<string, { at: string; count: number }>();
@@ -48,7 +52,7 @@ async function load() {
 
   const activity: ActivityRow[] = events.map((e) => ({
     buyerId: e.p.id,
-    name: names.get(e.p.id) ?? e.p.name,
+    name: e.who ? `${e.who} (on ${names.get(e.p.id) ?? e.p.name}'s link)` : (names.get(e.p.id) ?? e.p.name),
     kind: e.kind as ActivityRow["kind"],
     at: e.at,
     mls: e.mls === "page" ? null : e.mls,
@@ -87,6 +91,21 @@ async function load() {
                 .reverse()
                 .map((m) => ({ mls: m, ...label(m), link: homeLink(p, m, true), at: p.events.findLast((e) => e.kind === "save" && e.mls === m)?.at ?? null })),
               viewed: viewedOf(p).map(([m, v]) => ({ mls: m, ...label(m), link: homeLink(p, m, true), at: v.at, count: v.count })),
+              optedInAt: p.ownerOptedInAt ?? null,
+              members: (p.members ?? []).map((m) => ({
+                id: m.id,
+                name: m.name,
+                phone: m.phone,
+                email: m.email,
+                inGhl: !!m.contactId,
+                createdAt: m.createdAt,
+                lastSeenAt: m.lastSeenAt,
+                passed: m.passed.length,
+                hearts: m.saved
+                  .slice(-30)
+                  .reverse()
+                  .map((x) => ({ mls: x, ...label(x), link: homeLink(p, x, true), at: m.events.findLast((e) => e.kind === "save" && e.mls === x)?.at ?? null })),
+              })),
             }
           : null,
       };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { homesEmail } from "./emails";
 import { homeTypes, misfit, searchFromBuyBox, searchReady, type ListingFacts } from "./search";
-import { applyEvent, NO_EXTRAS, searchTitle, type HomeBuyer } from "./store";
+import { applyEvent, newMember, NO_EXTRAS, searchTitle, whoIs, type HomeBuyer } from "./store";
 
 const box = {
   id: "g:abc",
@@ -130,5 +130,26 @@ describe("buy box caps", () => {
     expect(misfit({ ...fit, baths: 3 }, { ...s0, bathsMax: 2.5 })).toBe("baths");
     expect(misfit({ ...fit, lotSqft: 12000 }, { ...s0, lotMax: 10000 })).toBe("lot");
     expect(misfit({ ...fit, sqft: 2600 }, s0)).toBe("sqft");
+  });
+});
+
+describe("shared link opt-in", () => {
+  const owner = { id: "g:1", name: "Ana Buyer", email: "ana@x.com", phone: "+16025550100", sendTo: { email: "ana.alt@x.com" }, members: [] } as unknown as HomeBuyer;
+  it("knows the buyer by any of their phones or emails", () => {
+    expect(whoIs(owner, { phone: "(602) 555-0100", email: "new@x.com" })).toBe("owner");
+    expect(whoIs(owner, { phone: "4805550000", email: "ANA.ALT@x.com" })).toBe("owner");
+  });
+  it("treats anyone else as new, then finds them again", () => {
+    expect(whoIs(owner, { phone: "4805550000", email: "sis@x.com" })).toBeNull();
+    const m = newMember({ name: "Sis", phone: "4805550000", email: "sis@x.com", contactId: null });
+    const b = { ...owner, members: [m] } as HomeBuyer;
+    expect(whoIs(b, { phone: "+1 480 555 0000", email: "other@x.com" })).toBe(m);
+  });
+  it("keeps a member's hearts apart from the buyer's", () => {
+    const m = newMember({ name: "Sis", phone: "4805550000", email: "sis@x.com", contactId: null });
+    const b = { ...owner, saved: [], passed: [], events: [], members: [m] } as unknown as HomeBuyer;
+    applyEvent(m, "123", "save");
+    expect(m.saved).toEqual(["123"]);
+    expect(b.saved).toEqual([]);
   });
 });
