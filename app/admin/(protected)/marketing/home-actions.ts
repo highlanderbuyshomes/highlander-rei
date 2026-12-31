@@ -7,7 +7,7 @@ import { buyerRecord, homeLink } from "@/lib/homes/portal";
 import { sendHomeLink } from "@/lib/homes/send";
 import { saveBuyBox } from "../pipeline/_ui/dialer-actions";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
-import { ALERT_FREQUENCIES, channelsOf, ensureBuyer, getBuyer, homeAlertSettings, resetActivity, saveBuyer, saveHomeAlertSettings, type AlertChannel, type AlertFrequency } from "@/lib/homes/store";
+import { ALERT_FREQUENCIES, NO_EXTRAS, channelsOf, ensureBuyer, getBuyer, homeAlertSettings, resetActivity, saveBuyer, saveHomeAlertSettings, type AlertChannel, type AlertFrequency } from "@/lib/homes/store";
 
 const PATH = "/admin/marketing/homes";
 
@@ -84,11 +84,32 @@ export async function setHomeTextFrom(number: string): Promise<{ ok: true } | { 
   return { ok: true };
 }
 
-/** Edit a buyer's buy box from Home alerts: saves to their GHL contact, the same record the Buyers pipeline reads. */
-export async function saveHomeBuyBox(buyerId: string, contactId: string | null, box: BuyBox, wasAreas: string[]): Promise<{ ok: true } | { error: string }> {
+type Extras = typeof NO_EXTRAS;
+const count = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.round(n) : null);
+
+/**
+ * Edit a buyer's buy box from Home alerts. The GHL fields (area, price, beds…) go to their contact, the same
+ * record the Buyers pipeline reads (only when `box` changed); the must-haves GHL has no fields for go on their page.
+ */
+export async function saveHomeBuyBox(buyerId: string, contactId: string | null, box: BuyBox | null, wasAreas: string[], extras: Extras): Promise<{ ok: true } | { error: string }> {
   await requireHubAdmin();
-  const r = await saveBuyBox(buyerId, contactId, box, wasAreas, "buyers");
-  if (r.error) return { error: r.error };
+  const p = await portalFor(buyerId);
+  if (!p) return { error: "That buyer isn't on the Buyers pipeline." };
+  p.b.extras = {
+    pool: !!extras.pool,
+    rvGate: !!extras.rvGate,
+    carport: !!extras.carport,
+    garageMin: count(extras.garageMin),
+    lotMin: count(extras.lotMin),
+    stories: extras.stories === "single" || extras.stories === "multi" ? extras.stories : "any",
+    hoa: extras.hoa === "none" ? "none" : "any",
+    hoaMax: count(extras.hoaMax),
+  };
+  await saveBuyer(p.b);
+  if (box) {
+    const r = await saveBuyBox(buyerId, contactId, box, wasAreas, "buyers");
+    if (r.error) return { error: r.error };
+  }
   revalidatePath(PATH);
   return { ok: true };
 }

@@ -29,7 +29,7 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
   const b = await buyerByToken(token);
   if (!b) notFound();
   const [rec, brand] = await Promise.all([buyerRecord(b.id), agentBrand()]);
-  const search = rec ? searchOf(rec) : null;
+  const search = rec ? searchOf(rec, b) : null;
   const homes = search && searchReady(search) ? await homesFor(search, { limit: 200 }) : [];
   const photos = await photosFor(homes.map((h) => h.mls));
   const feed: FeedHome[] = homes.map((h) => ({ ...h, photos: (photos[h.mls] ?? []).slice(0, 6) }));
