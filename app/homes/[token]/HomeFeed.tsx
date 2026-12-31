@@ -8,7 +8,8 @@ import Gallery from "../Gallery";
 // Homes shown per batch: the rest come in as the buyer scrolls (a phone can't hold 160 cards of photos).
 const BATCH = 18;
 
-export type FeedHome = ListingFacts & { photos: string[] };
+/** Just what a card shows (remarks and the rest stay on the server: 160 homes of them made the page slow). */
+export type FeedHome = Pick<ListingFacts, "mls" | "status" | "price" | "listDate" | "address" | "city" | "zip" | "beds" | "baths" | "sqft" | "office" | "dom"> & { photos: string[] };
 
 type Tab = "all" | "saved" | "passed";
 type Sort = "new" | "low" | "high";

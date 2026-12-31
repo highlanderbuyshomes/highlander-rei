@@ -20,3 +20,21 @@ export async function kvSet(key: string, value: unknown) {
     INSERT INTO hub_kv (key, value, updated_at) VALUES (${key}, ${JSON.stringify(value)}, now())
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
 }
+
+/** Several hub_kv rows in one round trip (missing keys are left out). */
+export async function kvGetMany<T>(keys: string[]): Promise<Record<string, T>> {
+  if (!keys.length) return {};
+  const rows = await sql`SELECT key, value FROM hub_kv WHERE key = ANY(${keys})`;
+  return Object.fromEntries(rows.map((r) => [r.key as string, r.value as T]));
+}
+
+/** Several hub_kv rows written in one statement. */
+export async function kvSetMany(entries: Record<string, unknown>) {
+  const keys = Object.keys(entries);
+  if (!keys.length) return;
+  const values = keys.map((k) => JSON.stringify(entries[k]));
+  await sql`
+    INSERT INTO hub_kv (key, value, updated_at)
+    SELECT k, v::jsonb, now() FROM unnest(${keys}::text[], ${values}::text[]) AS t(k, v)
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
+}

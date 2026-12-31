@@ -16,7 +16,8 @@ export type HomeAlertRow = {
   name: string;
   email: string;
   phone: string;
-  retail: boolean;
+  /** Buyers-pipeline stage (Lender Hand Off, Buyer Search, Offers, Under Contract). */
+  stage: string;
   search: string;
   ready: boolean;
   portal: null | {
@@ -104,7 +105,6 @@ export function HomeAlertsView({
 }) {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [only, setOnly] = useState<"retail" | "all">("retail");
   const [feed, setFeed] = useState<"all" | "save" | "view">("all");
   const [who, setWho] = useState<string | null>(null);
   const [testEmail, setTestEmail] = useState(defaultTestTo.email);
@@ -121,8 +121,8 @@ export function HomeAlertsView({
 
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return rows.filter((r) => (only === "all" || r.retail || r.portal) && (!k || `${r.name} ${r.email} ${r.phone} ${r.search}`.toLowerCase().includes(k)));
-  }, [rows, q, only]);
+    return rows.filter((r) => !k || `${r.name} ${r.email} ${r.phone} ${r.search} ${r.stage}`.toLowerCase().includes(k));
+  }, [rows, q]);
   const feedRows = activity.filter((a) => (feed === "all" || a.kind === feed) && (!who || a.buyerId === who));
   const live = rows.filter((r) => activeNow(r.portal?.lastSeenAt ?? null));
 
@@ -193,14 +193,13 @@ export function HomeAlertsView({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
-            <div className={seg} role="tablist" aria-label="Which buyers">
-              <button type="button" className={segItem(only === "retail")} onClick={() => setOnly("retail")}>Retail buyers</button>
-              <button type="button" className={segItem(only === "all")} onClick={() => setOnly("all")}>Every buyer</button>
-            </div>
+            <span className="text-xs text-muted">
+              {rows.length} {rows.length === 1 ? "buyer" : "buyers"} at Lender Hand Off, Buyer Search, Offers or Under Contract with a buy box
+            </span>
           </div>
 
           {shown.length === 0 ? (
-            <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>No retail buyers yet. Tag a buyer “retail buyer” on the Buyers pipeline, or switch to Every buyer.</div>
+            <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>No buyers here yet. Buyers show up once they reach Lender Hand Off (or later) on the Buyers pipeline and their buy box has a city or county.</div>
           ) : (
             shown.map((r) => {
               const p = r.portal;
@@ -222,7 +221,10 @@ export function HomeAlertsView({
                       </div>
                       <div className="truncate text-xs text-muted">{[r.email, r.phone].filter(Boolean).join(" · ") || "No email or phone"}</div>
                     </div>
-                    {!p && <span className={pill("gray")}>No page yet</span>}
+                    <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                      <span className={pill("navy")}>{r.stage}</span>
+                      {!p && <span className={pill("gray")}>No page yet</span>}
+                    </span>
                   </div>
                   <div className={`px-4 pt-2 text-sm ${r.ready ? "text-ink" : "text-amber-700"}`}>{r.ready ? r.search : "Buy box needs a city or county"}</div>
 

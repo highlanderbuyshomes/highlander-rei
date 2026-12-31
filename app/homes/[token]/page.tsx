@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { homesFor, photosFor } from "@/lib/homes/listings";
+import { photoUrl } from "@/lib/homes/photo";
 import { agentBrand, buyerRecord, firstName, searchOf } from "@/lib/homes/portal";
 import { searchReady } from "@/lib/homes/search";
 import { buyerByToken, searchTitle } from "@/lib/homes/store";
@@ -32,7 +33,21 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
   const search = rec ? searchOf(rec) : null;
   const homes = search && searchReady(search) ? await homesFor(search, { limit: 200 }) : [];
   const photos = await photosFor(homes.map((h) => h.mls));
-  const feed: FeedHome[] = homes.map((h) => ({ ...h, photos: (photos[h.mls] ?? []).slice(0, 6) }));
+  const feed: FeedHome[] = homes.map((h) => ({
+    mls: h.mls,
+    status: h.status,
+    price: h.price,
+    listDate: h.listDate,
+    address: h.address,
+    city: h.city,
+    zip: h.zip,
+    beds: h.beds,
+    baths: h.baths,
+    sqft: h.sqft,
+    office: h.office,
+    dom: h.dom,
+    photos: (photos[h.mls] ?? []).slice(0, 6).map((u) => photoUrl(u, 800)),
+  }));
   const name = firstName(rec?.name ?? b.name);
 
   return (

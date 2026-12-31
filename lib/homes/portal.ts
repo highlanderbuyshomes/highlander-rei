@@ -1,7 +1,7 @@
 import { loadAgent } from "@/lib/offers/aar-store";
-import { loadBuyerRecords } from "@/lib/hub/ghl-buyers";
+import { buyersPipeline, loadBuyerRecords } from "@/lib/hub/ghl-buyers";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
-import { searchFromBuyBox } from "./search";
+import { searchFromBuyBox, searchReady } from "./search";
 import type { HomeBuyer } from "./store";
 
 // Steven Culebro's brand for the retail home search, and the buyer records it reads.
@@ -51,5 +51,33 @@ export async function buyerRecord(id: string): Promise<DirectoryBuyer | null> {
 }
 
 export const searchOf = searchFromBuyBox;
+
+type Stage = { id: string; name: string; position?: number };
+
+/**
+ * The Buyers-pipeline stages that get a home page and alerts: Lender Hand Off and everything after it, up to
+ * (not including) Closed, Nurture and Lost. Leads still being contacted aren't shown.
+ */
+export function alertStages(stages: Stage[]): Stage[] {
+  const ordered = [...stages].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const start = ordered.findIndex((s) => /lender/i.test(s.name));
+  const from = start === -1 ? ordered.findIndex((s) => /buyer search/i.test(s.name)) : start;
+  if (from === -1) return [];
+  const out: Stage[] = [];
+  for (const s of ordered.slice(from)) {
+    if (/closed|nurture|lost|dead/i.test(s.name)) break;
+    out.push(s);
+  }
+  return out;
+}
+
+/** Buyers in those stages whose buy box has an area: the only ones Home alerts lists or emails. */
+export async function alertBuyerRecords(): Promise<(DirectoryBuyer & { stageName: string })[]> {
+  const [records, pipeline] = await Promise.all([buyerRecords(), buyersPipeline("buyers").catch(() => null)]);
+  const stages = new Map(alertStages(pipeline?.stages ?? []).map((s) => [s.id, s.name]));
+  return records
+    .filter((r) => r.stageId && stages.has(r.stageId) && searchReady(searchOf(r)))
+    .map((r) => ({ ...r, stageName: stages.get(r.stageId!)! }));
+}
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || "there";

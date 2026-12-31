@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { homeByMls, photosFor } from "@/lib/homes/listings";
+import { photoUrl } from "@/lib/homes/photo";
 import { agentBrand, firstName } from "@/lib/homes/portal";
 import { buyerByToken } from "@/lib/homes/store";
 import { BrandFooter, BrandHeader, ContactBar } from "../../_ui";
@@ -17,7 +18,7 @@ export default async function HomePage({ params, searchParams }: { params: Promi
   const mls = decodeURIComponent(rawMls);
   const [b, home, brand] = await Promise.all([buyerByToken(token), homeByMls(mls), agentBrand()]);
   if (!b || !home) notFound();
-  const photos = (await photosFor([mls]))[mls] ?? [];
+  const photos = ((await photosFor([mls]))[mls] ?? []).map((u) => photoUrl(u, 1200));
   const days = daysOn(home.listDate);
   const full = `${home.address}, ${home.city}, AZ ${home.zip}`;
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full)}`;
