@@ -94,8 +94,21 @@ export function blankSearch(): HomeSearch {
 }
 
 /** "3 bd · 2+ ba · 1,500+ sq ft in Avondale" when the search has no name of its own. */
-export function searchTitle(s: HomeSearch): string {
+export function searchTitle(s: HomeSearch, lang: "en" | "es" = "en"): string {
   if (s.name.trim()) return s.name.trim();
+  if (lang === "es") {
+    const es = [
+      s.bedsMin ? `${s.bedsMin}+ rec.` : null,
+      s.bathsMin ? `${s.bathsMin}+ baños` : null,
+      s.sqftMin ? `${s.sqftMin.toLocaleString("en-US")}+ pies²` : null,
+      s.priceMax ? `hasta $${Math.round(s.priceMax / 1000)}K` : null,
+      s.stories === "single" ? "1 planta" : s.stories === "multi" ? "2+ plantas" : null,
+      s.pool ? "alberca" : null,
+      s.rvGate ? "portón para RV" : null,
+    ].filter(Boolean);
+    const donde = [...s.cities, ...s.counties.map((c) => `condado de ${c}`), ...s.zips].join(", ");
+    return [es.join(" · ") || "Casas", donde ? `en ${donde}` : ""].filter(Boolean).join(" ");
+  }
   const bits = [
     s.bedsMin ? `${s.bedsMin}+ bd` : null,
     s.bathsMin ? `${s.bathsMin}+ ba` : null,
