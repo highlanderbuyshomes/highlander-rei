@@ -19,7 +19,7 @@ export type EmailHome = ListingFacts & { photo: string | null; url: string };
 export function homesEmail(i: {
   brand: AgentBrand;
   firstName: string;
-  kind: "welcome" | "alert";
+  kind: "welcome" | "alert" | "digest";
   searchTitle: string;
   homes: EmailHome[];
   total: number;
@@ -28,11 +28,13 @@ export function homesEmail(i: {
 }): { subject: string; html: string; text: string } {
   const n = i.homes.length;
   const subject = `${i.test ? "[Test] " : ""}${
-    i.kind === "welcome" ? `${i.firstName}, your home search is ready` : `${n} new ${n === 1 ? "home" : "homes"} for you${i.homes[0] ? ` in ${i.homes[0].city}` : ""}`
+    i.kind === "welcome" ? `${i.firstName}, your home search is ready` : i.kind === "digest" ? `${i.firstName}, your homes this week` : `${n} new ${n === 1 ? "home" : "homes"} for you${i.homes[0] ? ` in ${i.homes[0].city}` : ""}`
   }`;
   const intro =
     i.kind === "welcome"
-      ? `I set up a private page with every home for sale that fits what you're looking for. It updates on its own, and I'll email you when something new hits the market.`
+      ? `I set up a private page with every home for sale that fits what you're looking for. It updates on its own, and I'll send you what's new twice a week.`
+      : i.kind === "digest"
+      ? `Here's where your search stands: ${i.total} ${i.total === 1 ? "home fits" : "homes fit"} right now. A few of the newest are below.`
       : `${n === 1 ? "A new home" : `${n} new homes`} just came on the market that ${n === 1 ? "fits" : "fit"} your search.`;
 
   const card = (h: EmailHome) => `
@@ -60,7 +62,7 @@ ${i.test ? `<div style="background:${SC.accent};color:#0a0e1a;font-size:13px;pad
     <span style="display:inline-block;vertical-align:middle;margin-left:14px;padding-left:14px;border-left:1px solid ${SC.line};font-size:11px;letter-spacing:2px;color:${SC.ink}">${i.brand.brokerage ? esc(i.brand.brokerage.toUpperCase()) : "REALTOR®"}</span>
   </td></tr>
   <tr><td style="background:${SC.paper};padding:30px 24px 10px">
-    <div style="font-size:11px;letter-spacing:2px;color:${SC.accent};text-transform:uppercase">&#8212;&#8212;&nbsp; ${i.kind === "welcome" ? "Your private home search" : "New on the market"}</div>
+    <div style="font-size:11px;letter-spacing:2px;color:${SC.accent};text-transform:uppercase">&#8212;&#8212;&nbsp; ${i.kind === "welcome" ? "Your private home search" : i.kind === "digest" ? "Your homes this week" : "New on the market"}</div>
     <div style="font-family:${SERIF};font-size:38px;line-height:1.08;margin-top:12px">Hi ${esc(i.firstName)}, <em style="font-weight:300">${i.kind === "welcome" ? "welcome home." : "take a look."}</em></div>
     <p style="font-size:16px;line-height:1.6;margin:14px 0 6px;color:#3a3a3a">${intro}</p>
     <p style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:${SC.muted};margin:0 0 24px">Your search: ${esc(i.searchTitle)}</p>

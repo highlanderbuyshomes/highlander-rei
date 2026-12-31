@@ -3,7 +3,8 @@ import { homesEmail, type EmailHome } from "./emails";
 import { homesFor, photosFor } from "./listings";
 import { agentBrand, buyerRecord, buyerRecords, firstName, homeLink, searchOf } from "./portal";
 import { searchReady } from "./search";
-import { ensureBuyer, getBuyer, listBuyers, saveBuyer, searchTitle, type HomeBuyer } from "./store";
+import { channelsOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, searchTitle, type AlertChannel, type HomeBuyer } from "./store";
+import { areaOf, homesText, textHomes } from "./texts";
 import type { ListingFacts } from "./search";
 
 const IN_EMAIL = 6;
@@ -32,52 +33,103 @@ async function emailHomes(b: HomeBuyer, homes: ListingFacts[], preview = false):
   return top.map((h) => ({ ...h, photo: photos[h.mls]?.[0] ?? null, url: homeLink(b, h.mls, preview) }));
 }
 
+export type SendResult = { ok: true; homes: number; to: string; link: string; emailed: boolean; texted: boolean; problems: string[] } | { error: string };
+
+/** One send of a buyer's link over their channels. Nothing is marked; callers do that. */
+async function deliverBoth(input: {
+  b: HomeBuyer;
+  rec: { name: string; email?: string | null; phone?: string | null };
+  kind: "welcome" | "alert" | "digest";
+  search: ReturnType<typeof searchOf>;
+  homes: ListingFacts[];
+  shown: ListingFacts[];
+  fresh: number;
+  channels: AlertChannel[];
+  emailTo: string;
+  phoneTo: string;
+  test?: { buyerName: string };
+}): Promise<{ emailed: boolean; texted: boolean; problems: string[] }> {
+  const { b, rec, search, homes, test } = input;
+  const brand = await agentBrand();
+  const out = { emailed: false, texted: false, problems: [] as string[] };
+  const preview = !!test;
+  if (input.channels.includes("email")) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.emailTo)) out.problems.push("no email address");
+    else {
+      try {
+        const mail = homesEmail({ brand, firstName: firstName(rec.name), kind: input.kind, searchTitle: searchTitle(search), homes: await emailHomes(b, input.shown, preview), total: homes.length, link: homeLink(b, undefined, preview), ...(test ? { test } : {}) });
+        await deliver(input.emailTo, mail, brand.email);
+        out.emailed = true;
+      } catch (e) {
+        out.problems.push(`email: ${e instanceof Error ? e.message : "didn't send"}`);
+      }
+    }
+  }
+  if (input.channels.includes("text")) {
+    const { textFrom } = await homeAlertSettings();
+    if (!textFrom) out.problems.push("pick a number to text from (Home alerts → Texts)");
+    else if (!input.phoneTo.trim()) out.problems.push("no mobile number");
+    else {
+      try {
+        await textHomes(textFrom, input.phoneTo, homesText({ brand, firstName: firstName(rec.name), fresh: input.fresh, total: homes.length, area: areaOf(search), link: homeLink(b, undefined, preview), ...(test ? { test } : {}) }));
+        out.texted = true;
+      } catch (e) {
+        out.problems.push(`text: ${e instanceof Error ? e.message : "didn't send"}`);
+      }
+    }
+  }
+  return out;
+}
+
 /**
- * Email a buyer their home page with the newest matches. With `testTo`, the same email goes to that address
- * marked as a test, and nothing about the buyer changes.
+ * Send a buyer their home page (email and/or text, per their channels) with the newest matches. With `test`,
+ * the same email and text go to those addresses, marked as a test, and nothing about the buyer changes.
  */
-export async function sendHomeLink(buyerId: string, testTo?: string): Promise<{ ok: true; homes: number; to: string; link: string } | { error: string }> {
+export async function sendHomeLink(buyerId: string, test?: { email?: string; phone?: string }): Promise<SendResult> {
   const rec = await buyerRecord(buyerId);
   if (!rec) return { error: "That buyer isn't on the Buyers pipeline anymore." };
   const search = searchOf(rec);
   if (!searchReady(search)) return { error: "Their buy box has no area yet. Add a city or county first." };
-  const to = (testTo || rec.email || "").trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { error: "No email address for this buyer." };
   const b = await ensureBuyer({ id: rec.id, name: rec.name, email: rec.email ?? "", phone: rec.phone ?? "" });
   const homes = await homesFor(search, { limit: 200 });
-  const brand = await agentBrand();
-  const mail = homesEmail({
-    brand,
-    firstName: firstName(rec.name),
-    kind: "welcome",
-    searchTitle: searchTitle(search),
-    homes: await emailHomes(b, homes, !!testTo),
-    total: homes.length,
-    link: homeLink(b, undefined, !!testTo),
-    ...(testTo ? { test: { buyerName: rec.name } } : {}),
-  });
-  try {
-    await deliver(to, mail, brand.email);
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "The email didn't send." };
-  }
-  if (!testTo) {
+  const channels: AlertChannel[] = test ? (["email", "text"] as AlertChannel[]).filter((c) => (c === "email" ? test.email : test.phone)?.trim()) : channelsOf(b);
+  if (!channels.length) return { error: test ? "Add your email or phone for tests." : "Turn on email or text for this buyer first." };
+  const emailTo = (test ? test.email : rec.email)?.trim() ?? "";
+  const phoneTo = (test ? test.phone : rec.phone)?.trim() ?? "";
+  const r = await deliverBoth({ b, rec, kind: "welcome", search, homes, shown: homes.slice(0, IN_EMAIL), fresh: 0, channels, emailTo, phoneTo, ...(test ? { test: { buyerName: rec.name } } : {}) });
+  if (!r.emailed && !r.texted) return { error: `Nothing went out: ${r.problems.join("; ")}.` };
+  if (!test) {
     // Everything on the page now counts as sent: alerts only bring what's new from here on.
+    const now = new Date().toISOString();
     b.sent = [...new Set([...b.sent, ...homes.map((h) => h.mls)])];
-    b.lastAlertAt = new Date().toISOString();
-    b.lastCheckedAt = b.lastAlertAt;
+    b.lastAlertAt = now;
+    b.lastCheckedAt = now;
+    if (r.texted) b.lastTextAt = now;
     await saveBuyer(b);
   }
-  return { ok: true, homes: homes.length, to, link: homeLink(b) };
+  const to = [r.emailed ? emailTo : null, r.texted ? phoneTo : null].filter(Boolean).join(" and ");
+  return { ok: true, homes: homes.length, to, link: homeLink(b), emailed: r.emailed, texted: r.texted, problems: r.problems };
 }
 
-/** Arizona hour (no daylight saving). Daily digests go out at 7am. */
-const azHour = (d: Date) => (d.getUTCHours() + 17) % 24;
+/** Arizona time (no daylight saving): hour and weekday. */
+const azTime = (d: Date) => new Date(d.getTime() - 7 * 3_600_000);
+const azHour = (d: Date) => azTime(d).getUTCHours();
+/** Twice a week: Monday and Thursday mornings at 9 (AZ). */
+export const TWICE_WEEKLY = { days: [1, 4], hour: 9, label: "Mon & Thu, 9am" };
+export function dueNow(alerts: HomeBuyer["alerts"], now: Date, lastAlertAt: string | null): boolean {
+  if (alerts === "instant") return true;
+  if (alerts === "daily") return azHour(now) === 7;
+  if (alerts === "twice_weekly") {
+    const az = azTime(now);
+    const recent = lastAlertAt && now.getTime() - Date.parse(lastAlertAt) < 20 * 3_600_000;
+    return TWICE_WEEKLY.days.includes(az.getUTCDay()) && az.getUTCHours() === TWICE_WEEKLY.hour && !recent;
+  }
+  return false;
+}
 
 /** The hourly run: new matches for every buyer with alerts on. Counts only (the cron repo is public). */
-export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number; emailed: number; homes: number; failed: number }> {
-  const out = { buyers: 0, emailed: 0, homes: 0, failed: 0 };
-  const brand = await agentBrand();
+export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number; emailed: number; texted: number; homes: number; failed: number }> {
+  const out = { buyers: 0, emailed: 0, texted: 0, homes: 0, failed: 0 };
   const portals = (await listBuyers()).filter((b) => b.alerts !== "off");
   if (!portals.length) return out;
   const records = new Map((await buyerRecords()).map((r) => [r.id, r]));
@@ -86,7 +138,7 @@ export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number;
     try {
       const b = (await getBuyer(listed.id))!;
       const rec = records.get(b.id);
-      if (!rec?.email) continue;
+      if (!rec) continue;
       const search = searchOf(rec);
       if (!searchReady(search)) continue;
       const homes = await homesFor(search, { limit: 200 });
@@ -98,22 +150,20 @@ export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number;
         await saveBuyer(b);
         continue;
       }
-      const due = b.alerts === "instant" || azHour(now) === 7;
-      if (fresh.length && due) {
-        const mail = homesEmail({
-          brand,
-          firstName: firstName(rec.name),
-          kind: "alert",
-          searchTitle: searchTitle(search),
-          homes: await emailHomes(b, fresh),
-          total: homes.length,
-          link: homeLink(b),
-        });
-        await deliver(rec.email, mail, brand.email);
-        b.sent = [...new Set([...b.sent, ...fresh.map((h) => h.mls)])];
-        b.lastAlertAt = now.toISOString();
-        out.emailed++;
-        out.homes += fresh.length;
+      const weekly = b.alerts === "twice_weekly";
+      // Twice a week goes out even with nothing new (the link is the point); the others only with new homes.
+      if (dueNow(b.alerts, now, b.lastAlertAt) && (fresh.length || weekly)) {
+        const channels = channelsOf(b).filter((c) => c === "email" || weekly);
+        const unseen = homes.filter((h) => !b.passed.includes(h.mls));
+        const r = await deliverBoth({ b, rec, kind: fresh.length ? "alert" : "digest", search, homes, shown: (fresh.length ? fresh : unseen).slice(0, IN_EMAIL), fresh: fresh.length, channels, emailTo: rec.email ?? "", phoneTo: rec.phone ?? "" });
+        if (r.emailed || r.texted) {
+          b.sent = [...new Set([...b.sent, ...fresh.map((h) => h.mls)])];
+          b.lastAlertAt = now.toISOString();
+          if (r.texted) b.lastTextAt = b.lastAlertAt;
+          out.emailed += Number(r.emailed);
+          out.texted += Number(r.texted);
+          out.homes += fresh.length;
+        }
       }
       b.lastCheckedAt = now.toISOString();
       await saveBuyer(b);

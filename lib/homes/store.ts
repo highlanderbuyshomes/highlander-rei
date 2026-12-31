@@ -8,7 +8,10 @@ import { kvGet, kvSet } from "@/lib/hub/db";
 // ("home_buyer:<buyerId>") so a buyer tapping a heart never races the alert run.
 
 export type HomeType = "house" | "townhouse" | "condo";
-export type AlertFrequency = "instant" | "daily" | "off";
+export type AlertFrequency = "twice_weekly" | "instant" | "daily" | "off";
+export const ALERT_FREQUENCIES: AlertFrequency[] = ["off", "twice_weekly", "daily", "instant"];
+/** How alerts reach the buyer. Texts go with twice-a-week and hand sends (never hourly). */
+export type AlertChannel = "email" | "text";
 
 export type HomeSearch = {
   id: string;
@@ -38,11 +41,14 @@ export type HomeBuyer = {
   email: string;
   phone: string;
   alerts: AlertFrequency;
+  /** Missing on older rows: both. */
+  channels?: AlertChannel[];
   createdAt: string;
   /** When the last alert email went out, and when the alert run last looked. */
   lastAlertAt: string | null;
   lastCheckedAt: string | null;
   lastSeenAt: string | null;
+  lastTextAt?: string | null;
   /** MLS numbers already emailed, so a listing is only sent once. */
   sent: string[];
   saved: string[];
@@ -136,6 +142,19 @@ export async function ensureBuyer(input: Pick<HomeBuyer, "id" | "name" | "email"
 export async function deleteBuyer(id: string): Promise<void> {
   await kvSet(keyOf(id), null);
   await kvSet(INDEX, (await index()).filter((r) => r.id !== id));
+}
+
+export const channelsOf = (b: Pick<HomeBuyer, "channels">): AlertChannel[] => b.channels ?? ["email", "text"];
+
+// ── Home alert settings (one row) ───────────────────────────────────────────
+
+export type HomeAlertSettings = { textFrom: string | null };
+const SETTINGS = "home_alert_settings";
+export async function homeAlertSettings(): Promise<HomeAlertSettings> {
+  return { textFrom: null, ...((await kvGet<HomeAlertSettings>(SETTINGS)) ?? {}) };
+}
+export async function saveHomeAlertSettings(s: HomeAlertSettings): Promise<void> {
+  await kvSet(SETTINGS, s);
 }
 
 /** Clears what the buyer did on their page (visits, views, saved, passed). Link, alerts and sent homes stay. */
