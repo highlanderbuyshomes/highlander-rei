@@ -228,14 +228,14 @@ function BuyBoxCard({ box, extras: x, ready, onEdit }: { box: BuyBox; extras: Ex
   const rows: [string, string][] = [
     ["Where", box.areas.length ? box.areas.join(", ") : "Add a city or county"],
     ["Price", range(box.priceMin, box.priceMax, (n) => money(n))],
-    ["Beds", box.minBeds != null ? `${box.minBeds}+` : "Any"],
-    ["Baths", box.minBaths != null ? `${box.minBaths}+` : "Any"],
+    ["Beds", range(box.minBeds, x.bedsMax, String)],
+    ["Baths", range(box.minBaths, x.bathsMax, String)],
     ["Sq ft", range(box.minSqft, box.maxSqft, num)],
   ];
+  if (x.lotMin != null || x.lotMax != null) rows.push(["Lot (sq ft)", range(x.lotMin, x.lotMax, num)]);
   if (box.minYear != null) rows.push(["Built", `${box.minYear}+`]);
   if (box.propertyTypes.length) rows.push(["Type", box.propertyTypes.join(", ")]);
   if (x.stories !== "any") rows.push(["Stories", x.stories === "single" ? "1 story" : "2+ story"]);
-  if (x.lotMin != null) rows.push(["Lot", `${num(x.lotMin)}+ sq ft`]);
   if (x.garageMin != null) rows.push(["Garage", `${x.garageMin}+ spaces`]);
   if (x.hoa === "none") rows.push(["HOA", "No HOA"]);
   else if (x.hoaMax != null) rows.push(["HOA", `Up to ${money(x.hoaMax)}/mo`]);
@@ -278,17 +278,25 @@ function HomeLine({ h, right }: { h: Listing; right: React.ReactNode }) {
 
 const emptyLine = (text: string) => <div className="px-4 py-6 text-center text-sm text-muted">{text}</div>;
 
-function NumInput({ label, value, onChange, prefix }: { label: string; value: number | null; onChange: (v: number | null) => void; prefix?: string }) {
+function NumInput({ label, value, onChange, prefix, decimal }: { label: string; value: number | null; onChange: (v: number | null) => void; prefix?: string; decimal?: boolean }) {
+  // Halves (2.5 baths) need the typed text kept as is while it's being typed ("2." isn't a number yet).
+  const [text, setText] = useState(value == null ? "" : decimal ? String(value) : num(value));
   return (
     <label className="block min-w-0">
       <span className={fieldLabel}>{label}</span>
       <span className="relative block">
         {prefix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">{prefix}</span>}
         <input
-          inputMode="numeric"
-          value={num(value)}
+          inputMode={decimal ? "decimal" : "numeric"}
+          value={decimal ? text : num(value)}
           placeholder="Any"
           onChange={(e) => {
+            if (decimal) {
+              const d = e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+              setText(d);
+              onChange(d && d !== "." ? Number(d) : null);
+              return;
+            }
             const d = e.target.value.replace(/[^\d]/g, "");
             onChange(d ? Number(d) : null);
           }}
@@ -358,11 +366,17 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <NumInput label="Min price" value={box.priceMin} onChange={set("priceMin")} prefix="$" />
         <NumInput label="Max price" value={box.priceMax} onChange={set("priceMax")} prefix="$" />
-        <NumInput label="Min beds" value={box.minBeds} onChange={set("minBeds")} />
-        <NumInput label="Min baths" value={box.minBaths} onChange={set("minBaths")} />
-        <NumInput label="Min sq ft" value={box.minSqft} onChange={set("minSqft")} />
-        <NumInput label="Max sq ft" value={box.maxSqft} onChange={set("maxSqft")} />
         <NumInput label="Built after" value={box.minYear} onChange={set("minYear")} />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <NumInput label="Min beds" value={box.minBeds} onChange={set("minBeds")} />
+        <NumInput label="Max beds" value={ex.bedsMax} onChange={setX("bedsMax")} />
+        <NumInput label="Min baths" value={box.minBaths} onChange={set("minBaths")} decimal />
+        <NumInput label="Max baths" value={ex.bathsMax} onChange={setX("bathsMax")} decimal />
+        <NumInput label="Min home sq ft" value={box.minSqft} onChange={set("minSqft")} />
+        <NumInput label="Max home sq ft" value={box.maxSqft} onChange={set("maxSqft")} />
+        <NumInput label="Min lot sq ft" value={ex.lotMin} onChange={setX("lotMin")} />
+        <NumInput label="Max lot sq ft" value={ex.lotMax} onChange={setX("lotMax")} />
       </div>
       <div>
         <span className={fieldLabel}>Home type</span>
@@ -409,7 +423,6 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <NumInput label="Min garage spaces" value={ex.garageMin} onChange={setX("garageMin")} />
-          <NumInput label="Min lot (sq ft)" value={ex.lotMin} onChange={setX("lotMin")} />
           {ex.hoa === "any" && <NumInput label="Max HOA / month" value={ex.hoaMax} onChange={setX("hoaMax")} prefix="$" />}
         </div>
       </div>

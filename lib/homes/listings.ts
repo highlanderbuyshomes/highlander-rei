@@ -99,9 +99,9 @@ export async function homesFor(s: HomeSearch, opts: { since?: Date; limit?: numb
       ...(opts.since ? { listDate: { gte: opts.since } } : {}),
       property: {
         OR: area,
-        ...(s.bedsMin != null ? { beds: { gte: s.bedsMin } } : {}),
-        ...(s.bathsMin != null ? { baths: { gte: s.bathsMin } } : {}),
-        ...(s.lotMin != null ? { lotSqft: { gte: s.lotMin } } : {}),
+        ...(s.bedsMin != null || s.bedsMax != null ? { beds: { ...(s.bedsMin != null ? { gte: s.bedsMin } : {}), ...(s.bedsMax != null ? { lte: s.bedsMax } : {}) } } : {}),
+        ...(s.bathsMin != null || s.bathsMax != null ? { baths: { ...(s.bathsMin != null ? { gte: s.bathsMin } : {}), ...(s.bathsMax != null ? { lte: s.bathsMax } : {}) } } : {}),
+        ...(s.lotMin != null || s.lotMax != null ? { lotSqft: { ...(s.lotMin != null ? { gte: s.lotMin } : {}), ...(s.lotMax != null ? { lte: s.lotMax } : {}) } } : {}),
         ...(s.sqftMin != null || s.sqftMax != null ? { sqft: { ...(s.sqftMin != null ? { gte: s.sqftMin } : {}), ...(s.sqftMax != null ? { lte: s.sqftMax } : {}) } } : {}),
       },
     },

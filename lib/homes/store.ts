@@ -36,11 +36,15 @@ export type SearchExtras = {
   carport: boolean;
   garageMin: number | null;
   lotMin: number | null;
+  /** Caps GHL has no fields for (its buy box keeps only the minimums and max sq ft). */
+  lotMax: number | null;
+  bedsMax: number | null;
+  bathsMax: number | null;
   stories: "any" | "single" | "multi";
   hoa: "any" | "none";
   hoaMax: number | null;
 };
-export const NO_EXTRAS: SearchExtras & { pool: boolean } = { pool: false, rvGate: false, carport: false, garageMin: null, lotMin: null, stories: "any", hoa: "any", hoaMax: null };
+export const NO_EXTRAS: SearchExtras & { pool: boolean } = { pool: false, rvGate: false, carport: false, garageMin: null, lotMin: null, lotMax: null, bedsMax: null, bathsMax: null, stories: "any", hoa: "any", hoaMax: null };
 /** A buyer's saved must-haves, with anything missing on older rows filled in. */
 export const extrasOf = (b: Pick<HomeBuyer, "extras"> | null | undefined): SearchExtras & { pool: boolean } => ({ ...NO_EXTRAS, ...(b?.extras ?? {}) });
 
