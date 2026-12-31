@@ -24,10 +24,6 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
 export { factsLine };
 
-/** "3 rec. · 2 baños · 1,640 pies²" */
-export const factsLineEs = (l: Pick<ListingFacts, "beds" | "baths" | "sqft">) =>
-  [l.beds != null ? `${l.beds} rec.` : null, l.baths != null ? `${l.baths} ${l.baths === 1 ? "baño" : "baños"}` : null, l.sqft ? `${l.sqft.toLocaleString("en-US")} pies²` : null].filter(Boolean).join(" · ");
-
 export type EmailHome = ListingFacts & { photo: string | null; url: string };
 type Kind = "welcome" | "alert" | "digest";
 
@@ -42,7 +38,6 @@ const COPY = {
         ? `Here's one of the newest homes for you.`
         : `${n === 1 ? "A new home" : `${n} new homes`} just came on the market for you.`,
     hi: (name: string) => `Hi ${name},`,
-    facts: factsLine,
     courtesy: (o: string) => `Listing courtesy of ${o}`,
     oneClick: "You're just one click away from your dream home.",
     cta: (total: number, n: number) => (total > n ? `See all ${total} homes` : "Open my home search"),
@@ -60,7 +55,6 @@ const COPY = {
         ? "Esta es una de las casas más nuevas para ti."
         : `${n === 1 ? "Acaba de salir al mercado una casa nueva" : `Acaban de salir al mercado ${n} casas nuevas`} para ti.`,
     hi: (name: string) => `Hola ${name},`,
-    facts: factsLineEs,
     courtesy: (o: string) => `Cortesía de ${o}`,
     oneClick: "Estás a un solo clic de la casa de tus sueños.",
     cta: (total: number, n: number) => (total > n ? `Ver las ${total} casas` : "Abrir mi búsqueda de casas"),
@@ -116,7 +110,6 @@ ${i.test ? `<div style="background:${SC.accent};color:#0a0e1a;font-size:13px;pad
     <a href="${esc(feature.url)}" style="text-decoration:none;color:${SC.ink};display:block">
       ${feature.photo ? `<img src="${esc(feature.photo)}" width="536" alt="${esc(feature.address)}" style="display:block;width:100%;max-width:536px;height:auto;border:0">` : ""}
       <div style="padding-top:12px;font-size:22px;font-weight:600">${money(feature.price)}</div>
-      <div style="padding-top:2px;font-size:15px">${esc(t.facts(feature))}</div>
       <div style="padding-top:2px;font-size:14px;color:${SC.muted}">${esc(feature.address)}, ${esc(feature.city)}</div>
     </a>
   </td></tr>`
@@ -141,7 +134,7 @@ ${i.test ? `<div style="background:${SC.accent};color:#0a0e1a;font-size:13px;pad
     "",
     intro,
     "",
-    ...(feature ? [`${money(feature.price)} · ${t.facts(feature)}\n${feature.address}, ${feature.city}\n${feature.url}\n`] : []),
+    ...(feature ? [`${money(feature.price)}\n${feature.address}, ${feature.city}\n${feature.url}\n`] : []),
     t.oneClick,
     `${cta}: ${i.link}`,
     "",

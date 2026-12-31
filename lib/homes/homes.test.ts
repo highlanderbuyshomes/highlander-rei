@@ -95,7 +95,7 @@ describe("homesEmail", () => {
     expect(m.subject).toBe("3 casas nuevas para ti en Avondale");
     expect(m.html).toContain("Estás a un solo clic de la casa de tus sueños.");
     expect(m.html).toContain("Ver las 9 casas");
-    expect(m.html).toContain("3 rec. · 2 baños · 1,620 pies²");
+    expect(m.html).not.toContain("pies²");
   });
   it("picks Spanish from the lead source or tags", async () => {
     const { langOf } = await import("./emails");
