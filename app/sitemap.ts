@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SELLER_GUIDES } from "@/lib/seo/guides";
 import { ALL_LANDING_PAGES } from "@/lib/seo/landings";
 import { PUBLIC_STATIC_PATHS, SITE_URL } from "@/lib/seo/site";
 
@@ -28,6 +29,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  const guideEntries = SELLER_GUIDES.map((guide) => ({
+    url: `${SITE_URL}${guide.path}`,
+    lastModified: now,
+    changeFrequency: "monthly" as const,
+    priority: 0.65,
+  }));
+
   const listingPaths = await publicHomeListingPaths();
   const listingEntries = listingPaths.map((path) => ({
     url: `${SITE_URL}${path}`,
@@ -36,5 +44,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...landingEntries, ...listingEntries];
+  return [...staticEntries, ...landingEntries, ...guideEntries, ...listingEntries];
 }

@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { OFFER_URL } from "@/lib/seo/site";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { buildOfferUrl, readUtmParams } from "@/lib/seo/attribution";
 
 const GMAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
@@ -32,10 +32,14 @@ export default function AddressOfferForm({
   placeholder,
   cta,
   style,
+  landing,
+  sourceSlug,
 }: {
   placeholder: string;
   cta: string;
   style?: React.CSSProperties;
+  landing?: string;
+  sourceSlug?: string;
 }) {
   const [address, setAddress] = useState("");
   const ref = useRef<HTMLInputElement>(null);
@@ -69,7 +73,22 @@ export default function AddressOfferForm({
     };
   }, []);
 
-  const dest = address.trim() ? `${OFFER_URL}?address=${encodeURIComponent(address.trim())}` : OFFER_URL;
+  const search = useSyncExternalStore(
+    () => () => {},
+    () => window.location.search,
+    () => "",
+  );
+
+  const dest = useMemo(
+    () =>
+      buildOfferUrl({
+        address,
+        landing,
+        sourceSlug,
+        utm: readUtmParams(search),
+      }),
+    [address, landing, sourceSlug, search],
+  );
 
   return (
     <div

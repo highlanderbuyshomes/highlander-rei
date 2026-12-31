@@ -4,6 +4,7 @@ import path from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { breadcrumbJsonLd, faqPageJsonLd, localBusinessJsonLd } from "./jsonld";
+import { SELLER_GUIDES } from "./guides";
 import { ALL_CITY_PAGES, ALL_LANDING_PAGES, ALL_SITUATION_PAGES, getLandingPage } from "./landings";
 import { PUBLIC_STATIC_PATHS } from "./site";
 
@@ -20,9 +21,13 @@ describe("Arizona SEO foundations", () => {
   it("declares crawl rules and the production sitemap", () => {
     const result = robots();
     expect(result.sitemap).toBe("https://highlanderrei.com/sitemap.xml");
-    const rules = Array.isArray(result.rules) ? result.rules[0] : result.rules;
-    expect(rules.allow).toBe("/");
-    expect(rules.disallow).toEqual(["/admin", "/api", "/playground", "/sign"]);
+    const rules = Array.isArray(result.rules) ? result.rules : [result.rules];
+    expect(rules[0]?.allow).toBe("/");
+    expect(rules[0]?.disallow).toEqual(["/admin", "/api", "/playground", "/sign"]);
+    const aiRule = rules.find((rule) => Array.isArray(rule.userAgent) && rule.userAgent.includes("GPTBot"));
+    expect(aiRule?.userAgent).toEqual(["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot"]);
+    expect(aiRule?.allow).toBe("/");
+    expect(aiRule?.disallow).toEqual(["/admin", "/api", "/playground", "/sign"]);
   });
 
   it("lists public static routes and every Arizona landing page", async () => {
@@ -33,6 +38,10 @@ describe("Arizona SEO foundations", () => {
     }
     for (const page of ALL_LANDING_PAGES) {
       expect(urls).toContain(`https://highlanderrei.com${page.path}`);
+    }
+    expect(urls).toContain("https://highlanderrei.com/sell/guides");
+    for (const guide of SELLER_GUIDES) {
+      expect(urls).toContain(`https://highlanderrei.com${guide.path}`);
     }
     expect(urls.some((url) => url.includes("/homes/"))).toBe(false);
     expect(urls.some((url) => url.includes("/admin"))).toBe(false);
@@ -81,6 +90,18 @@ describe("Arizona SEO foundations", () => {
     ]);
     expect(crumbs.itemListElement).toHaveLength(2);
     expect(crumbs.itemListElement[1].item).toBe("https://highlanderrei.com/sell");
+  });
+
+  it("publishes llms.txt with Arizona offer details and key URLs", () => {
+    const text = readFileSync(path.resolve("public/llms.txt"), "utf8");
+    expect(text).toContain("Highlander REI LLC");
+    expect(text).toContain("(480) 919-2344");
+    expect(text).toContain("invest@highlanderrei.com");
+    expect(text).toContain("https://highlanderrei.com/sell/phoenix");
+    expect(text).toContain("https://highlanderrei.com/sell/tucson");
+    expect(text).toContain("https://highlanderrei.com/sell/guides/arizona-foreclosure-timeline");
+    expect(text).toContain("Arizona only");
+    expect(text).not.toMatch(/Dallas|Texas/);
   });
 
   it("keeps Dallas out of public marketing copy", () => {

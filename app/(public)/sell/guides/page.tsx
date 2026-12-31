@@ -1,0 +1,74 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { SELLER_GUIDES } from "@/lib/seo/guides";
+import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
+import { pageMetadata } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Arizona Seller Guides | Highlander REI",
+  description:
+    "Plain-language Arizona homeowner guides on foreclosure timelines, Maricopa County probate sales, and selling as-is with liens or repairs. General information, not legal advice.",
+  path: "/sell/guides",
+});
+
+export default function GuidesHubPage() {
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Sell", path: "/sell" },
+          { name: "Arizona seller guides", path: "/sell/guides" },
+        ])}
+      />
+      <section style={{ background: "var(--off-white)", borderBottom: "1px solid var(--border-light)" }}>
+        <div className="section" style={{ paddingBottom: "64px", textAlign: "center" }}>
+          <span className="section-label">Arizona homeowners</span>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(40px, 7vw, 72px)", letterSpacing: "2px", textTransform: "uppercase", lineHeight: 0.95, marginBottom: "18px" }}>
+            Seller guides
+            <br />
+            for Arizona.
+          </h1>
+          <p style={{ fontSize: "16px", color: "var(--mid)", maxWidth: "580px", margin: "0 auto", lineHeight: 1.8 }}>
+            Practical overviews of foreclosure timing, probate sales, and as-is houses with repairs or liens. These pages are general information, not legal advice.
+          </p>
+        </div>
+      </section>
+      <section style={{ background: "var(--white)" }}>
+        <div className="section">
+          <div className="grid-3">
+            {SELLER_GUIDES.map((guide) => (
+              <Link
+                key={guide.slug}
+                href={guide.path}
+                style={{ display: "block", background: "var(--off-white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "26px 22px", textDecoration: "none" }}
+              >
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "24px", color: "var(--black)", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "10px" }}>{guide.h1}</h2>
+                <p style={{ fontSize: "13.5px", color: "var(--mid)", lineHeight: 1.7 }}>{guide.description}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section style={{ background: "var(--off-white)", borderTop: "1px solid var(--border-light)" }}>
+        <div className="section">
+          <span className="section-label">Cities and situations</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            {ALL_CITY_PAGES.map((city) => (
+              <Link key={city.slug} href={city.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
+                {city.name.en}
+              </Link>
+            ))}
+            {ALL_SITUATION_PAGES.map((item) => (
+              <Link key={item.slug} href={item.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--mid)", textDecoration: "none", fontSize: "13px" }}>
+                {item.name.en}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

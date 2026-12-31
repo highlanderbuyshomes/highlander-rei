@@ -50,6 +50,32 @@ export function faqPageJsonLd(items: FaqItem[]) {
   };
 }
 
+export function articleJsonLd(input: {
+  title: string;
+  description: string;
+  path: string;
+  datePublished?: string;
+}) {
+  const url = `${SITE_URL}${input.path}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: input.title,
+    description: input.description,
+    datePublished: input.datePublished ?? "2026-12-31",
+    dateModified: input.datePublished ?? "2026-12-31",
+    author: { "@type": "Organization", name: LEGAL_NAME, url: SITE_URL },
+    publisher: {
+      "@type": "Organization",
+      name: LEGAL_NAME,
+      url: SITE_URL,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/highlanderrei-logo.png` },
+    },
+    mainEntityOfPage: url,
+    url,
+  };
+}
+
 export function breadcrumbJsonLd(crumbs: Crumb[]) {
   return {
     "@context": "https://schema.org",

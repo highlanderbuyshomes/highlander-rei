@@ -59,6 +59,9 @@ export default function AreasHubPage() {
             Selling for a reason?
           </h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            <Link href="/sell/guides" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              Arizona seller guides
+            </Link>
             {ALL_SITUATION_PAGES.map((item) => (
               <Link key={item.slug} href={item.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
                 {item.name.en}

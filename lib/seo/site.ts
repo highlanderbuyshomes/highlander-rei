@@ -29,6 +29,7 @@ export const PUBLIC_STATIC_PATHS = [
   "/sell/flex",
   "/sell/areas",
   "/sell/situations",
+  "/sell/guides",
   "/buy",
   "/buy/find-home",
   "/buy/investment-property",

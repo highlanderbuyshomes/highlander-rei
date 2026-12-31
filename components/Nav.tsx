@@ -43,11 +43,13 @@ function getSellItems(lang: string): NavItem[] {
         { href: "/sell/cash", label: "Oferta en Efectivo", desc: "Cierra en tan solo 7 días — sin reparaciones ni comisiones", icon: cashIcon },
         { href: "/sell/flex", label: "Programa Flex Equity", desc: "Reparamos, amoblamos y listamos — tú te quedas con las ganancias", icon: flexIcon },
         { href: "/sell/areas", label: "Zonas de Arizona", desc: "Phoenix, East Valley, West Valley y Tucson", icon: findIcon },
+        { href: "/sell/guides", label: "Guías para vendedores", desc: "Ejecución, sucesión y ventas tal como está", icon: flexIcon },
       ]
     : [
         { href: "/sell/cash", label: "Cash Offer", desc: "Close in as little as 7 days — no repairs, no fees", icon: cashIcon },
         { href: "/sell/flex", label: "Flex Equity Program", desc: "We repair, stage & list — you keep the upside", icon: flexIcon },
         { href: "/sell/areas", label: "Arizona Service Areas", desc: "Phoenix, East Valley, West Valley & Tucson", icon: findIcon },
+        { href: "/sell/guides", label: "Arizona Seller Guides", desc: "Foreclosure, probate, and as-is sales", icon: flexIcon },
       ];
 }
 

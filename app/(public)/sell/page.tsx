@@ -232,6 +232,9 @@ export default function SellPage() {
             <Link href="/sell/areas" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
               {lang === "es" ? "Todas las zonas" : "All service areas"}
             </Link>
+            <Link href="/sell/guides" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              {lang === "es" ? "Guías para vendedores" : "Seller guides"}
+            </Link>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center" }}>
             {ALL_SITUATION_PAGES.map((item) => (

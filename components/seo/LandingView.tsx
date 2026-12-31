@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import AddressOfferForm from "@/components/AddressOfferForm";
+import SellerLeadForm from "@/components/seo/SellerLeadForm";
 import { useLanguage } from "@/lib/LanguageContext";
+import { SELLER_GUIDES } from "@/lib/seo/guides";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES, getRelatedPages } from "@/lib/seo/landings";
 import { CONTACT } from "@/lib/site/contact";
 import type { LandingPageContent } from "@/lib/seo/types";
@@ -17,7 +19,12 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       placeholder: "Enter your home address...",
       cta: "Get My Cash Offer",
       trust: "No obligation · Free offer · Close on your timeline",
-      call: `Or call ${CONTACT.phone}`,
+      call: `Call ${CONTACT.phone}`,
+      trustLocal: "Arizona cash buyer",
+      trustAsIs: "As-is, any condition",
+      trustClose: "Close in as little as 7 days",
+      trustFees: "$0 commissions or fees",
+      guides: "Arizona seller guides",
       highlights: "What this means for you",
       faq: "Questions about this sale",
       related: "Related Arizona pages",
@@ -32,7 +39,12 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       placeholder: "Ingresa la dirección de tu casa...",
       cta: "Obtener Mi Oferta",
       trust: "Sin obligación · Oferta gratuita · Cierre a tu ritmo",
-      call: `O llama al ${CONTACT.phone}`,
+      call: `Llama al ${CONTACT.phone}`,
+      trustLocal: "Comprador en efectivo en Arizona",
+      trustAsIs: "Tal como está, cualquier condición",
+      trustClose: "Cierre en tan solo 7 días",
+      trustFees: "$0 comisiones o cargos",
+      guides: "Guías para vendedores en Arizona",
       highlights: "Qué significa esto para ti",
       faq: "Preguntas sobre esta venta",
       related: "Páginas relacionadas de Arizona",
@@ -82,17 +94,23 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
             {page.h1[lang]}
           </h1>
           <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.62)", lineHeight: 1.8, marginBottom: "28px" }}>{page.intro[lang]}</p>
-          <AddressOfferForm placeholder={copy.placeholder} cta={copy.cta} />
+          <AddressOfferForm placeholder={copy.placeholder} cta={copy.cta} landing={page.path} sourceSlug={page.slug} />
           <div style={{ marginTop: "14px", fontSize: "12px", color: "rgba(255,255,255,0.35)" }}>{copy.trust}</div>
-          <div style={{ marginTop: "10px" }}>
-            <a href={CONTACT.phoneHref} style={{ color: "rgba(255,255,255,0.7)", fontSize: "13px", textDecoration: "none" }}>{copy.call}</a>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "16px" }}>
+            <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>{copy.call}</a>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "18px" }}>
+            {[copy.trustLocal, copy.trustAsIs, copy.trustClose, copy.trustFees].map((item) => (
+              <span key={item} style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.7)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: "999px", padding: "5px 10px" }}>{item}</span>
+            ))}
           </div>
         </div>
       </section>
 
       <section className="landing-section" style={{ background: "var(--white)" }}>
-        <div className="landing-wrap">
+        <div className="landing-wrap" style={{ display: "grid", gap: "28px" }}>
           <p style={{ fontSize: "15.5px", color: "var(--mid)", lineHeight: 1.85 }}>{page.localContext[lang]}</p>
+          <SellerLeadForm landing={page.path} sourceSlug={page.slug} />
         </div>
       </section>
 
@@ -150,9 +168,16 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
             <Link href="/sell/areas" className="landing-chip">{copy.areas}</Link>
           </div>
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "12px" }}>{copy.situations}</h2>
-          <div className="landing-links">
+          <div className="landing-links" style={{ marginBottom: "24px" }}>
             {otherSituations.map((item) => (
               <Link key={item.slug} href={item.path} className="landing-chip">{item.name[lang]}</Link>
+            ))}
+          </div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "12px" }}>{copy.guides}</h2>
+          <div className="landing-links">
+            <Link href="/sell/guides" className="landing-chip">{copy.guides}</Link>
+            {SELLER_GUIDES.map((guide) => (
+              <Link key={guide.slug} href={guide.path} className="landing-chip">{guide.h1}</Link>
             ))}
           </div>
         </div>
@@ -162,7 +187,10 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
         <div className="landing-wrap">
           <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(32px, 5vw, 56px)", color: "var(--white)", letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: "14px" }}>{copy.ready}</h2>
           <p style={{ fontSize: "15px", color: "rgba(255,255,255,0.45)", marginBottom: "28px" }}>{copy.readySub}</p>
-          <AddressOfferForm placeholder={copy.placeholder} cta={copy.cta} style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }} />
+          <AddressOfferForm placeholder={copy.placeholder} cta={copy.cta} landing={page.path} sourceSlug={page.slug} style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }} />
+          <div style={{ marginTop: "16px" }}>
+            <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>{copy.call}</a>
+          </div>
         </div>
       </section>
     </>

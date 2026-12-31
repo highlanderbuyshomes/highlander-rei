@@ -55,6 +55,9 @@ export default function SituationsHubPage() {
         <div className="section">
           <span className="section-label">Cities</span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            <Link href="/sell/guides" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              Arizona seller guides
+            </Link>
             {ALL_CITY_PAGES.map((city) => (
               <Link key={city.slug} href={city.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
                 {city.name.en}

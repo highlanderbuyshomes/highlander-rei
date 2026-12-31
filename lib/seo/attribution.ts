@@ -1,0 +1,71 @@
+import { OFFER_URL } from "./site";
+
+export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+export type UtmKey = (typeof UTM_KEYS)[number];
+export type UtmParams = Partial<Record<UtmKey, string>>;
+
+const SAFE_SLUG = /^[a-z0-9-]{1,80}$/;
+const SAFE_PATH = /^\/[a-z0-9/_-]{0,120}$/;
+
+export function sanitizeSlug(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const slug = value.trim().toLowerCase();
+  return SAFE_SLUG.test(slug) ? slug : null;
+}
+
+export function sanitizeLandingPath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const path = value.trim();
+  return SAFE_PATH.test(path) ? path : null;
+}
+
+export function readUtmParams(search: string | URLSearchParams): UtmParams {
+  const params = typeof search === "string" ? new URLSearchParams(search.startsWith("?") ? search.slice(1) : search) : search;
+  const utm: UtmParams = {};
+  for (const key of UTM_KEYS) {
+    const value = params.get(key)?.trim();
+    if (value) utm[key] = value.slice(0, 120);
+  }
+  return utm;
+}
+
+export function seoLeadSource(slug: string | null): string {
+  return slug ? `highlander-rei/seo/${slug}` : "highlander-rei/contact";
+}
+
+export function attributionLines(input: {
+  landing?: string | null;
+  sourceSlug?: string | null;
+  utm?: UtmParams;
+}): string[] {
+  const lines: string[] = [];
+  if (input.landing) lines.push(`Landing: ${input.landing}`);
+  if (input.sourceSlug) lines.push(`SEO source: ${input.sourceSlug}`);
+  if (input.utm) {
+    for (const key of UTM_KEYS) {
+      if (input.utm[key]) lines.push(`${key}: ${input.utm[key]}`);
+    }
+  }
+  return lines;
+}
+
+export function buildOfferUrl(input: {
+  address?: string;
+  landing?: string;
+  sourceSlug?: string;
+  utm?: UtmParams;
+}): string {
+  const url = new URL(OFFER_URL);
+  const address = input.address?.trim();
+  if (address) url.searchParams.set("address", address);
+  if (input.landing) url.searchParams.set("landing", input.landing);
+  if (input.sourceSlug) url.searchParams.set("source", `seo-${input.sourceSlug}`);
+
+  const utm = input.utm ?? {};
+  url.searchParams.set("utm_source", utm.utm_source || "highlanderrei");
+  url.searchParams.set("utm_medium", utm.utm_medium || "seo");
+  url.searchParams.set("utm_campaign", utm.utm_campaign || "arizona-seo");
+  url.searchParams.set("utm_content", utm.utm_content || input.landing || input.sourceSlug || "seo-landing");
+  if (utm.utm_term) url.searchParams.set("utm_term", utm.utm_term);
+  return url.toString();
+}
