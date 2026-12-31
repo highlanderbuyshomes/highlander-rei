@@ -6,6 +6,8 @@ import { NO_EXTRAS, type HomeSearch, type HomeType } from "./store";
 // rules for whether a listing fits it. Pure: no database here.
 
 const TYPE_RULES: { type: HomeType; match: RegExp }[] = [
+  // ARMLS: "Mfg/Mobile Housing", "Modular/Pre-Fab".
+  { type: "mobile", match: /mobile|manufactured|mfg|modular|pre-?fab/i },
   { type: "condo", match: /condo|apartment|loft/i },
   { type: "townhouse", match: /town\s*h|patio|gemini|twin/i },
   { type: "house", match: /single|sfr|house|detached|residen/i },
@@ -65,6 +67,10 @@ export type ListingFacts = {
   stories: number | null;
   /** HOA dues per month. */
   hoaMonthly: number | null;
+  /** On leased land (park homes: the buyer pays lot rent). */
+  landLease: boolean;
+  /** Lot rent per month, when the land is leased. */
+  lotRent: number | null;
   /** In an HOA (dues or the feed's yes/no). */
   hoa: boolean;
   carport: number | null;
@@ -94,6 +100,12 @@ export function misfit(l: ListingFacts, s: HomeSearch): string | null {
     const t = homeTypes([l.subType]);
     if (t.length && !t.some((x) => s.types.includes(x))) return "type";
   }
+  // A home on leased land (lot rent) only fits a buyer who asked for mobile homes and is fine renting the lot.
+  if (l.landLease) {
+    if (!s.types.includes("mobile") || s.land === "owned") return "land";
+    if (s.lotRentMin != null && (l.lotRent ?? 0) < s.lotRentMin) return "lot rent";
+    if (s.lotRentMax != null && l.lotRent != null && l.lotRent > s.lotRentMax) return "lot rent";
+  } else if (s.land === "lot_rent" && homeTypes([l.subType]).includes("mobile")) return "land";
   if (s.pool && !l.pool) return "pool";
   if (s.rvGate && !l.rvGate) return "rv";
   if (s.carport && !(l.carport && l.carport > 0)) return "carport";

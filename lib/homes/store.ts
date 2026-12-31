@@ -7,7 +7,7 @@ import { kvGet, kvSet } from "@/lib/hub/db";
 // saved and passed, and what they looked at. One hub_kv row per buyer
 // ("home_buyer:<buyerId>") so a buyer tapping a heart never races the alert run.
 
-export type HomeType = "house" | "townhouse" | "condo";
+export type HomeType = "house" | "townhouse" | "condo" | "mobile";
 export type AlertFrequency = "twice_weekly" | "instant" | "daily" | "off";
 export const ALERT_FREQUENCIES: AlertFrequency[] = ["off", "twice_weekly", "daily", "instant"];
 /** How alerts reach the buyer. Texts go with twice-a-week and hand sends (never hourly). */
@@ -43,8 +43,13 @@ export type SearchExtras = {
   stories: "any" | "single" | "multi";
   hoa: "any" | "none";
   hoaMax: number | null;
+  /** Mobile homes: whether the buyer wants to own the land or is fine renting the lot. */
+  land: "any" | "owned" | "lot_rent";
+  /** Monthly lot rent range for a mobile home on leased land. */
+  lotRentMin: number | null;
+  lotRentMax: number | null;
 };
-export const NO_EXTRAS: SearchExtras & { pool: boolean } = { pool: false, rvGate: false, carport: false, garageMin: null, lotMin: null, lotMax: null, bedsMax: null, bathsMax: null, stories: "any", hoa: "any", hoaMax: null };
+export const NO_EXTRAS: SearchExtras & { pool: boolean } = { pool: false, rvGate: false, carport: false, garageMin: null, lotMin: null, lotMax: null, bedsMax: null, bathsMax: null, stories: "any", hoa: "any", hoaMax: null, land: "any", lotRentMin: null, lotRentMax: null };
 /** A buyer's saved must-haves, with anything missing on older rows filled in. */
 export const extrasOf = (b: Pick<HomeBuyer, "extras"> | null | undefined): SearchExtras & { pool: boolean } => ({ ...NO_EXTRAS, ...(b?.extras ?? {}) });
 

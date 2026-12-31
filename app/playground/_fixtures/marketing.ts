@@ -79,8 +79,8 @@ export function homeAlerts(now: number): { rows: HomeAlertRow[]; activity: Activ
       portal: page(now, { alerts: "daily", channels: ["email"], lastSeenAt: new Date(now - 3 * 24 * HOUR).toISOString(), views: 5 }),
     },
     {
-      id: "h3", name: "Priya Shah", email: "", phone: "(480) 555-0199", stage: "Lender Hand Off", ready: false, contactId: null, custom: { email: false, phone: false }, extras: NO_EXTRAS,
-      search: "Homes", box: box({ minBeds: 2 }), portal: null,
+      id: "h3", name: "Priya Shah", email: "", phone: "(480) 555-0199", stage: "Lender Hand Off", ready: false, contactId: null, custom: { email: false, phone: false }, extras: { ...NO_EXTRAS, land: "lot_rent", lotRentMax: 800 },
+      search: "Mobile homes in Mesa", box: box({ areas: ["Mesa"], priceMax: 250_000, minBeds: 2, propertyTypes: ["Mobile home"] }), portal: null,
     },
   ];
   const activity: ActivityRow[] = [

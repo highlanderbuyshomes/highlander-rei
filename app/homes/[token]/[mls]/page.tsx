@@ -30,6 +30,7 @@ export default async function HomePage({ params, searchParams }: { params: Promi
     ["Garage", home.garage ? `${home.garage} car` : ""],
     ["Pool", home.pool ? "Private pool" : "No pool"],
     ["HOA", home.hoaMonthly ? `${money(home.hoaMonthly)} / mo` : "None listed"],
+    ["Land", home.landLease ? (home.lotRent ? `Lot rent ${money(home.lotRent)} / mo` : "Lot rent") : /mobile|mfg|manufactured|modular/i.test(home.subType) ? "Owned with the home" : ""],
     ["Price / sq ft", home.price && home.sqft ? `$${Math.round(home.price / home.sqft)}` : ""],
     ["On market", home.status === "Coming Soon" ? marketLine(home) : days != null ? (days === 0 ? "Listed today" : `${days} day${days === 1 ? "" : "s"}`) : ""],
     ["Status", home.status === "Coming Soon" ? "Coming soon" : home.status === "Active" ? "For sale" : home.status],

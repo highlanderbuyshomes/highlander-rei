@@ -235,6 +235,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                   </div>
                   <div className="mt-2.5 text-[15px] text-[#1a1a1a]">{factsLine(h)}</div>
                   <div className="mt-1 truncate text-[14px] text-[#1a1a1a]/60">{h.address}, {h.city}</div>
+                  {h.landLease && <div className="mt-1 text-[13px] text-[#1a1a1a]/70">Lot rent {h.lotRent ? `${money(h.lotRent)}/mo` : "applies"}</div>}
                 </a>
                 {h.office && <div className="mt-3 truncate border-t border-[#e5e2dc] pt-2.5 text-[11px] text-[#1a1a1a]/45">Listed by {h.office}</div>}
               </article>

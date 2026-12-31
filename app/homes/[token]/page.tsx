@@ -9,6 +9,18 @@ import HomeFeed, { type FeedHome } from "./HomeFeed";
 
 export const dynamic = "force-dynamic";
 
+const TYPE_LABEL = { house: "Houses", townhouse: "Townhomes", condo: "Condos", mobile: "Mobile homes" } as const;
+const k = (n: number) => `$${n.toLocaleString("en-US")}`;
+/** "Lot rent $500–$800/mo", "Owns the land": only for a search that includes mobile homes. */
+function landChip(s: ReturnType<typeof searchOf>): string | null {
+  if (!s.types.includes("mobile")) return null;
+  if (s.land === "owned") return "Owns the land";
+  const lo = s.lotRentMin, hi = s.lotRentMax;
+  const rent = lo != null && hi != null ? `${k(lo)}–${k(hi)}/mo` : hi != null ? `up to ${k(hi)}/mo` : lo != null ? `${k(lo)}+/mo` : "";
+  if (s.land === "lot_rent") return `Lot rent${rent ? ` ${rent}` : ""}`;
+  return rent ? `Lot rent ${rent} OK` : null;
+}
+
 function chips(s: ReturnType<typeof searchOf>): string[] {
   return [
     ...s.cities,
@@ -21,6 +33,8 @@ function chips(s: ReturnType<typeof searchOf>): string[] {
     s.priceMin ? `From $${Math.round(s.priceMin / 1000)}K` : null,
     s.priceMax ? `Up to $${Math.round(s.priceMax / 1000)}K` : null,
     s.yearMin ? `Built ${s.yearMin}+` : null,
+    ...s.types.map((t) => TYPE_LABEL[t]),
+    landChip(s),
   ].filter((c): c is string => !!c);
 }
 

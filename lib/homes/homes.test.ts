@@ -18,7 +18,7 @@ const box = {
 
 const home: ListingFacts = {
   mls: "7000001", status: "Active", price: 365000, listDate: "2026-12-28T00:00:00Z", address: "123 W Main St", city: "Avondale", zip: "85323",
-  county: "Maricopa", beds: 3, baths: 2, sqft: 1620, lotSqft: 6000, yearBuilt: 2004, subType: "Single Family Residence", pool: false, dom: 2, comingOn: null, garage: 2, stories: 1, hoaMonthly: null, hoa: false, carport: null, rvGate: false,
+  county: "Maricopa", beds: 3, baths: 2, sqft: 1620, lotSqft: 6000, yearBuilt: 2004, subType: "Single Family Residence", pool: false, dom: 2, comingOn: null, garage: 2, stories: 1, hoaMonthly: null, landLease: false, lotRent: null, hoa: false, carport: null, rvGate: false,
   remarks: "", office: "Sample Realty", latitude: null, longitude: null,
 };
 
@@ -116,6 +116,30 @@ describe("must-haves", () => {
     expect(misfit({ ...home, hoa: true, hoaMonthly: 90 }, { ...s, hoa: "none" })).toBe("hoa");
     expect(misfit({ ...home, hoa: true, hoaMonthly: 90 }, { ...s, hoaMax: 100 })).toBeNull();
     expect(misfit({ ...home, hoa: true, hoaMonthly: 150 }, { ...s, hoaMax: 100 })).toBe("hoa");
+  });
+});
+
+describe("mobile homes", () => {
+  const s = { ...searchFromBuyBox(box) };
+  const mobile = { ...home, subType: "Mfg/Mobile Housing" };
+  const park = { ...mobile, landLease: true, lotRent: 750 };
+  it("reads ARMLS mobile and modular types", () => {
+    expect(homeTypes(["Mobile home"])).toEqual(["mobile"]);
+    expect(homeTypes(["Mfg/Mobile Housing", "Modular/Pre-Fab"])).toEqual(["mobile"]);
+  });
+  it("shows lot-rent homes only to buyers who picked mobile homes", () => {
+    expect(misfit(park, { ...s, types: [] })).toBe("land");
+    expect(misfit(park, { ...s, types: ["house"] })).toBe("type");
+    expect(misfit(park, { ...s, types: ["mobile"] })).toBeNull();
+  });
+  it("filters on owning the land or lot rent", () => {
+    const m = { ...s, types: ["mobile" as const] };
+    expect(misfit(park, { ...m, land: "owned" })).toBe("land");
+    expect(misfit(mobile, { ...m, land: "owned" })).toBeNull();
+    expect(misfit(mobile, { ...m, land: "lot_rent" })).toBe("land");
+    expect(misfit(park, { ...m, land: "lot_rent", lotRentMax: 700 })).toBe("lot rent");
+    expect(misfit(park, { ...m, land: "lot_rent", lotRentMin: 500, lotRentMax: 800 })).toBeNull();
+    expect(misfit(park, { ...m, lotRentMin: 800 })).toBe("lot rent");
   });
 });
 
