@@ -95,24 +95,26 @@ export function homesEmail(i: {
   // The bar's color is also a background image: Gmail's dark mode recolors background colors, not images.
   const bar = `background-color:${SC.bar};background-image:linear-gradient(${SC.bar},${SC.bar})`;
   const html = `<!DOCTYPE html><html lang="${i.lang ?? "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:#ffffff;font-family:${SANS};color:${SC.ink}">
+<body style="margin:0;padding:0;background:${SC.bg};font-family:${SANS};color:${SC.ink}">
 ${i.test ? `<div style="background:${SC.accent};color:#0a0e1a;font-size:13px;padding:8px 16px;text-align:center">Test copy for ${esc(i.test.buyerName)}${i.lang === "es" ? " (Spanish)" : ""}</div>` : ""}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 16px 32px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-  <tr><td bgcolor="${SC.bar}" style="${bar};padding:14px 20px;border-radius:10px">
-    <img src="${LOGO}" height="40" alt="${esc(i.brand.name)}" style="display:inline-block;height:40px;width:auto;border:0;vertical-align:middle">
-    <span style="display:inline-block;width:1px;height:28px;background:#4a4a4a;vertical-align:middle;margin:0 14px"></span>
-    <img src="${EXP_LOGO}" height="24" alt="${esc(i.brand.brokerage || "eXp Realty")}" style="display:inline-block;height:24px;width:auto;border:0;vertical-align:middle">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SC.bg}"><tr><td align="center" style="padding:24px 12px 32px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:584px">
+  <tr><td bgcolor="${SC.bar}" style="${bar};padding:18px 24px">
+    <img src="${LOGO}" height="48" alt="${esc(i.brand.name)}" style="display:inline-block;height:48px;width:auto;border:0;vertical-align:middle">
+    <span style="display:inline-block;width:1px;height:34px;background:#4a4a4a;vertical-align:middle;margin:0 16px"></span>
+    <img src="${EXP_LOGO}" height="30" alt="${esc(i.brand.brokerage || "eXp Realty")}" style="display:inline-block;height:30px;width:auto;border:0;vertical-align:middle">
   </td></tr>
-  <tr><td style="padding:28px 4px 0;font-size:16px;line-height:1.55">
+  <tr><td style="background:${SC.paper};padding:28px 24px 28px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr><td style="font-size:16px;line-height:1.55">
     <div style="font-weight:600">${t.hi(esc(i.firstName))}</div>
     <div style="margin-top:6px;color:#444444">${intro}</div>
   </td></tr>
   ${
     feature
-      ? `<tr><td style="padding:22px 4px 0">
+      ? `<tr><td style="padding:22px 0 0">
     <a href="${esc(feature.url)}" style="text-decoration:none;color:${SC.ink};display:block">
-      ${feature.photo ? `<img src="${esc(feature.photo)}" width="512" alt="${esc(feature.address)}" style="display:block;width:100%;max-width:512px;height:auto;border:0;border-radius:10px">` : ""}
+      ${feature.photo ? `<img src="${esc(feature.photo)}" width="536" alt="${esc(feature.address)}" style="display:block;width:100%;max-width:536px;height:auto;border:0">` : ""}
       <div style="padding-top:12px;font-size:22px;font-weight:600">${money(feature.price)}</div>
       <div style="padding-top:2px;font-size:15px">${esc(t.facts(feature))}</div>
       <div style="padding-top:2px;font-size:14px;color:${SC.muted}">${esc(feature.address)}, ${esc(feature.city)}</div>
@@ -120,14 +122,16 @@ ${i.test ? `<div style="background:${SC.accent};color:#0a0e1a;font-size:13px;pad
   </td></tr>`
       : ""
   }
-  <tr><td style="padding:26px 4px 0;text-align:center">
+  <tr><td style="padding:26px 0 0;text-align:center">
     <div style="font-size:15px;color:#444444;margin-bottom:12px">${t.oneClick}</div>
-    <a href="${esc(i.link)}" style="display:block;background:${SC.ink};color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:15px 20px;border-radius:10px">${cta}</a>
+    <a href="${esc(i.link)}" style="display:block;background:${SC.ink};color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:16px 20px">${cta}</a>
   </td></tr>
-  <tr><td style="padding:28px 4px 0;font-size:14px;line-height:1.5;color:#444444">
+  </table>
+  </td></tr>
+  <tr><td style="padding:20px 8px 0;font-size:14px;line-height:1.5;color:#444444">
     ${esc(i.brand.name)}${contact ? `<br><span style="color:${SC.muted}">${contact}</span>` : ""}
   </td></tr>
-  <tr><td style="padding:20px 4px 0;font-size:11px;line-height:1.5;color:#9a9a9a">
+  <tr><td style="padding:16px 8px 0;font-size:11px;line-height:1.5;color:#8a8a8a">
     ${feature?.office ? `${esc(t.courtesy(feature.office))}. ` : ""}${t.mls} ${esc(t.why(i.brand.first))}
   </td></tr>
 </table></td></tr></table></body></html>`;
