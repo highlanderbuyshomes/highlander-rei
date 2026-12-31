@@ -640,7 +640,7 @@ model HubThread {
   @@map("hub_buyers")
 }
 
-/// Every text in those threads, both ways.
+/// Every text in those threads, both ways. `line` is the Telnyx number that received (or sent) it.
 model HubReply {
   activity_id String   @id
   buyer_id    String
@@ -649,8 +649,10 @@ model HubReply {
   outgoing    Boolean  @default(false)
   status      String?
   media       String[] @default([])
+  line        String?
 
   @@index([buyer_id], map: "hub_buyer_replies_buyer_idx")
+  @@index([line, at(sort: Desc)], map: "hub_buyer_replies_line_at_idx")
   @@map("hub_buyer_replies")
 }
 
@@ -810,6 +812,7 @@ model HubColdEmail {
 }
 
 /// Pipeline call sessions: one row per logged call (the buyer dialer's skip rules and history).
+/// `line` is the Telnyx number that received a missed call.
 model HubCall {
   id           String  @id
   buyer_id     String
@@ -819,8 +822,10 @@ model HubCall {
   note         String?
   by_name      String?
   at           BigInt
+  line         String?
 
   @@index([buyer_id, at(sort: Desc)], map: "hub_buyer_calls_buyer_idx")
+  @@index([line, at(sort: Desc)], map: "hub_buyer_calls_line_at_idx")
   @@map("hub_buyer_calls")
 }
 

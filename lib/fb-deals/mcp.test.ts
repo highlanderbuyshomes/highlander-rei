@@ -14,6 +14,16 @@ vi.mock("./store", () => {
   };
 });
 
+vi.mock("./buyer-lead-ops", () => ({
+  listMissedCalls: async () => ({ calls: [] }),
+  listInboundTexts: async () => ({ texts: [] }),
+  getConversation: async () => ({ items: [] }),
+  lookupLead: async () => ({ found: false }),
+  updateLead: async () => ({ ok: true }),
+  sendBuyerSms: async () => ({ ok: true }),
+  markHandled: async () => ({ ok: true }),
+}));
+
 import { handleRpc } from "./mcp";
 
 const call = (name: string, args: object = {}) => handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, "https://x");
@@ -25,7 +35,21 @@ describe("Grok connector (MCP)", () => {
     expect(init.result.protocolVersion).toBe("2025-06-18");
     expect(init.result.instructions).toContain("(480) 919-2344");
     const list = (await handleRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, "https://x")) as { result: { tools: { name: string }[] } };
-    expect(list.result.tools.map((t) => t.name)).toEqual(["list_deals", "get_deal", "mark_posted", "report_inquiry", "list_inquiries"]);
+    expect(list.result.tools.map((t) => t.name)).toEqual([
+      "list_deals",
+      "get_deal",
+      "mark_posted",
+      "report_inquiry",
+      "list_inquiries",
+      "list_missed_calls",
+      "list_inbound_texts",
+      "get_conversation",
+      "lookup_lead",
+      "update_contact",
+      "send_sms",
+      "mark_handled",
+    ]);
+    expect(init.result.instructions).toContain("Buyer Lead Manager");
   });
 
   it("answers nothing to notifications", async () => {
@@ -49,5 +73,11 @@ describe("Grok connector (MCP)", () => {
   it("needs a deal and text to report an inquiry", async () => {
     expect(body(await call("report_inquiry", { deal_id: "d1" })).isError).toBe(true);
     expect(body(await call("report_inquiry", { deal_id: "d1", text: "Still available?", name: "Ana" })).isError).toBeUndefined();
+  });
+
+  it("lists missed calls through the new read tool", async () => {
+    const r = body(await call("list_missed_calls", { since: "2026-12-30T00:00:00.000Z" }));
+    expect(r.isError).toBeUndefined();
+    expect(r.content[0].text).toContain("calls");
   });
 });

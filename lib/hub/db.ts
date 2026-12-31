@@ -10,6 +10,25 @@ export const sql = neon(process.env.DATABASE_URL ?? "postgresql://unset:unset@lo
 /** Kept so copied call sites read unchanged; the tables come from the Prisma migration. */
 export async function ensureSchema() {}
 
+let lineCols: Promise<void> | null = null;
+
+/**
+ * Adds `line` on conversation rows if this database hasn't had the 20261231 migration yet.
+ * Safe to call on every inbound write: ADD COLUMN IF NOT EXISTS is a no-op once it exists.
+ */
+export function ensureLineColumns() {
+  if (!lineCols) {
+    lineCols = (async () => {
+      await sql`ALTER TABLE hub_buyer_replies ADD COLUMN IF NOT EXISTS line TEXT`;
+      await sql`ALTER TABLE hub_buyer_calls ADD COLUMN IF NOT EXISTS line TEXT`;
+    })().catch((e) => {
+      lineCols = null;
+      throw e;
+    });
+  }
+  return lineCols;
+}
+
 export async function kvGet<T>(key: string): Promise<T | null> {
   const rows = await sql`SELECT value FROM hub_kv WHERE key = ${key}`;
   return rows.length ? (rows[0].value as T) : null;

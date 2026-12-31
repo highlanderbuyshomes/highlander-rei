@@ -82,6 +82,7 @@ export type GhlContact = {
   phone?: string | null;
   tags?: string[] | null;
   dnd?: boolean | null;
+  dndSettings?: { SMS?: { status?: string | null } | null; sms?: { status?: string | null } | null } | null;
   city?: string | null;
   state?: string | null;
   source?: string | null;
@@ -188,6 +189,25 @@ export async function sendSmsFrom(contactId: string, message: string, fromNumber
     version: CONV,
     body: { type: "SMS", contactId, message, ...(fromNumber ? { fromNumber } : {}) },
   });
+}
+
+/**
+ * Record an SMS already sent (or received) outside GHL, without transmitting it.
+ * Used after Telnyx sends so GHL's conversation and Highlander's Inbox stay in sync.
+ */
+export async function logConversationSms(contactId: string, message: string, direction: "inbound" | "outbound", at = Date.now()) {
+  return ghl<{ success?: boolean; conversationId?: string; messageId?: string }>("/conversations/messages/inbound", {
+    method: "POST",
+    version: CONV,
+    body: { type: "SMS", contactId, message, direction, date: new Date(at).toISOString() },
+  });
+}
+
+/** True when GHL has Do Not Disturb on, including the SMS channel specifically. */
+export function contactDnd(c: { dnd?: boolean | null; dndSettings?: GhlContact["dndSettings"] }): boolean {
+  if (c.dnd) return true;
+  const sms = c.dndSettings?.SMS ?? c.dndSettings?.sms;
+  return /active|enabled|true/i.test(sms?.status ?? "");
 }
 
 /** Turn on GHL's Do Not Disturb for the contact (every channel), so nobody calls or texts them from GHL either. */
