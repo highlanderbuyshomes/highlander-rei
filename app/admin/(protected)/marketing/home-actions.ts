@@ -5,6 +5,8 @@ import { requireHubAdmin } from "@/lib/hub/auth";
 import { textLines } from "@/lib/hub/text-lines";
 import { buyerRecord, homeLink } from "@/lib/homes/portal";
 import { sendHomeLink } from "@/lib/homes/send";
+import { saveBuyBox } from "../pipeline/_ui/dialer-actions";
+import type { BuyBox } from "../pipeline/_ui/dialer-shared";
 import { ALERT_FREQUENCIES, channelsOf, ensureBuyer, getBuyer, homeAlertSettings, resetActivity, saveBuyer, saveHomeAlertSettings, type AlertChannel, type AlertFrequency } from "@/lib/homes/store";
 
 const PATH = "/admin/marketing/homes";
@@ -78,6 +80,15 @@ export async function setHomeTextFrom(number: string): Promise<{ ok: true } | { 
     if (!ok) return { error: "That isn't one of Highlander's Telnyx numbers." };
   }
   await saveHomeAlertSettings({ ...(await homeAlertSettings()), textFrom: number || null });
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
+/** Edit a buyer's buy box from Home alerts: saves to their GHL contact, the same record the Buyers pipeline reads. */
+export async function saveHomeBuyBox(buyerId: string, contactId: string | null, box: BuyBox, wasAreas: string[]): Promise<{ ok: true } | { error: string }> {
+  await requireHubAdmin();
+  const r = await saveBuyBox(buyerId, contactId, box, wasAreas, "buyers");
+  if (r.error) return { error: r.error };
   revalidatePath(PATH);
   return { ok: true };
 }

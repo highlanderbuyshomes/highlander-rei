@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill, seg, segItem } from "../_ui/look";
-import { homePortalLink, resetHomeActivity, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
+import type { BuyBox } from "../pipeline/_ui/dialer-shared";
+import { homePortalLink, resetHomeActivity, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
@@ -19,6 +20,8 @@ export type HomeAlertRow = {
   retail: boolean;
   search: string;
   ready: boolean;
+  box: BuyBox;
+  contactId: string | null;
   portal: null | {
     alerts: Frequency;
     channels: Channel[];
@@ -32,11 +35,11 @@ export type HomeAlertRow = {
   };
 };
 
-const FREQ: { key: Frequency; label: string }[] = [
-  { key: "off", label: "Off" },
-  { key: "twice_weekly", label: "2× week" },
-  { key: "daily", label: "Daily" },
-  { key: "instant", label: "Instant" },
+const FREQ: { key: Frequency; label: string; full: string }[] = [
+  { key: "off", label: "Off", full: "Off" },
+  { key: "twice_weekly", label: "2× week", full: "Twice a week" },
+  { key: "daily", label: "Daily", full: "Daily" },
+  { key: "instant", label: "Instant", full: "Instant" },
 ];
 
 const ago = (iso: string | null) => {
@@ -86,6 +89,244 @@ function Select({ value, onChange, disabled, children, label }: { value: string;
   );
 }
 
+const num = (n: number | null) => (n == null ? "" : n.toLocaleString("en-US"));
+const range = (lo: number | null, hi: number | null, f: (n: number) => string) =>
+  lo != null && hi != null ? `${f(lo)}–${f(hi)}` : lo != null ? `${f(lo)}+` : hi != null ? `Up to ${f(hi)}` : "Any";
+const RETAIL_TYPES = ["Single family", "Townhome", "Condo"];
+
+/** The buy box as small boxes: where, price, beds, baths, size, and anything else set. */
+function BuyBoxTiles({ box, ready, onEdit }: { box: BuyBox; ready: boolean; onEdit: () => void }) {
+  const tiles: [string, string][] = [
+    ["Price", range(box.priceMin, box.priceMax, (n) => money(n))],
+    ["Beds", box.minBeds != null ? `${box.minBeds}+` : "Any"],
+    ["Baths", box.minBaths != null ? `${box.minBaths}+` : "Any"],
+    ["Sq ft", range(box.minSqft, box.maxSqft, num)],
+  ];
+  if (box.minYear != null) tiles.push(["Built", `${box.minYear}+`]);
+  if (box.propertyTypes.length) tiles.push(["Type", box.propertyTypes.join(", ")]);
+  return (
+    <button type="button" onClick={onEdit} className="group grid w-full grid-cols-2 gap-2 text-left sm:grid-cols-4" title="Edit buy box">
+      <div className={`col-span-2 rounded-lg border px-3 py-2 sm:col-span-4 ${ready ? "border-line bg-canvas/60 group-hover:border-navy/30" : "border-amber-200 bg-amber-50"}`}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-muted">Where</span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-navy opacity-70 group-hover:opacity-100">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            Edit buy box
+          </span>
+        </div>
+        <div className={`mt-0.5 truncate text-sm font-semibold ${ready ? "text-ink" : "text-amber-700"}`}>{box.areas.length ? box.areas.join(", ") : "Add a city or county"}</div>
+      </div>
+      {tiles.map(([k, v]) => (
+        <div key={k} className="min-w-0 rounded-lg border border-line bg-canvas/60 px-3 py-2 group-hover:border-navy/30">
+          <div className="text-[11px] text-muted">{k}</div>
+          <div className={`mt-0.5 truncate text-sm font-semibold tabular-nums ${v === "Any" ? "text-muted" : "text-ink"}`}>{v}</div>
+        </div>
+      ))}
+    </button>
+  );
+}
+
+function NumInput({ label, value, onChange, prefix }: { label: string; value: number | null; onChange: (v: number | null) => void; prefix?: string }) {
+  return (
+    <label className="block min-w-0">
+      <span className={fieldLabel}>{label}</span>
+      <span className="relative block">
+        {prefix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">{prefix}</span>}
+        <input
+          inputMode="numeric"
+          value={num(value)}
+          placeholder="Any"
+          onChange={(e) => {
+            const d = e.target.value.replace(/[^\d]/g, "");
+            onChange(d ? Number(d) : null);
+          }}
+          className={`${field} tabular-nums ${prefix ? "pl-6" : ""}`}
+        />
+      </span>
+    </label>
+  );
+}
+
+/** Edit the buy box right here; saves to the buyer's GHL contact (the Buyers pipeline reads the same). */
+function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => void; onNote: (n: { ok: boolean; text: string }) => void }) {
+  const router = useRouter();
+  const [box, setBox] = useState<BuyBox>(row.box);
+  const [area, setArea] = useState("");
+  const [pending, start] = useTransition();
+  const set = <K extends keyof BuyBox>(k: K) => (v: BuyBox[K]) => setBox((b) => ({ ...b, [k]: v }));
+  const addArea = () => {
+    const parts = area.split(",").map((a) => a.trim()).filter(Boolean);
+    if (parts.length) setBox((b) => ({ ...b, areas: [...b.areas, ...parts.filter((p) => !b.areas.some((a) => a.toLowerCase() === p.toLowerCase()))] }));
+    setArea("");
+  };
+  const save = () =>
+    start(async () => {
+      const typed = area.trim() ? [...box.areas, ...area.split(",").map((a) => a.trim()).filter(Boolean)] : box.areas;
+      const r = await saveHomeBuyBox(row.id, row.contactId, { ...box, areas: typed }, row.box.areas);
+      if ("error" in r) return onNote({ ok: false, text: r.error });
+      onNote({ ok: true, text: `Saved ${row.name}'s buy box to GHL.` });
+      onDone();
+      router.refresh();
+    });
+  const types = [...RETAIL_TYPES, ...box.propertyTypes.filter((t) => !RETAIL_TYPES.some((r) => r.toLowerCase() === t.toLowerCase()))];
+  const hasType = (t: string) => box.propertyTypes.some((p) => p.toLowerCase() === t.toLowerCase());
+
+  return (
+    <div className="space-y-3 rounded-lg border border-navy/20 bg-canvas/60 p-3">
+      <div>
+        <span className={fieldLabel}>Where</span>
+        <div className={`${field} flex !h-auto min-h-9 flex-wrap items-center gap-1.5 py-1.5`}>
+          {box.areas.map((a) => (
+            <span key={a} className="inline-flex items-center gap-1 rounded-full bg-navy/[0.07] px-2 py-0.5 text-xs font-medium text-navy">
+              {a}
+              <button type="button" aria-label={`Remove ${a}`} onClick={() => set("areas")(box.areas.filter((x) => x !== a))} className="text-navy/60 hover:text-navy">
+                ×
+              </button>
+            </span>
+          ))}
+          <input
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                addArea();
+              } else if (e.key === "Backspace" && !area && box.areas.length) set("areas")(box.areas.slice(0, -1));
+            }}
+            onBlur={addArea}
+            placeholder={box.areas.length ? "Add another" : "City, “Maricopa County” or a zip"}
+            className="min-w-[8rem] flex-1 bg-transparent text-sm outline-none"
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <NumInput label="Min price" value={box.priceMin} onChange={set("priceMin")} prefix="$" />
+        <NumInput label="Max price" value={box.priceMax} onChange={set("priceMax")} prefix="$" />
+        <NumInput label="Min beds" value={box.minBeds} onChange={set("minBeds")} />
+        <NumInput label="Min baths" value={box.minBaths} onChange={set("minBaths")} />
+        <NumInput label="Min sq ft" value={box.minSqft} onChange={set("minSqft")} />
+        <NumInput label="Max sq ft" value={box.maxSqft} onChange={set("maxSqft")} />
+        <NumInput label="Built after" value={box.minYear} onChange={set("minYear")} />
+      </div>
+      <div>
+        <span className={fieldLabel}>Home type</span>
+        <div className="flex flex-wrap gap-1.5">
+          {types.map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={hasType(t)}
+              onClick={() => set("propertyTypes")(hasType(t) ? box.propertyTypes.filter((p) => p.toLowerCase() !== t.toLowerCase()) : [...box.propertyTypes, t])}
+              className={chip(hasType(t))}
+            >
+              {hasType(t) ? "✓ " : ""}
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onDone} disabled={pending} className={btnSecondary}>
+          Cancel
+        </button>
+        <button type="button" onClick={save} disabled={pending} className={btnPrimary}>
+          {pending ? "Saving…" : "Save buy box"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The bell: how often and how (email, text), in a menu. */
+function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeAlertRow; channels: Channel[]; disabled: boolean; onFreq: (f: Frequency) => void; onChannel: (c: Channel, on: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const alerts = row.portal?.alerts ?? "off";
+  const on = alerts !== "off";
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Alerts for ${row.name}: ${FREQ.find((f) => f.key === alerts)?.label}`}
+        title={row.ready ? "Alerts" : "Add a city or county to the buy box first"}
+        disabled={!row.ready}
+        onClick={() => setOpen((o) => !o)}
+        className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-50 ${
+          on ? "border-navy/20 bg-navy/[0.06] text-navy hover:bg-navy/[0.1]" : "border-line bg-white text-muted hover:text-ink"
+        }`}
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          {!on && <path d="m2 2 20 20" />}
+        </svg>
+        {FREQ.find((f) => f.key === alerts)?.label}
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-20 mt-1.5 w-56 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_12px_32px_-8px_rgba(16,24,40,0.25)]">
+          <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted">How often</div>
+          {FREQ.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              role="menuitemradio"
+              aria-checked={alerts === f.key}
+              disabled={disabled}
+              onClick={() => {
+                if (alerts !== f.key) onFreq(f.key);
+                setOpen(false);
+              }}
+              className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-ink hover:bg-canvas disabled:opacity-50"
+            >
+              {f.full}
+              {alerts === f.key && <span className="text-navy">✓</span>}
+            </button>
+          ))}
+          <div className="mt-1 border-t border-line px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted">Send by</div>
+          {(["email", "text"] as Channel[]).map((c) => {
+            const has = c === "email" ? !!row.email : !!row.phone;
+            const checked = has && channels.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={checked}
+                disabled={disabled || !has}
+                onClick={() => onChannel(c, !checked)}
+                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-ink hover:bg-canvas disabled:opacity-50"
+              >
+                <span>
+                  {c === "email" ? "Email" : "Text"}
+                  {!has && <span className="ml-1.5 text-xs text-muted">{c === "email" ? "no email on file" : "no phone on file"}</span>}
+                </span>
+                <span className={`grid h-4 w-4 place-items-center rounded border text-[10px] ${checked ? "border-navy bg-navy text-white" : "border-line"}`}>{checked ? "✓" : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Retail buyers' home search: who's on their page right now, what they hearted, and alerts by email and text. */
 export function HomeAlertsView({
   rows,
@@ -93,7 +334,6 @@ export function HomeAlertsView({
   defaultTestTo,
   numbers,
   textFrom,
-  schedule,
 }: {
   rows: HomeAlertRow[];
   activity: ActivityRow[];
@@ -104,7 +344,7 @@ export function HomeAlertsView({
 }) {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [only, setOnly] = useState<"retail" | "all">("retail");
+  const [editing, setEditing] = useState<string | null>(null);
   const [feed, setFeed] = useState<"all" | "save" | "view">("all");
   const [who, setWho] = useState<string | null>(null);
   const [testEmail, setTestEmail] = useState(defaultTestTo.email);
@@ -121,8 +361,8 @@ export function HomeAlertsView({
 
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return rows.filter((r) => (only === "all" || r.retail || r.portal) && (!k || `${r.name} ${r.email} ${r.phone} ${r.search}`.toLowerCase().includes(k)));
-  }, [rows, q, only]);
+    return rows.filter((r) => (r.retail || r.portal) && (!k || `${r.name} ${r.email} ${r.phone} ${r.search}`.toLowerCase().includes(k)));
+  }, [rows, q]);
   const feedRows = activity.filter((a) => (feed === "all" || a.kind === feed) && (!who || a.buyerId === who));
   const live = rows.filter((r) => activeNow(r.portal?.lastSeenAt ?? null));
 
@@ -148,12 +388,7 @@ export function HomeAlertsView({
       {/* Sending: where texts come from, where tests go, and the schedule. */}
       <div className={card}>
         <div className={cardHead}>
-          <div className="min-w-0">
-            <div className={cardTitle}>Home alerts</div>
-            <div className="mt-0.5 text-xs text-muted">
-              Each buyer&apos;s buy box becomes a private page on stevenculebro.com. Twice a week ({schedule}, Arizona time) they get their link by email and text, with what&apos;s new.
-            </div>
-          </div>
+          <div className={cardTitle}>Home alerts</div>
           {live.length > 0 && (
             <span className={pill("green")}>
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
@@ -191,16 +426,10 @@ export function HomeAlertsView({
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Buyers */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
-            <div className={seg} role="tablist" aria-label="Which buyers">
-              <button type="button" className={segItem(only === "retail")} onClick={() => setOnly("retail")}>Retail buyers</button>
-              <button type="button" className={segItem(only === "all")} onClick={() => setOnly("all")}>Every buyer</button>
-            </div>
-          </div>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
 
           {shown.length === 0 ? (
-            <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>No retail buyers yet. Tag a buyer “retail buyer” on the Buyers pipeline, or switch to Every buyer.</div>
+            <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>{q ? "No buyers match that search." : "No retail buyers yet. Tag a buyer “retail buyer” on the Buyers pipeline."}</div>
           ) : (
             shown.map((r) => {
               const p = r.portal;
@@ -222,9 +451,24 @@ export function HomeAlertsView({
                       </div>
                       <div className="truncate text-xs text-muted">{[r.email, r.phone].filter(Boolean).join(" · ") || "No email or phone"}</div>
                     </div>
-                    {!p && <span className={pill("gray")}>No page yet</span>}
+                    <div className="flex shrink-0 items-center gap-2">
+                      {!p && <span className={pill("gray")}>No page yet</span>}
+                      <AlertsMenu
+                        row={r}
+                        channels={channels}
+                        disabled={!!busy}
+                        onFreq={(f) => run(r.id, "alerts", () => setHomeAlerts(r.id, f))}
+                        onChannel={(c, on) => run(r.id, "channel", () => setHomeChannel(r.id, c, on))}
+                      />
+                    </div>
                   </div>
-                  <div className={`px-4 pt-2 text-sm ${r.ready ? "text-ink" : "text-amber-700"}`}>{r.ready ? r.search : "Buy box needs a city or county"}</div>
+                  <div className="px-4 pt-3">
+                    {editing === r.id ? (
+                      <BuyBoxEdit key={r.box.areas.join("|")} row={r} onDone={() => setEditing(null)} onNote={setNote} />
+                    ) : (
+                      <BuyBoxTiles box={r.box} ready={r.ready} onEdit={() => setEditing(r.id)} />
+                    )}
+                  </div>
 
                   {p && (
                     <>
@@ -257,45 +501,6 @@ export function HomeAlertsView({
                       )}
                     </>
                   )}
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3">
-                    <span className="text-xs font-medium text-muted">Alerts</span>
-                    <div className={seg} role="radiogroup" aria-label={`Alerts for ${r.name}`}>
-                      {FREQ.map((f) => (
-                        <button
-                          key={f.key}
-                          type="button"
-                          role="radio"
-                          aria-checked={(p?.alerts ?? "off") === f.key}
-                          disabled={!r.ready || !!busy}
-                          onClick={() => run(r.id, "alerts", () => setHomeAlerts(r.id, f.key))}
-                          className={`${segItem((p?.alerts ?? "off") === f.key)} px-2.5 disabled:opacity-50`}
-                        >
-                          {f.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex gap-1.5">
-                      {(["email", "text"] as Channel[]).map((c) => {
-                        const has = c === "email" ? !!r.email : !!r.phone;
-                        const on = has && channels.includes(c);
-                        return (
-                          <button
-                            key={c}
-                            type="button"
-                            aria-pressed={on}
-                            disabled={!r.ready || !has || !!busy}
-                            title={has ? undefined : c === "email" ? "No email on file" : "No phone on file"}
-                            onClick={() => run(r.id, "channel", () => setHomeChannel(r.id, c, !on))}
-                            className={`${chip(on)} disabled:opacity-50`}
-                          >
-                            {on ? "✓ " : ""}
-                            {c === "email" ? "Email" : "Text"}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
                     <button type="button" disabled={!r.ready || !!busy} onClick={() => run(r.id, "link", () => homePortalLink(r.id))} className={btnSecondary}>
