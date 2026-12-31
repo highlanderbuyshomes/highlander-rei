@@ -80,7 +80,7 @@
 @media (max-width: 1100px) {
   .hl-public .nav-center { gap: 20px; }
   .hl-public .hl-wordmark { width: 160px; }
-  .hl-home { align-self: stretch; aspect-ratio: auto; }
+  .hl-home { align-self: stretch; aspect-ratio: 1; min-height: 280px; }
 }
 @media (max-width: 850px) {
   .hl-hero { grid-template-columns: 1fr; gap: 28px; text-align: center; max-width: 630px; }

@@ -110,6 +110,11 @@ export default function LandingView({ page }: { page: LandingPageContent }) {
       <section className="landing-section" style={{ background: "var(--white)" }}>
         <div className="landing-wrap" style={{ display: "grid", gap: "28px" }}>
           <p style={{ fontSize: "15.5px", color: "var(--mid)", lineHeight: 1.85 }}>{page.localContext[lang]}</p>
+          {page.disclaimer ? (
+            <p style={{ fontSize: "13.5px", color: "var(--mid)", lineHeight: 1.8, background: "var(--off-white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "16px 18px" }}>
+              {page.disclaimer[lang]}
+            </p>
+          ) : null}
           <SellerLeadForm landing={page.path} sourceSlug={page.slug} />
         </div>
       </section>

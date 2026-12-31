@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
+import AddressOfferForm from "@/components/AddressOfferForm";
+import SellerLeadForm from "@/components/seo/SellerLeadForm";
 import { useLanguage } from "@/lib/LanguageContext";
+import { CONTACT } from "@/lib/site/contact";
 
 const t = {
   en: {
@@ -156,9 +159,14 @@ export default function CashOfferPage() {
               </div>
             ))}
           </div>
-          <a href="https://highlanderbuyshomes.com/get-my-cash-offer" className="btn-blue" style={{ padding: "15px 32px", fontSize: "15px" }}>
-            {c.cta}
-          </a>
+          <div id="cash-offer-form">
+            <AddressOfferForm placeholder={lang === "es" ? "Ingresa la dirección de tu casa..." : "Enter your home address..."} cta={c.cta} landing="/sell/cash" sourceSlug="cash" />
+          </div>
+          <div style={{ marginTop: "16px" }}>
+            <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "11px 18px", fontSize: "14px" }}>
+              {lang === "es" ? `Llama al ${CONTACT.phone}` : `Call ${CONTACT.phone}`}
+            </a>
+          </div>
         </div>
       </section>
 
@@ -295,8 +303,11 @@ export default function CashOfferPage() {
           <p style={{ fontSize: "15px", color: "rgba(255,255,255,0.45)", maxWidth: "380px", margin: "0 auto 32px", lineHeight: 1.75 }}>
             {c.ctaSub}
           </p>
-          <a href="https://highlanderbuyshomes.com/get-my-cash-offer" className="btn-blue" style={{ padding: "15px 36px", fontSize: "15px" }}>
-            {c.cta}
+          <div style={{ maxWidth: "640px", margin: "0 auto 28px" }}>
+            <SellerLeadForm landing="/sell/cash" sourceSlug="cash" />
+          </div>
+          <a href={CONTACT.phoneHref} className="btn-outline-white" style={{ padding: "14px 28px", fontSize: "14px" }}>
+            {lang === "es" ? `Llama al ${CONTACT.phone}` : `Call ${CONTACT.phone}`}
           </a>
         </div>
       </section>

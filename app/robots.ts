@@ -1,7 +1,19 @@
 import type { MetadataRoute } from "next";
 
 const DISALLOW = ["/admin", "/api", "/playground", "/sign"];
-const AI_CRAWLERS = ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot"];
+const AI_AND_SEARCH_CRAWLERS = [
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "Google-Extended",
+  "Applebot-Extended",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Bingbot",
+];
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -12,7 +24,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: DISALLOW,
       },
       {
-        userAgent: AI_CRAWLERS,
+        userAgent: AI_AND_SEARCH_CRAWLERS,
         allow: "/",
         disallow: DISALLOW,
       },

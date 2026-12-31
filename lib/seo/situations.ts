@@ -90,7 +90,7 @@ export const SITUATION_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["behind-on-payments", "sell-as-is", "phoenix", "tucson", "divorce", "inherited-property"],
+    relatedSlugs: ["behind-on-payments", "sell-as-is", "tax-liens", "bankruptcy", "phoenix", "tucson", "divorce", "inherited-property"],
   },
   {
     slug: "inherited-property",
@@ -174,7 +174,7 @@ export const SITUATION_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["sell-as-is", "foreclosure", "phoenix", "mesa", "tucson", "peoria"],
+    relatedSlugs: ["sell-as-is", "foreclosure", "vacant-house", "hoarder-house", "phoenix", "mesa", "tucson", "peoria"],
   },
   {
     slug: "divorce",
@@ -342,7 +342,7 @@ export const SITUATION_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["foreclosure", "divorce", "sell-as-is", "phoenix", "mesa", "tucson"],
+    relatedSlugs: ["foreclosure", "divorce", "sell-as-is", "tax-liens", "bankruptcy", "phoenix", "mesa", "tucson"],
   },
   {
     slug: "problem-tenants",
@@ -426,7 +426,7 @@ export const SITUATION_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["sell-as-is", "tempe", "tucson", "mesa", "phoenix", "inherited-property"],
+    relatedSlugs: ["sell-as-is", "tired-landlord", "vacant-house", "tempe", "tucson", "mesa", "phoenix", "inherited-property"],
   },
   {
     slug: "sell-as-is",
@@ -510,6 +510,6 @@ export const SITUATION_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["inherited-property", "problem-tenants", "foreclosure", "phoenix", "mesa", "tucson"],
+    relatedSlugs: ["inherited-property", "problem-tenants", "foreclosure", "fire-water-damage", "code-violations", "hoarder-house", "phoenix", "mesa", "tucson"],
   },
 ];

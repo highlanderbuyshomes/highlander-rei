@@ -35,7 +35,7 @@ export const SUBMARKET_CITY_PAGES: LandingPageContent[] = [
       { q: { en: "Can you buy a newer Surprise house with a solar lease?", es: "¿Pueden comprar una casa nueva en Surprise con contrato solar?" }, a: { en: "Often yes. Disclose the lease or loan and we will tell you whether it can transfer or needs to be paid at closing.", es: "A menudo sí. Declara el contrato o préstamo y te diremos si se puede transferir o hay que pagarlo al cierre." } },
       { q: { en: "How fast can you close in Surprise?", es: "¿Qué tan rápido pueden cerrar en Surprise?" }, a: { en: "If title and the HOA packet are clean, we can often close in as little as 7 days, or later if you need time to move.", es: "Si el título y el paquete de HOA están limpios, a menudo podemos cerrar en tan solo 7 días." } },
     ],
-    relatedSlugs: ["peoria", "glendale", "goodyear", "sell-as-is", "inherited-property"],
+    relatedSlugs: ["peoria", "glendale", "goodyear", "el-mirage", "sell-as-is", "inherited-property"],
   },
   {
     slug: "avondale",
@@ -71,7 +71,7 @@ export const SUBMARKET_CITY_PAGES: LandingPageContent[] = [
       { q: { en: "Can you buy an Avondale rental with tenants?", es: "¿Pueden comprar una renta en Avondale con inquilinos?" }, a: { en: "Yes. Share the lease status and we will talk through access and closing with tenants in place.", es: "Sí. Comparte el estado del contrato y hablamos del acceso y el cierre." } },
       { q: { en: "Do I pay Avondale agent commissions on a cash sale?", es: "¿Pago comisiones de agente en Avondale en una venta en efectivo?" }, a: { en: "Not on a direct cash sale to Highlander. There is no listing commission and we cover standard closing costs.", es: "No en una venta directa en efectivo a Highlander." } },
     ],
-    relatedSlugs: ["goodyear", "phoenix", "laveen", "problem-tenants", "sell-as-is"],
+    relatedSlugs: ["goodyear", "phoenix", "laveen", "tolleson", "west-phoenix", "problem-tenants", "sell-as-is"],
   },
   {
     slug: "goodyear",
@@ -179,7 +179,7 @@ export const SUBMARKET_CITY_PAGES: LandingPageContent[] = [
       { q: { en: "Can you buy a Laveen rental with tenants?", es: "¿Pueden comprar una renta en Laveen con inquilinos?" }, a: { en: "Yes. Occupied Laveen rentals are fine. Tell us the lease status.", es: "Sí. Las rentas ocupadas en Laveen están bien." } },
       { q: { en: "Do I need to finish repairs before selling in Laveen?", es: "¿Necesito terminar reparaciones antes de vender en Laveen?" }, a: { en: "No. We buy as-is. Disclose known issues so the offer reflects the work.", es: "No. Compramos tal como está." } },
     ],
-    relatedSlugs: ["phoenix", "south-phoenix", "avondale", "problem-tenants", "sell-as-is"],
+    relatedSlugs: ["phoenix", "south-phoenix", "avondale", "west-phoenix", "maricopa", "problem-tenants", "sell-as-is"],
   },
   {
     slug: "south-phoenix",
@@ -251,6 +251,6 @@ export const SUBMARKET_CITY_PAGES: LandingPageContent[] = [
       { q: { en: "Can out-of-state owners sell an Apache Junction house to you?", es: "¿Pueden dueños de otro estado venderles una casa en Apache Junction?" }, a: { en: "Yes. We work with seasonal and out-of-state owners often. Title can coordinate a remote closing.", es: "Sí. Trabajamos seguido con dueños de temporada o de otro estado." } },
       { q: { en: "Do you buy Apache Junction houses that need repairs?", es: "¿Compran casas en Apache Junction que necesitan reparaciones?" }, a: { en: "Yes. We buy as-is. Roof, AC, and deferred exterior work are common and do not stop an offer.", es: "Sí. Compramos tal como está." } },
     ],
-    relatedSlugs: ["mesa", "gilbert", "sell-as-is", "inherited-property"],
+    relatedSlugs: ["mesa", "gilbert", "queen-creek", "san-tan-valley", "sell-as-is", "inherited-property"],
   },
 ];

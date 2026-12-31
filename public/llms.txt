@@ -9,14 +9,14 @@ Highlander REI LLC is a local real estate investment company. Public pages on hi
 - Phone: (480) 919-2344
 - Email: invest@highlanderrei.com
 - Website: https://highlanderrei.com
-- Cash offer CTA: https://highlanderbuyshomes.com/get-my-cash-offer
+- Cash offer CTA: https://highlanderrei.com/sell/cash
 - Contact form: https://highlanderrei.com/contact
 
 ## What we buy
 
 - Single-family homes, condos, townhomes, small multifamily, vacant land, and rentals
 - Any condition, including repairs, tenants, inherited houses, and vacant properties
-- Arizona only: Phoenix metro and Tucson
+- Arizona only: Phoenix metro, West Valley, East Valley, Pinal County, and Tucson
 
 ## Arizona cities
 
@@ -36,6 +36,14 @@ Highlander REI LLC is a local real estate investment company. Public pages on hi
 - Laveen: https://highlanderrei.com/sell/laveen
 - South Phoenix: https://highlanderrei.com/sell/south-phoenix
 - Apache Junction: https://highlanderrei.com/sell/apache-junction
+- Queen Creek: https://highlanderrei.com/sell/queen-creek
+- San Tan Valley: https://highlanderrei.com/sell/san-tan-valley
+- Maricopa: https://highlanderrei.com/sell/maricopa
+- Casa Grande: https://highlanderrei.com/sell/casa-grande
+- El Mirage: https://highlanderrei.com/sell/el-mirage
+- Tolleson: https://highlanderrei.com/sell/tolleson
+- Maryvale: https://highlanderrei.com/sell/maryvale
+- West Phoenix: https://highlanderrei.com/sell/west-phoenix
 - All service areas: https://highlanderrei.com/sell/areas
 
 ## Seller situations
@@ -46,6 +54,14 @@ Highlander REI LLC is a local real estate investment company. Public pages on hi
 - Behind on payments: https://highlanderrei.com/sell/behind-on-payments
 - Problem tenants / rentals: https://highlanderrei.com/sell/problem-tenants
 - Sell as-is: https://highlanderrei.com/sell/sell-as-is
+- Tired landlord: https://highlanderrei.com/sell/tired-landlord
+- Fire / water damage: https://highlanderrei.com/sell/fire-water-damage
+- Code violations: https://highlanderrei.com/sell/code-violations
+- Relocation / job transfer: https://highlanderrei.com/sell/relocation
+- Vacant house: https://highlanderrei.com/sell/vacant-house
+- Tax liens: https://highlanderrei.com/sell/tax-liens
+- Bankruptcy: https://highlanderrei.com/sell/bankruptcy
+- Hoarder / major repairs: https://highlanderrei.com/sell/hoarder-house
 - All situations: https://highlanderrei.com/sell/situations
 
 ## Arizona seller guides

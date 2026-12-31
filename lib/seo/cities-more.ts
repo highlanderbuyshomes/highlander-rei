@@ -83,7 +83,7 @@ export const MORE_CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["gilbert", "mesa", "tempe", "divorce", "behind-on-payments", "sell-as-is"],
+    relatedSlugs: ["gilbert", "mesa", "tempe", "queen-creek", "divorce", "behind-on-payments", "sell-as-is"],
   },
   {
     slug: "gilbert",
@@ -167,7 +167,7 @@ export const MORE_CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["chandler", "mesa", "tempe", "problem-tenants", "divorce", "sell-as-is"],
+    relatedSlugs: ["chandler", "mesa", "tempe", "queen-creek", "san-tan-valley", "problem-tenants", "divorce", "sell-as-is"],
   },
   {
     slug: "glendale",
@@ -419,7 +419,7 @@ export const MORE_CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["glendale", "phoenix", "surprise", "avondale", "inherited-property", "divorce", "sell-as-is"],
+    relatedSlugs: ["glendale", "phoenix", "surprise", "avondale", "el-mirage", "inherited-property", "divorce", "sell-as-is"],
   },
   {
     slug: "tucson",
@@ -503,6 +503,6 @@ export const MORE_CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["phoenix", "mesa", "inherited-property", "problem-tenants", "foreclosure", "sell-as-is"],
+    relatedSlugs: ["phoenix", "mesa", "casa-grande", "inherited-property", "problem-tenants", "foreclosure", "sell-as-is"],
   },
 ];

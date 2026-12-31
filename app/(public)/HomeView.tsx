@@ -1,96 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
+import AddressOfferForm from "@/components/AddressOfferForm";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
-
-const OFFER_URL = "https://highlanderbuyshomes.com/get-my-cash-offer";
-const GMAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-
-// ── Google Places loader ───────────────────────────────────────
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const w = () => (typeof window !== "undefined" ? (window as any) : null);
-
-function loadPlaces(cb: () => void) {
-  const win = w(); if (!win) return;
-  if (win.google?.maps?.places) { cb(); return; }
-  if (!win._gplQueue) win._gplQueue = [];
-  win._gplQueue.push(cb);
-  if (document.getElementById("gpl-script")) return;
-  win._gplInit = () => { (win._gplQueue as (() => void)[]).forEach((fn) => fn()); };
-  const s = document.createElement("script");
-  s.id = "gpl-script";
-  s.src = `https://maps.googleapis.com/maps/api/js?key=${GMAPS_KEY}&libraries=places&callback=_gplInit`;
-  s.async = true; s.defer = true;
-  document.head.appendChild(s);
-}
-
-// ── Address form with Places autocomplete ─────────────────────
-function AddressForm({ placeholder, cta, style }: { placeholder: string; cta: string; style?: React.CSSProperties }) {
-  const [address, setAddress] = useState("");
-  const ref = useRef<HTMLInputElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ac = useRef<any>(null);
-
-  const initPlaces = () => {
-    if (!GMAPS_KEY || !ref.current) return;
-    loadPlaces(() => {
-      const win = w(); if (!ref.current || ac.current || !win) return;
-      ac.current = new win.google.maps.places.Autocomplete(ref.current, {
-        types: ["address"],
-        componentRestrictions: { country: "us" },
-        fields: ["formatted_address"],
-      });
-      ac.current.addListener("place_changed", () => {
-        const place = ac.current.getPlace();
-        if (place?.formatted_address) setAddress(place.formatted_address);
-      });
-    });
-  };
-
-  useEffect(() => {
-    return () => {
-      const win = w();
-      if (ac.current) { win?.google?.maps?.event?.clearInstanceListeners(ac.current); ac.current = null; }
-    };
-  }, []);
-
-  const dest = address.trim()
-    ? `${OFFER_URL}?address=${encodeURIComponent(address.trim())}`
-    : OFFER_URL;
-
-  return (
-    <div className="hl-address" style={{ display: "flex", borderRadius: "50px", overflow: "visible", background: "#fff", boxShadow: "0 4px 32px rgba(0,0,0,0.22)", border: "1.5px solid rgba(255,255,255,0.2)", ...style }}>
-      <div style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "20px", flexShrink: 0, pointerEvents: "none" }}>
-          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
-          <circle cx="12" cy="9" r="2.5" />
-        </svg>
-        <input
-          ref={ref}
-          type="text"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          onFocus={initPlaces}
-          aria-label={placeholder}
-          placeholder={placeholder}
-          autoComplete="off"
-          style={{ width: "100%", padding: "18px 16px 18px 48px", fontSize: "15px", border: "none", outline: "none", background: "transparent", color: "var(--near-black)", fontFamily: "var(--font-body), system-ui, sans-serif", borderRadius: "50px 0 0 50px" }}
-        />
-      </div>
-      <a
-        href={dest}
-        style={{ padding: "14px 28px", background: "var(--blue)", color: "#fff", cursor: "pointer", fontSize: "14px", fontWeight: 700, whiteSpace: "nowrap", fontFamily: "var(--font-body), system-ui, sans-serif", flexShrink: 0, transition: "background 0.15s", textDecoration: "none", display: "flex", alignItems: "center", borderRadius: "50px", margin: "5px" }}
-        onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = "var(--blue-hover)")}
-        onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = "var(--blue)")}
-      >
-        {cta}
-      </a>
-    </div>
-  );
-}
+import { OFFER_PATH } from "@/lib/seo/site";
 
 // ── SVG icons (no emojis) ──────────────────────────────────────
 const ip = { width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", stroke: "var(--blue)", strokeWidth: "1.5", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -175,7 +89,7 @@ const content = {
         { title: "Foreclosure", body: "Stop the process before it damages your credit. We move fast — sometimes closing in under 2 weeks.", href: "/sell/foreclosure" },
         { title: "Divorce", body: "A quick, clean sale removes the stress of a shared asset so both parties can move on.", href: "/sell/divorce" },
         { title: "Inherited Property", body: "Don't pay taxes and maintenance on a home you didn't plan for. We simplify the process.", href: "/sell/inherited-property" },
-        { title: "Relocation", body: "Moving for work or life? Sell without the waiting game of a traditional listing.", href: "/sell/sell-as-is" },
+        { title: "Relocation", body: "Moving for work or life? Sell without the waiting game of a traditional listing.", href: "/sell/relocation" },
         { title: "Behind on Payments", body: "Get out from under a mortgage that no longer works before it becomes a larger problem.", href: "/sell/behind-on-payments" },
         { title: "Problem Tenants", body: "Done being a landlord? We buy rental properties as-is — tenants and all.", href: "/sell/problem-tenants" },
       ],
@@ -269,7 +183,7 @@ const content = {
         { title: "Ejecución Hipotecaria", body: "Detén el proceso antes de dañar tu crédito.", href: "/sell/foreclosure" },
         { title: "Divorcio", body: "Una venta rápida elimina el estrés de un activo compartido.", href: "/sell/divorce" },
         { title: "Propiedad Heredada", body: "No pagues por una casa que no planeabas tener.", href: "/sell/inherited-property" },
-        { title: "Reubicación", body: "Vende sin esperar meses en el mercado.", href: "/sell/sell-as-is" },
+        { title: "Reubicación", body: "Vende sin esperar meses en el mercado.", href: "/sell/relocation" },
         { title: "Pagos Atrasados", body: "Libérate de una hipoteca que ya no funciona.", href: "/sell/behind-on-payments" },
         { title: "Inquilinos Problemáticos", body: "Compramos propiedades de alquiler tal como están.", href: "/sell/problem-tenants" },
       ],
@@ -547,11 +461,11 @@ export default function HomePage() {
           <div className="hl-markets">{t.hero.badge}</div>
           <h1>{t.hero.h1[0]} <em>{t.hero.h1[1]}</em> {t.hero.h1[2]}</h1>
           <p>{t.hero.sub}</p>
-          <AddressForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} />
+          <AddressOfferForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} landing="/" sourceSlug="home" />
           <small>{t.hero.trust}</small>
         </div>
         <div className="hl-home">
-          <Image src="/brand/home.webp" fill priority sizes="(max-width: 850px) 100vw, (max-width: 1400px) 45vw, 620px" alt="" />
+          <Image src="/brand/home.webp" fill loading="eager" fetchPriority="high" sizes="(max-width: 850px) 100vw, (max-width: 1400px) 45vw, 620px" alt="Arizona home" />
         </div>
       </section>
 
@@ -608,7 +522,7 @@ export default function HomePage() {
           ))}
         </div>
         <div style={{ textAlign: "center", marginTop: "48px" }}>
-          <a href={OFFER_URL} className="btn-blue">{t.hero.cta}</a>
+          <Link href={OFFER_PATH} className="btn-blue">{t.hero.cta}</Link>
         </div>
       </section>
 
@@ -648,7 +562,7 @@ export default function HomePage() {
           ))}
         </div>
         <div style={{ textAlign: "center", marginTop: "48px" }}>
-          <a href={OFFER_URL} className="btn-blue">{t.hero.cta}</a>
+          <Link href={OFFER_PATH} className="btn-blue">{t.hero.cta}</Link>
         </div>
       </section>
 
@@ -779,7 +693,7 @@ export default function HomePage() {
           {t.cta.sub}
         </p>
         <div style={{ maxWidth: "560px", margin: "0 auto" }}>
-          <AddressForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }} />
+          <AddressOfferForm placeholder={t.hero.addressPlaceholder} cta={t.hero.cta} landing="/" sourceSlug="home" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }} />
         </div>
         <div style={{ marginTop: "16px", fontSize: "12px", color: "rgba(255,255,255,0.78)" }}>
           {t.hero.trust}

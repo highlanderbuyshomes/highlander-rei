@@ -80,6 +80,8 @@ export const SELLER_GUIDES: SellerGuide[] = [
     relatedPaths: [
       { href: "/sell/foreclosure", label: "Sell before foreclosure" },
       { href: "/sell/behind-on-payments", label: "Behind on payments" },
+      { href: "/sell/bankruptcy", label: "Bankruptcy and a house sale" },
+      { href: "/sell/tax-liens", label: "Tax liens" },
       { href: "/sell/phoenix", label: "Sell in Phoenix" },
       { href: "/sell/tucson", label: "Sell in Tucson" },
     ],
@@ -143,6 +145,8 @@ export const SELLER_GUIDES: SellerGuide[] = [
     ],
     relatedPaths: [
       { href: "/sell/inherited-property", label: "Inherited property" },
+      { href: "/sell/vacant-house", label: "Vacant house" },
+      { href: "/sell/hoarder-house", label: "Hoarder / major repairs" },
       { href: "/sell/mesa", label: "Sell in Mesa" },
       { href: "/sell/peoria", label: "Sell in Peoria" },
       { href: "/sell/tucson", label: "Sell in Tucson" },
@@ -207,6 +211,8 @@ export const SELLER_GUIDES: SellerGuide[] = [
     ],
     relatedPaths: [
       { href: "/sell/sell-as-is", label: "Sell as-is" },
+      { href: "/sell/tax-liens", label: "Tax liens" },
+      { href: "/sell/code-violations", label: "Code violations" },
       { href: "/sell/problem-tenants", label: "Problem tenants" },
       { href: "/sell/cash", label: "Cash offer" },
       { href: "/sell/phoenix", label: "Sell in Phoenix" },

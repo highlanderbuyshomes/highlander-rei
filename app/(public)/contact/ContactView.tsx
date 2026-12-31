@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
 import SmsConsent from "@/components/SmsConsent";
 import { CONTACT } from "@/lib/site/contact";
@@ -69,6 +69,11 @@ export default function ContactView() {
   const { lang } = useLanguage();
   const c = t[lang];
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const prefillAddress = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("address")?.trim() ?? "",
+    () => "",
+  );
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -101,12 +106,12 @@ export default function ContactView() {
         </div>
 
         {state === "done" ? (
-          <div className="form-success-card" style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", textAlign: "center" }}>
+          <div className="form-success-card" style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", textAlign: "center", minHeight: "520px" }}>
             <h2 style={{ fontFamily: "var(--font-display)", fontSize: "34px", color: "var(--black)", letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: "12px" }}>{c.successTitle}</h2>
             <p style={{ fontSize: "14px", color: "var(--mid)", lineHeight: 1.8, maxWidth: "380px", margin: "0 auto" }}>{c.successBody}</p>
           </div>
         ) : (
-          <form onSubmit={submit} style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "clamp(24px, 4vw, 40px)" }}>
+          <form onSubmit={submit} style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "clamp(24px, 4vw, 40px)", minHeight: "520px" }}>
             <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: "1px", height: "1px", opacity: 0 }} />
 
             <div className="form-field" style={{ marginBottom: "14px" }}>
@@ -141,7 +146,7 @@ export default function ContactView() {
 
             <div className="form-field" style={{ marginBottom: "14px" }}>
               <label className="form-label" htmlFor="address">{c.address} <span style={hint}>{c.addressHint}</span></label>
-              <input id="address" name="address" type="text" autoComplete="street-address" className="form-input" />
+              <input id="address" name="address" type="text" autoComplete="street-address" className="form-input" defaultValue={prefillAddress} key={prefillAddress} />
             </div>
 
             <div className="form-field" style={{ marginBottom: "20px" }}>
@@ -151,8 +156,8 @@ export default function ContactView() {
 
             <SmsConsent lang={lang} />
 
-            {state === "error" && <p style={{ fontSize: "13px", color: "#b42318", marginBottom: "12px" }}>{c.failed}</p>}
-            <button type="submit" disabled={state === "sending"} className="btn-blue btn-blue-lg" style={{ width: "100%", justifyContent: "center" }}>
+            <p role="status" aria-live="polite" style={{ minHeight: "20px", fontSize: "13px", color: "#b42318", marginBottom: "12px" }}>{state === "error" ? c.failed : ""}</p>
+            <button type="submit" disabled={state === "sending"} className="btn-blue btn-blue-lg" style={{ width: "100%", justifyContent: "center", minHeight: "48px" }}>
               {state === "sending" ? c.submitting : c.submit}
             </button>
           </form>
