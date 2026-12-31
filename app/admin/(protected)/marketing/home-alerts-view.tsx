@@ -7,7 +7,7 @@ import type { BuyBox } from "../pipeline/_ui/dialer-shared";
 import type { NO_EXTRAS } from "@/lib/homes/store";
 
 type Extras = typeof NO_EXTRAS;
-import { homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
+import { clearHomeHearts, homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
@@ -46,6 +46,12 @@ export type HomeAlertRow = {
     shares: (Listing & { mls: string; at: string; who: string | null })[];
     /** When the buyer gave their phone and email on their page. */
     optedInAt: string | null;
+    /** When Steven last cleared their hearts (newer hearts are new). */
+    heartsSeenAt: string | null;
+    /** Hearts, shares and views (theirs and their link's people's), newest first: for the week filter. kept: still hearted. */
+    timeline: { mls: string; kind: "view" | "save" | "share"; at: string; who: string | null; kept: boolean }[];
+    /** Each home in the timeline. */
+    homes: Record<string, Listing & { mls: string }>;
     /** People the buyer shared the link with who opted in (each also a GHL contact). */
     members: { id: string; name: string; phone: string; email: string; inGhl: boolean; createdAt: string; lastSeenAt: string | null; passed: number; hearts: (Listing & { mls: string; at: string | null })[] }[];
   };
@@ -325,25 +331,94 @@ const Tag = ({ tone, children }: { tone: "rose" | "navy" | "teal"; children: Rea
   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm ${tone === "rose" ? "bg-rose-600 text-white" : tone === "navy" ? "bg-navy text-white" : "bg-teal-600 text-white"}`}>{children}</span>
 );
 
+type Kind = "save" | "share" | "view";
+const KIND_LABEL: Record<Kind, string> = { save: "Hearted", share: "Shared", view: "Viewed" };
+const WEEK = 7 * 24 * 3_600_000;
+
+/** "Dec 22 – 28" for a week that ends `end` ms ago-ish. */
+const weekLabel = (i: number, now: number) => {
+  if (i === 0) return "This week";
+  if (i === 1) return "Last week";
+  const f = (d: number) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${f(now - (i + 1) * WEEK + 86_400_000)} – ${f(now - i * WEEK)}`;
+};
+
+/** The filter icon's menu: which week, and which of hearted / shared / viewed. */
+function ActivityFilter({ weeks, week, setWeek, kinds, setKinds, now }: { weeks: number; week: number | null; setWeek: (w: number | null) => void; kinds: Kind[]; setKinds: (k: Kind[]) => void; now: number }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const active = week != null || kinds.length < 3;
+  const opt = "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-canvas";
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition ${active ? "border-navy/30 bg-navy/[0.06] text-navy" : "border-line text-muted hover:text-ink"}`}>
+        <Svg><path d="M3 5h18M6 12h12M10 19h4" /></Svg>
+        {week == null ? "All time" : weekLabel(week, now)}
+        {kinds.length < 3 && ` · ${kinds.map((k) => KIND_LABEL[k]).join(", ") || "None"}`}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-10 mt-2 w-60 rounded-xl border border-line bg-white p-2 shadow-[0_16px_40px_-10px_rgba(16,24,40,0.28)]">
+          <div className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Show</div>
+          {(["save", "share", "view"] as Kind[]).map((k) => (
+            <button key={k} type="button" onClick={() => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])} className={opt}>
+              {KIND_LABEL[k]}
+              <span className={`grid h-4 w-4 place-items-center rounded border text-[10px] ${kinds.includes(k) ? "border-navy bg-navy text-white" : "border-line"}`}>{kinds.includes(k) ? "✓" : ""}</span>
+            </button>
+          ))}
+          <div className="mt-1 border-t border-line px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Week</div>
+          <div className="max-h-56 overflow-y-auto">
+            {[null, ...Array.from({ length: weeks }, (_, i) => i)].map((w) => (
+              <button key={w ?? "all"} type="button" onClick={() => { setWeek(w); setOpen(false); }} className={`${opt} ${w === week ? "font-semibold text-navy" : ""}`}>
+                {w == null ? "All time" : weekLabel(w, now)}
+                {w === week && <span>✓</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
- * Everything a buyer did on their page, big enough to read: what they love (hearts, and homes they keep
- * reopening or shared), what they keep coming back to, and what they sent to someone.
+ * Everything a buyer did on their page: what they love (hearts, and homes they keep reopening or shared),
+ * what they keep coming back to, and what they sent to someone. The filter narrows it to a week and to
+ * hearted / shared / viewed, to see what they're into lately.
  */
 function ActivityPanel({ name, p, live, onClose }: { name: string; p: Portal; live: boolean; onClose: () => void }) {
   const first = name.split(" ")[0];
-  const views = new Map(p.viewed.map((v) => [v.mls, v]));
-  const hearted = new Set(p.hearts.map((h) => h.mls));
+  const [now] = useState(() => Date.now());
+  const [week, setWeek] = useState<number | null>(null);
+  const [kinds, setKinds] = useState<Kind[]>(["save", "share", "view"]);
+  const oldest = p.timeline.length ? Date.parse(p.timeline[p.timeline.length - 1].at) : now;
+  const weeks = Math.max(1, Math.min(26, Math.ceil((now - oldest) / WEEK)));
+  const inWeek = (at: string) => week == null || (now - Date.parse(at) >= week * WEEK && now - Date.parse(at) < (week + 1) * WEEK);
+  const tl = p.timeline.filter((t) => inWeek(t.at) && kinds.includes(t.kind));
+
+  const home = (m: string) => p.homes[m] ?? { mls: m, address: `MLS #${m}`, price: null, status: "", link: "#" };
+  const views = new Map<string, { count: number; at: string }>();
+  const hearts = new Map<string, { at: string; who: string | null }>();
+  const shares: { mls: string; at: string; who: string | null }[] = [];
+  for (const t of tl) {
+    if (t.kind === "view") views.set(t.mls, { count: (views.get(t.mls)?.count ?? 0) + 1, at: views.get(t.mls)?.at ?? t.at });
+    if (t.kind === "save" && t.kept && !hearts.has(t.mls)) hearts.set(t.mls, { at: t.at, who: t.who });
+    if (t.kind === "share") shares.push({ mls: t.mls, at: t.at, who: t.who });
+  }
   const sharedCount = new Map<string, number>();
-  for (const s of p.shares) sharedCount.set(s.mls, (sharedCount.get(s.mls) ?? 0) + 1);
-  // Their favorites, strongest signal first: a heart, a share, then each extra look.
-  const all = new Map<string, Listing>();
-  for (const h of [...p.hearts, ...p.viewed, ...p.shares]) if (h.mls && !all.has(h.mls)) all.set(h.mls, h);
-  const score = (m: string) => (hearted.has(m) ? 5 : 0) + (sharedCount.get(m) ?? 0) * 4 + Math.max(0, (views.get(m)?.count ?? 0) - 1) * 2;
-  const loves = [...all.keys()].filter((m) => score(m) > 0).sort((a, b) => score(b) - score(a)).slice(0, 8);
-  const comeBack = [...p.viewed].sort((a, b) => b.count - a.count || b.at.localeCompare(a.at));
+  for (const s of shares) sharedCount.set(s.mls, (sharedCount.get(s.mls) ?? 0) + 1);
+  // Strongest signal first: a heart, each share, then each extra look.
+  const score = (m: string) => (hearts.has(m) ? 5 : 0) + (sharedCount.get(m) ?? 0) * 4 + Math.max(0, (views.get(m)?.count ?? 0) - 1) * 2;
+  const loves = [...new Set([...hearts.keys(), ...sharedCount.keys(), ...views.keys()])].filter((m) => score(m) > 0).sort((a, b) => score(b) - score(a)).slice(0, 8);
+  const comeBack = [...views].sort((a, b) => b[1].count - a[1].count || b[1].at.localeCompare(a[1].at));
   const tagsFor = (m: string) => (
     <>
-      {hearted.has(m) && <Tag tone="rose">♥ Hearted</Tag>}
+      {hearts.has(m) && <Tag tone="rose">♥ Hearted</Tag>}
       {(views.get(m)?.count ?? 0) > 1 && <Tag tone="navy">{views.get(m)!.count} views</Tag>}
       {sharedCount.has(m) && <Tag tone="teal">Shared{sharedCount.get(m)! > 1 ? ` ×${sharedCount.get(m)}` : ""}</Tag>}
     </>
@@ -351,69 +426,77 @@ function ActivityPanel({ name, p, live, onClose }: { name: string; p: Portal; li
   const stats: [string, string | number][] = [
     ["Last visit", live ? "Now" : p.lastSeenAt ? ago(p.lastSeenAt) : "Never"],
     ["Visits", p.visits],
-    ["Homes viewed", p.viewed.length],
-    ["Hearted", p.hearts.length],
-    ["Shared", p.shares.length],
+    ["Viewed", views.size],
+    ["Hearted", hearts.size],
+    ["Shared", shares.length],
     ["Not for me", p.passed],
   ];
   const col = "min-w-0 rounded-xl border border-line";
+  const period = week == null ? "" : ` ${weekLabel(week, now).toLowerCase()}`;
   return (
     <div>
       <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-        <div>
+        <div className="min-w-0">
           <div className="text-lg font-semibold text-ink">{name}&apos;s activity</div>
-          <div className="text-sm text-muted">What {first} loves, keeps coming back to, and shares.</div>
-        </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
-          <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
-        </button>
-      </div>
-      <div className="grid grid-cols-3 gap-px border-b border-line bg-line sm:grid-cols-6">
-        {stats.map(([k, v]) => (
-          <div key={k} className="bg-white px-5 py-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{k}</div>
-            <div className={`mt-0.5 text-xl font-semibold tabular-nums ${k === "Last visit" && live ? "text-emerald-600" : "text-ink"}`}>{v}</div>
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            {stats.map(([k, v]) => (
+              <span key={k}>
+                {k} <span className={`font-semibold tabular-nums ${k === "Last visit" && live ? "text-emerald-600" : "text-ink"}`}>{v}</span>
+              </span>
+            ))}
           </div>
-        ))}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <ActivityFilter weeks={weeks} week={week} setWeek={setWeek} kinds={kinds} setKinds={setKinds} now={now} />
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
+            <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
+          </button>
+        </div>
       </div>
-      <div className="max-h-[70vh] space-y-6 overflow-y-auto px-6 py-5">
+      <div className="max-h-[72vh] space-y-6 overflow-y-auto px-6 py-5">
         <section>
           <div className="mb-3 flex items-baseline justify-between">
-            <h3 className="text-sm font-semibold text-ink">What {first} really likes</h3>
+            <h3 className="text-sm font-semibold text-ink">What {first} really likes{period}</h3>
             <span className="text-xs text-muted">Hearts, shares and repeat looks, strongest first</span>
           </div>
           {loves.length ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{loves.map((m) => <HomeTile key={m} h={all.get(m)!} tags={tagsFor(m)} />)}</div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{loves.map((m) => <HomeTile key={m} h={home(m)} tags={tagsFor(m)} />)}</div>
           ) : (
-            <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">Nothing stands out yet. Hearts, shares and homes they reopen show up here.</div>
+            <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{week == null ? "Nothing stands out yet. Hearts, shares and homes they reopen show up here." : "Nothing in this week."}</div>
           )}
         </section>
         <div className="grid gap-4 lg:grid-cols-3">
-          <section className={col}>
-            <div className={popHead}>
-              <span className={popTitle}>Keeps coming back to</span>
-              <span className="text-xs text-muted">{comeBack.length}</span>
-            </div>
-            {comeBack.length ? (
-              <ul className="max-h-80 divide-y divide-line overflow-y-auto">
-                {comeBack.map((h) => <HomeLine key={h.mls} h={h} right={<><span className={`block font-semibold ${h.count > 1 ? "text-navy" : ""}`}>{h.count} view{h.count === 1 ? "" : "s"}</span>{ago(h.at)}</>} />)}
-              </ul>
-            ) : emptyLine("No homes viewed yet.")}
-          </section>
-          <section className={col}>
-            <div className={popHead}>
-              <span className={popTitle}>Hearted</span>
-              <span className="text-xs text-muted">{p.hearts.length}</span>
-            </div>
-            {p.hearts.length ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={<span className="text-rose-600">♥ {ago(h.at)}</span>} />)}</ul> : emptyLine("No hearts yet.")}
-          </section>
-          <section className={col}>
-            <div className={popHead}>
-              <span className={popTitle}>Shared</span>
-              <span className="text-xs text-muted">{p.shares.length}</span>
-            </div>
-            {p.shares.length ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{p.shares.map((h, i) => <HomeLine key={`${h.mls}-${i}`} h={h} right={<>{ago(h.at)}{h.who && <span className="block">by {h.who}</span>}</>} />)}</ul> : emptyLine("Nothing shared yet.")}
-          </section>
+          {kinds.includes("view") && (
+            <section className={col}>
+              <div className={popHead}>
+                <span className={popTitle}>Keeps coming back to</span>
+                <span className="text-xs text-muted">{comeBack.length}</span>
+              </div>
+              {comeBack.length ? (
+                <ul className="max-h-80 divide-y divide-line overflow-y-auto">
+                  {comeBack.map(([m, v]) => <HomeLine key={m} h={home(m)} right={<><span className={`block font-semibold ${v.count > 1 ? "text-navy" : ""}`}>{v.count} view{v.count === 1 ? "" : "s"}</span>{ago(v.at)}</>} />)}
+                </ul>
+              ) : emptyLine("No homes viewed.")}
+            </section>
+          )}
+          {kinds.includes("save") && (
+            <section className={col}>
+              <div className={popHead}>
+                <span className={popTitle}>Hearted</span>
+                <span className="text-xs text-muted">{hearts.size}</span>
+              </div>
+              {hearts.size ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{[...hearts].map(([m, h]) => <HomeLine key={m} h={home(m)} right={<><span className="text-rose-600">♥ {ago(h.at)}</span>{h.who && <span className="block">by {h.who}</span>}</>} />)}</ul> : emptyLine("No hearts.")}
+            </section>
+          )}
+          {kinds.includes("share") && (
+            <section className={col}>
+              <div className={popHead}>
+                <span className={popTitle}>Shared</span>
+                <span className="text-xs text-muted">{shares.length}</span>
+              </div>
+              {shares.length ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{shares.map((s, i) => <HomeLine key={`${s.mls}-${i}`} h={home(s.mls)} right={<>{ago(s.at)}{s.who && <span className="block">by {s.who}</span>}</>} />)}</ul> : emptyLine("Nothing shared.")}
+            </section>
+          )}
         </div>
         <section className={col}>
           <div className={popHead}>
@@ -432,12 +515,70 @@ function ActivityPanel({ name, p, live, onClose }: { name: string; p: Portal; li
                   <div className="mt-0.5 text-xs text-muted">
                     <span className="text-rose-600">♥ {m.hearts.length}</span> · {m.passed} not for me{m.lastSeenAt ? ` · last seen ${ago(m.lastSeenAt).toLowerCase()}` : ""}
                   </div>
-                  {m.hearts.length > 0 && <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">{m.hearts.slice(0, 8).map((h) => <HomeTile key={h.mls} h={h} tags={<Tag tone="rose">♥ {m.name.split(" ")[0]}</Tag>} />)}</div>}
                 </li>
               ))}
             </ul>
           ) : emptyLine("Nobody else yet. If they share their link, whoever opts in shows here.")}
         </section>
+      </div>
+    </div>
+  );
+}
+
+/** All hearts with who and when, as a big card: new ones (since Steven last cleared) on top. */
+function HeartsPanel({ row, p, onClose, onNote }: { row: HomeAlertRow; p: Portal; onClose: () => void; onNote: (n: { ok: boolean; text: string }) => void }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const all = [...p.hearts.map((h) => ({ h, who: null as string | null })), ...p.members.flatMap((m) => m.hearts.map((h) => ({ h, who: m.name })))].sort((a, b) => (b.h.at ?? "").localeCompare(a.h.at ?? ""));
+  const isNew = (at: string | null) => !p.heartsSeenAt || (at ?? "") > p.heartsSeenAt;
+  const fresh = all.filter((x) => isNew(x.h.at));
+  const seen = all.filter((x) => !isNew(x.h.at));
+  const clear = () =>
+    start(async () => {
+      const r = await clearHomeHearts(row.id);
+      if ("error" in r) return onNote({ ok: false, text: r.error });
+      onNote({ ok: true, text: `Cleared ${row.name}'s new hearts.` });
+      router.refresh();
+    });
+  const grid = (list: typeof all, newOnes: boolean) => (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {list.map(({ h, who }) => (
+        <HomeTile key={`${who ?? "b"}-${h.mls}`} h={h} tags={<>{newOnes && <Tag tone="rose">New</Tag>}<Tag tone="navy">♥ {who ? who.split(" ")[0] : row.name.split(" ")[0]} · {ago(h.at)}</Tag></>} />
+      ))}
+    </div>
+  );
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+        <div>
+          <div className="text-lg font-semibold text-ink">{row.name}&apos;s hearts</div>
+          <div className="text-sm text-muted">{fresh.length ? `${fresh.length} new since you last cleared` : "No new hearts"} · {all.length} in all</div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {fresh.length > 0 && (
+            <button type="button" onClick={clear} disabled={pending} className={btnSecondary}>
+              {pending ? "Clearing…" : "Clear new"}
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
+            <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
+          </button>
+        </div>
+      </div>
+      <div className="max-h-[72vh] space-y-6 overflow-y-auto px-6 py-5">
+        {!all.length && <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">No hearts yet. When {row.name.split(" ")[0]} (or someone on their link) hearts a home, it shows here.</div>}
+        {fresh.length > 0 && (
+          <section>
+            <h3 className="mb-3 text-sm font-semibold text-ink">New</h3>
+            {grid(fresh, true)}
+          </section>
+        )}
+        {seen.length > 0 && (
+          <section>
+            <h3 className="mb-3 text-sm font-semibold text-muted">Seen</h3>
+            {grid(seen, false)}
+          </section>
+        )}
       </div>
     </div>
   );
@@ -905,6 +1046,8 @@ export function HomeAlertsView({
             shown.map((r) => {
               const p = r.portal;
               const now = activeNow(p?.lastSeenAt ?? null);
+              // New hearts (theirs and their link's people's) since the hearts were last cleared.
+              const newHearts = p ? [...p.hearts, ...p.members.flatMap((m) => m.hearts)].filter((h) => !p.heartsSeenAt || (h.at ?? "") > p.heartsSeenAt).length : 0;
               const channels = p?.channels ?? ["email", "text"];
               const b = (label: string) => busy === `${r.id}:${label}`;
               return (
@@ -931,16 +1074,8 @@ export function HomeAlertsView({
                       <IconPop label="Buy box" icon={<Svg>{HOME}</Svg>} tone={r.ready ? "plain" : "rose"} modal>
                         {(close) => <BuyBoxPanel row={r} onClose={close} onNote={setNote} />}
                       </IconPop>
-                      <IconPop label={`Hearted (${p?.hearts.length ?? 0})`} icon={<Svg fill={p?.hearts.length ? "currentColor" : "none"}>{HEART}</Svg>} tone={p?.hearts.length ? "rose" : "plain"} badge={p?.hearts.length}>
-                        {() => (
-                          <>
-                            <div className={popHead}>
-                              <span className={popTitle}>Hearted</span>
-                              <span className="text-xs text-muted">{p?.hearts.length ?? 0}</span>
-                            </div>
-                            {p?.hearts.length ? <ul className="max-h-80 divide-y divide-line overflow-y-auto">{p.hearts.map((h) => <HomeLine key={h.mls} h={h} right={ago(h.at)} />)}</ul> : emptyLine("No hearts yet.")}
-                          </>
-                        )}
+                      <IconPop label={`Hearts (${newHearts} new)`} icon={<Svg fill={p?.hearts.length ? "currentColor" : "none"}>{HEART}</Svg>} tone={newHearts ? "rose" : "plain"} badge={newHearts} modal disabled={!p}>
+                        {(close) => p && <HeartsPanel row={r} p={p} onClose={close} onNote={setNote} />}
                       </IconPop>
                       <IconPop label="Their activity" icon={<Svg>{PULSE}</Svg>} tone={now ? "on" : "plain"} modal disabled={!p}>
                         {(close) => p && <ActivityPanel name={r.name} p={p} live={!!now} onClose={close} />}
