@@ -2,20 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { ListingFacts } from "@/lib/homes/search";
+import { factsLine, isNew, marketLine } from "@/lib/homes/format";
 import { homeEvent } from "../actions";
 import Gallery from "../Gallery";
 
 // Homes shown per batch: the rest come in as the buyer scrolls (a phone can't hold 160 cards of photos).
 const BATCH = 18;
 
-/** Just what a card shows (remarks and the rest stay on the server: 160 homes of them made the page slow). */
-export type FeedHome = Pick<ListingFacts, "mls" | "status" | "price" | "listDate" | "address" | "city" | "zip" | "beds" | "baths" | "sqft" | "office" | "dom"> & { photos: string[] };
+/** A card's listing without the long description and map pin (160 homes of remarks made the page slow). */
+export type FeedHome = Omit<ListingFacts, "remarks" | "latitude" | "longitude"> & { photos: string[] };
 
 type Tab = "all" | "saved" | "passed";
 type Sort = "new" | "low" | "high";
 
 const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
-const daysSince = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)) : null);
 
 export function HeartIcon({ on }: { on: boolean }) {
   return (
@@ -94,7 +94,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
       ) : (
         <div className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {shown.slice(0, limit).map((h, idx) => {
-            const days = daysSince(h.listDate);
+            const listed = marketLine(h);
             const isSaved = saved.includes(h.mls);
             const isPassed = passed.includes(h.mls);
             return (
@@ -106,7 +106,7 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                   <div className="pointer-events-none absolute left-3 top-3 flex gap-1.5">
                     {h.status === "Coming Soon" ? (
                       <span className="bg-[#0a0e1a] px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-white">Coming soon</span>
-                    ) : days != null && days <= 3 ? (
+                    ) : isNew(h) ? (
                       <span className="bg-[#4bb9d4] px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-[#0a0e1a]">New</span>
                     ) : null}
                   </div>
@@ -121,15 +121,16 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                   </button>
                 </div>
                 <a href={`/homes/${token}/${encodeURIComponent(h.mls)}${q}`} className="block pt-4">
-                  <div className="[font-family:var(--font-sc-serif)] text-[30px] leading-none">{money(h.price)}</div>
-                  <div className="mt-2 text-[14px] text-[#1a1a1a]">
-                    {[h.beds != null ? `${h.beds} bd` : null, h.baths != null ? `${h.baths} ba` : null, h.sqft ? `${h.sqft.toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" · ")}
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div className="[font-family:var(--font-sc-serif)] text-[30px] leading-none">{money(h.price)}</div>
+                    {listed && <div className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-[#1a1a1a]/50">{listed}</div>}
                   </div>
-                  <div className="mt-1 truncate text-[14px] text-[#1a1a1a]/55">{h.address}, {h.city}</div>
+                  <div className="mt-2.5 text-[15px] text-[#1a1a1a]">{factsLine(h)}</div>
+                  <div className="mt-1 truncate text-[14px] text-[#1a1a1a]/60">{h.address}, {h.city}</div>
                 </a>
-                <div className="mt-3 flex items-center justify-between border-t border-[#e5e2dc] pt-2.5 text-[11px] text-[#1a1a1a]/45">
-                  <span className="truncate">{[days != null ? (days === 0 ? "Listed today" : `${days} day${days === 1 ? "" : "s"} on market`) : null, h.office || null].filter(Boolean).join(" · ")}</span>
-                  <button type="button" onClick={() => act(h.mls, isPassed ? "unpass" : "pass")} className="ml-3 shrink-0 py-1 uppercase tracking-[0.14em] text-[#1a1a1a]/60 active:text-[#1a1a1a]">
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#e5e2dc] pt-2.5">
+                  <span className="min-w-0 truncate text-[11px] text-[#1a1a1a]/45">{h.office ? `Listed by ${h.office}` : ""}</span>
+                  <button type="button" onClick={() => act(h.mls, isPassed ? "unpass" : "pass")} className="-my-1 shrink-0 px-1 py-2 text-[11px] uppercase tracking-[0.14em] text-[#1a1a1a]/60 active:text-[#1a1a1a]">
                     {isPassed ? "Undo" : "Not for me"}
                   </button>
                 </div>

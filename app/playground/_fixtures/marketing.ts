@@ -1,6 +1,8 @@
 // Marketing: cold-email recipients and history, and website signups.
 import type { ColdContact, ColdEmailLog } from "@/lib/hub/cold-email";
 import type { Signup } from "@/lib/hub/signups";
+import type { ActivityRow, HomeAlertRow } from "@/app/admin/(protected)/marketing/home-alerts-view";
+import type { BuyBox } from "@/app/admin/(protected)/pipeline/_ui/dialer-shared";
 import { people } from "./people";
 
 const HOUR = 3600_000;
@@ -37,4 +39,48 @@ export function signups(now: number): Signup[] {
     ghlContactId: i % 2 ? `ghl-${p.id}` : null,
     createdAt: new Date(now - (i + 1) * 11 * HOUR).toISOString(),
   }));
+}
+
+const box = (b: Partial<BuyBox>): BuyBox => ({
+  areas: [], priceMin: null, priceMax: null, propertyTypes: [], strategies: [], funding: "", closeTime: "", proofOfFunds: "", titleCompany: "",
+  minBeds: null, minBaths: null, minSqft: null, maxSqft: null, minYear: null, ...b,
+});
+const page = (now: number, over: Partial<NonNullable<HomeAlertRow["portal"]>>): NonNullable<HomeAlertRow["portal"]> => ({
+  alerts: "twice_weekly", channels: ["email", "text"], lastSeenAt: null, lastAlertAt: new Date(now - 2 * 24 * HOUR).toISOString(),
+  views: 0, saved: 0, passed: 0, link: "https://stevenculebro.com/homes/demo", hearts: [], ...over,
+});
+
+/** Retail buyers on Home alerts: one on their page now, one quiet, one whose buy box has no area yet. */
+export function homeAlerts(now: number): { rows: HomeAlertRow[]; activity: ActivityRow[] } {
+  const link = "https://stevenculebro.com/homes/demo?preview=1";
+  const rows: HomeAlertRow[] = [
+    {
+      id: "h1", name: "Maria Lopez", email: "maria.lopez@example.com", phone: "(602) 555-0142", stage: "Buyer Search", ready: true, contactId: null,
+      search: "3+ bd · 2+ ba · 1,500+ sq ft · under $500K in Avondale",
+      box: box({ areas: ["Avondale", "Goodyear"], priceMax: 500_000, minBeds: 3, minBaths: 2, minSqft: 1500, propertyTypes: ["Single family"] }),
+      portal: page(now, {
+        lastSeenAt: new Date(now - 60_000).toISOString(), views: 14, saved: 2,
+        hearts: [
+          { mls: "6712201", address: "11823 W Pierce St, Avondale", price: 449_000, status: "Active", link },
+          { mls: "6712877", address: "2410 N 117th Dr, Avondale", price: 485_000, status: "Active", link },
+        ],
+      }),
+    },
+    {
+      id: "h2", name: "James Carter", email: "jcarter@example.com", phone: "", stage: "Buyer Search", ready: true, contactId: null,
+      search: "4+ bd in Gilbert",
+      box: box({ areas: ["Gilbert", "Maricopa County"], priceMin: 450_000, priceMax: 700_000, minBeds: 4, minYear: 2005 }),
+      portal: page(now, { alerts: "daily", channels: ["email"], lastSeenAt: new Date(now - 3 * 24 * HOUR).toISOString(), views: 5 }),
+    },
+    {
+      id: "h3", name: "Priya Shah", email: "", phone: "(480) 555-0199", stage: "Lender Hand Off", ready: false, contactId: null,
+      search: "Homes", box: box({ minBeds: 2 }), portal: null,
+    },
+  ];
+  const activity: ActivityRow[] = [
+    { buyerId: "h1", name: "Maria Lopez", kind: "save", at: new Date(now - 60_000).toISOString(), mls: "6712877", address: "2410 N 117th Dr, Avondale", price: 485_000, status: "Active", link },
+    { buyerId: "h1", name: "Maria Lopez", kind: "view", at: new Date(now - 3 * 60_000).toISOString(), mls: "6712877", address: "2410 N 117th Dr, Avondale", price: 485_000, status: "Active", link },
+    { buyerId: "h1", name: "Maria Lopez", kind: "open", at: new Date(now - 5 * 60_000).toISOString(), mls: null, address: null, price: null, status: "", link },
+  ];
+  return { rows, activity };
 }

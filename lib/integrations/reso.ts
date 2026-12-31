@@ -13,6 +13,9 @@ export type ResoListing = {
   ListPrice?: number;
   OriginalListPrice?: number;
   ListDate?: string;
+  OnMarketDate?: string;
+  ListingContractDate?: string;
+  OriginalEntryTimestamp?: string;
   PendingTimestamp?: string;
   CloseDate?: string;
   ClosePrice?: number;
@@ -39,6 +42,9 @@ export type ResoListing = {
   LotSizeSquareFeet?: number;
   YearBuilt?: number;
   StoriesTotal?: number;
+  GarageSpaces?: number;
+  AssociationFee?: number;
+  AssociationFeeFrequency?: string;
   PoolPrivateYN?: boolean;
   PublicRemarks?: string;
   Latitude?: number;

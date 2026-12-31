@@ -22,6 +22,7 @@ import { TasksView } from "@/app/admin/(protected)/tasks/tasks-view";
 import { MarketingShell } from "@/app/admin/(protected)/marketing/marketing-shell";
 import { ColdEmailView } from "@/app/admin/(protected)/marketing/cold-email-view";
 import { SignupsView } from "@/app/admin/(protected)/marketing/signups-view";
+import { HomeAlertsView } from "@/app/admin/(protected)/marketing/home-alerts-view";
 import { RevenueView } from "@/app/admin/(protected)/revenue/revenue-view";
 import { SettingsView, type SettingsTab } from "@/app/admin/(protected)/settings/settings-view";
 import { LoginView } from "@/app/admin/login/login-view";
@@ -33,7 +34,7 @@ import { directory, inbox, pipeline, STAGES, stageByContact } from "../_fixtures
 import { agreementDetail, agreements, byTab, esignCounts, signerContacts, templateInfo } from "../_fixtures/esign";
 import { searchResults } from "../_fixtures/search";
 import { revenue, tasks, TEAM } from "../_fixtures/team";
-import { coldContacts, coldEmailLog, signups } from "../_fixtures/marketing";
+import { coldContacts, coldEmailLog, homeAlerts, signups } from "../_fixtures/marketing";
 import { arvRun, arvSamples, hubSettings, settingsTeam } from "../_fixtures/settings";
 import { DialerDemo } from "../_ui/dialer-demo";
 import { DialerView, type DialerSeed } from "@/app/admin/(protected)/dialer/_ui/dialer-view";
@@ -176,11 +177,25 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
       );
 
     case "marketing": {
-      const tab = q("tab") === "signups" ? "signups" : "email";
+      const tab = q("tab") === "signups" ? "signups" : q("tab") === "homes" ? "homes" : "email";
+      const homes = homeAlerts(now);
       return (
         <Shell active="marketing" ownHeader>
           <MarketingShell tab={tab}>
-            {tab === "signups" ? <SignupsView signups={signups(now)} /> : <ColdEmailView contacts={coldContacts()} recent={coldEmailLog(now)} connected />}
+            {tab === "signups" ? (
+              <SignupsView signups={signups(now)} />
+            ) : tab === "homes" ? (
+              <HomeAlertsView
+                rows={homes.rows}
+                activity={homes.activity}
+                defaultTestTo={{ email: "you@example.com", phone: "(602) 555-0100" }}
+                numbers={[{ number: "+16025550100", label: "Homes" }]}
+                textFrom="+16025550100"
+                schedule="Mon & Thu, 9am"
+              />
+            ) : (
+              <ColdEmailView contacts={coldContacts()} recent={coldEmailLog(now)} connected />
+            )}
           </MarketingShell>
         </Shell>
       );

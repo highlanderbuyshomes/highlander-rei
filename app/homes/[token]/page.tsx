@@ -33,21 +33,8 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
   const search = rec ? searchOf(rec) : null;
   const homes = search && searchReady(search) ? await homesFor(search, { limit: 200 }) : [];
   const photos = await photosFor(homes.map((h) => h.mls));
-  const feed: FeedHome[] = homes.map((h) => ({
-    mls: h.mls,
-    status: h.status,
-    price: h.price,
-    listDate: h.listDate,
-    address: h.address,
-    city: h.city,
-    zip: h.zip,
-    beds: h.beds,
-    baths: h.baths,
-    sqft: h.sqft,
-    office: h.office,
-    dom: h.dom,
-    photos: (photos[h.mls] ?? []).slice(0, 6).map((u) => photoUrl(u, 800)),
-  }));
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const feed: FeedHome[] = homes.map(({ remarks, latitude, longitude, ...h }) => ({ ...h, photos: (photos[h.mls] ?? []).slice(0, 6).map((u) => photoUrl(u, 800)) }));
   const name = firstName(rec?.name ?? b.name);
 
   return (
@@ -64,9 +51,9 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
             Every home for sale that fits what you told me, updated through the day. Tap the heart on the ones you like and I&apos;ll line up showings.
           </p>
           {search && (
-            <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            <div className="mt-6 flex flex-wrap gap-2">
               {chips(search).map((c) => (
-                <span key={c} className="shrink-0 border border-[#1a1a1a]/15 bg-[#fafaf8] px-3 py-1.5 text-[12px] uppercase tracking-[0.1em] text-[#1a1a1a]/80">{c}</span>
+                <span key={c} className="border border-[#1a1a1a]/15 bg-[#fafaf8] px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] text-[#1a1a1a]/80">{c}</span>
               ))}
             </div>
           )}
