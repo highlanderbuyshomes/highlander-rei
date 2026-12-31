@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { homeEvent } from "../../actions";
-import { HeartIcon } from "../HomeFeed";
+import { HeartIcon, XIcon } from "../HomeFeed";
 
 /** Save / pass on one home, and the view that tells Steven they looked. */
 export default function HomeActions({ token, preview, mls, saved: wasSaved, passed: wasPassed }: { token: string; preview: boolean; mls: string; saved: boolean; passed: boolean }) {
@@ -25,12 +25,12 @@ export default function HomeActions({ token, preview, mls, saved: wasSaved, pass
   };
 
   return (
-    <div className="flex shrink-0 flex-col items-center gap-1.5">
-      <button type="button" onClick={() => act(saved ? "unsave" : "save")} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save this home"} className={`grid h-12 w-12 place-items-center border ${saved ? "border-[#4bb9d4] bg-[#4bb9d4]/10" : "border-[#1a1a1a]/15 bg-transparent"} active:scale-90`}>
-        <HeartIcon on={saved} />
+    <div className="flex shrink-0 gap-2">
+      <button type="button" onClick={() => act(passed ? "unpass" : "pass")} aria-pressed={passed} aria-label={passed ? "Bring this home back" : "Not for me"} title={passed ? "Bring back" : "Not for me"} className={`grid h-12 w-12 place-items-center border active:scale-90 ${passed ? "border-[#1a1a1a] bg-[#1a1a1a] text-white" : "border-[#1a1a1a]/15 bg-transparent text-[#1a1a1a]"}`}>
+        <XIcon />
       </button>
-      <button type="button" onClick={() => act(passed ? "unpass" : "pass")} className="text-[10px] uppercase tracking-[0.14em] text-[#1a1a1a]/50">
-        {passed ? "Undo pass" : "Not for me"}
+      <button type="button" onClick={() => act(saved ? "unsave" : "save")} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save this home"} title={saved ? "Saved" : "Save"} className={`grid h-12 w-12 place-items-center border ${saved ? "border-[#4bb9d4] bg-[#4bb9d4]/10" : "border-[#1a1a1a]/15 bg-transparent"} active:scale-90`}>
+        <HeartIcon on={saved} />
       </button>
     </div>
   );
