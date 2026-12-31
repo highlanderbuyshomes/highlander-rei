@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import GhlChatWidget from "./GhlChatWidget";
-import { Roboto } from "next/font/google";
+import { roboto } from "./fonts";
 import "./globals.css";
-
-const roboto = Roboto({
-  variable: "--font-ui",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Highlander REI — Sell, Explore, or Invest in Real Estate",
