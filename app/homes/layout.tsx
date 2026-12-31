@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { scSans as sans, scSerif as serif } from "../fonts";
 
 // Buyers' private home pages: Steven Culebro's brand (stevenculebro.com's type), kept out of search engines.
-const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500", "600"], style: ["normal", "italic"], variable: "--font-sc-serif", display: "swap" });
-const sans = DM_Sans({ subsets: ["latin"], variable: "--font-sc-sans", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Your home search · Steven Culebro Real Estate",
