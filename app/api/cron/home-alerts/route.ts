@@ -16,5 +16,5 @@ function authorized(req: NextRequest): boolean {
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const result = await runHomeAlerts();
-  return NextResponse.json(result, { status: result.failed && !result.emailed ? 502 : 200 });
+  return NextResponse.json(result, { status: result.failed && !result.emailed && !result.texted ? 502 : 200 });
 }

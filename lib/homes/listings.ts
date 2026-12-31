@@ -95,6 +95,14 @@ export async function homeByMls(mls: string): Promise<ListingFacts | null> {
   return r ? factsOf(r) : null;
 }
 
+/** Several listings at once (any status), for the admin's activity feed. */
+export async function homesByMls(mlsNumbers: string[]): Promise<Record<string, ListingFacts>> {
+  const ids = [...new Set(mlsNumbers)].filter((m) => /^[A-Za-z0-9-]{1,20}$/.test(m));
+  if (!ids.length) return {};
+  const rows = await prisma.mlsListing.findMany({ where: { mlsNumber: { in: ids } }, include: { property: true } });
+  return Object.fromEntries(rows.map((r) => { const f = factsOf(r); return [f.mls, f]; }));
+}
+
 // ── Photos ───────────────────────────────────────────────────────────────────
 
 type PhotoCache = Record<string, { at: number; urls: string[] }>;

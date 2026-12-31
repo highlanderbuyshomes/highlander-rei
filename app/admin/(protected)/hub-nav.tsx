@@ -207,9 +207,10 @@ const SUBMENUS: Partial<Record<AdminPage, { items: readonly Sub[]; current: (pat
   marketing: {
     items: [
       { key: "email", label: "Email Marketing", href: "/admin/marketing" },
-      { key: "signups", label: "Website signups", href: "/admin/marketing?tab=signups" },
+      { key: "signups", label: "Website signups", href: "/admin/marketing/signups" },
+      { key: "homes", label: "Home alerts", href: "/admin/marketing/homes" },
     ],
-    current: (_, q) => (q.get("tab") === "signups" ? "signups" : "email"),
+    current: (path) => (path.startsWith("/admin/marketing/signups") ? "signups" : path.startsWith("/admin/marketing/homes") ? "homes" : "email"),
   },
 };
 
