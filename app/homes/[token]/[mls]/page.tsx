@@ -62,6 +62,10 @@ export default async function HomePage({ params, searchParams }: { params: Promi
                 <div className="mt-1 text-[15px]">{v}</div>
               </div>
             ))}
+            {/* Blank cells finish the last row: 2 columns on phones, 5 wider. */}
+            {Array.from({ length: Math.max(facts.length % 2, (5 - (facts.length % 5)) % 5) }, (_, i) => (
+              <div key={`pad${i}`} aria-hidden className={`bg-[#fafaf8] ${i < facts.length % 2 ? "" : "hidden"} ${i < (5 - (facts.length % 5)) % 5 ? "sm:block" : "sm:hidden"}`} />
+            ))}
           </div>
 
           {home.remarks && (
