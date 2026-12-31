@@ -7,7 +7,7 @@ import { agentBrand, buyerRecords, homeLink, searchOf } from "@/lib/homes/portal
 import { searchReady } from "@/lib/homes/search";
 import { TWICE_WEEKLY } from "@/lib/homes/send";
 import { channelsOf, homeAlertSettings, listBuyers, searchTitle } from "@/lib/homes/store";
-import { buyerTypes } from "../../pipeline/_ui/dialer-shared";
+import { buyBoxOf, buyerTypes } from "../../pipeline/_ui/dialer-shared";
 import { MarketingShell } from "../marketing-shell";
 import { HomeAlertsView, type ActivityRow, type HomeAlertRow } from "../home-alerts-view";
 
@@ -61,6 +61,8 @@ async function load() {
         retail: buyerTypes(r).some((t) => t.id === "retail"),
         search: searchTitle(s),
         ready: searchReady(s),
+        box: buyBoxOf(r),
+        contactId: r.contactId ?? null,
         portal: p
           ? {
               alerts: p.alerts,
