@@ -47,7 +47,7 @@ const box = (b: Partial<BuyBox>): BuyBox => ({
 });
 const page = (now: number, over: Partial<NonNullable<HomeAlertRow["portal"]>>): NonNullable<HomeAlertRow["portal"]> => ({
   alerts: "twice_weekly", channels: ["email", "text"], lastSeenAt: null, lastAlertAt: new Date(now - 2 * 24 * HOUR).toISOString(),
-  views: 0, saved: 0, passed: 0, link: "https://stevenculebro.com/homes/demo", hearts: [], ...over,
+  views: 0, saved: 0, passed: 0, link: "https://stevenculebro.com/homes/demo", hearts: [], viewed: [], ...over,
 });
 
 /** Retail buyers on Home alerts: one on their page now, one quiet, one whose buy box has no area yet. */
@@ -61,8 +61,13 @@ export function homeAlerts(now: number): { rows: HomeAlertRow[]; activity: Activ
       portal: page(now, {
         lastSeenAt: new Date(now - 60_000).toISOString(), views: 14, saved: 2,
         hearts: [
-          { mls: "6712201", address: "11823 W Pierce St, Avondale", price: 449_000, status: "Active", link },
-          { mls: "6712877", address: "2410 N 117th Dr, Avondale", price: 485_000, status: "Active", link },
+          { mls: "6712201", address: "11823 W Pierce St, Avondale", price: 449_000, status: "Active", link, at: new Date(now - 3 * 60_000).toISOString() },
+          { mls: "6712877", address: "2410 N 117th Dr, Avondale", price: 485_000, status: "Active", link, at: new Date(now - 26 * HOUR).toISOString() },
+        ],
+        viewed: [
+          { mls: "6712201", address: "11823 W Pierce St, Avondale", price: 449_000, status: "Active", link, at: new Date(now - 2 * 60_000).toISOString(), count: 3 },
+          { mls: "6713040", address: "1052 N 123rd Ln, Avondale", price: 412_500, status: "Coming Soon", link, at: new Date(now - 9 * 60_000).toISOString(), count: 1 },
+          { mls: "6712877", address: "2410 N 117th Dr, Avondale", price: 485_000, status: "Active", link, at: new Date(now - 26 * HOUR).toISOString(), count: 2 },
         ],
       }),
     },

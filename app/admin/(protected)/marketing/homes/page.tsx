@@ -32,8 +32,15 @@ async function load() {
     .flatMap((p) => p.events.filter((e) => e.kind !== "unsave" && e.kind !== "unpass").map((e) => ({ ...e, p })))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, FEED);
-  const savedMls = portals.flatMap((p) => p.saved.slice(-6));
-  const facts = await homesByMls([...events.map((e) => e.mls), ...savedMls]).catch(() => ({}) as Awaited<ReturnType<typeof homesByMls>>);
+  const savedMls = portals.flatMap((p) => p.saved.slice(-30));
+  // Each buyer's homes viewed: newest first, one row per home with how many times.
+  const viewedOf = (p: (typeof portals)[number]) => {
+    const seen = new Map<string, { at: string; count: number }>();
+    for (const e of p.events) if (e.kind === "view" && e.mls !== "page") seen.set(e.mls, { at: e.at, count: (seen.get(e.mls)?.count ?? 0) + 1 });
+    return [...seen].sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 30);
+  };
+  const viewedMls = portals.flatMap((p) => viewedOf(p).map(([m]) => m));
+  const facts = await homesByMls([...events.map((e) => e.mls), ...savedMls, ...viewedMls]).catch(() => ({}) as Awaited<ReturnType<typeof homesByMls>>);
   const label = (mls: string) => {
     const f = facts[mls];
     return f ? { address: `${f.address}, ${f.city}`, price: f.price, status: f.status } : { address: `MLS #${mls}`, price: null, status: "" };
@@ -74,9 +81,10 @@ async function load() {
               passed: p.passed.length,
               link: homeLink(p),
               hearts: p.saved
-                .slice(-6)
+                .slice(-30)
                 .reverse()
-                .map((m) => ({ mls: m, ...label(m), link: homeLink(p, m, true) })),
+                .map((m) => ({ mls: m, ...label(m), link: homeLink(p, m, true), at: p.events.findLast((e) => e.kind === "save" && e.mls === m)?.at ?? null })),
+              viewed: viewedOf(p).map(([m, v]) => ({ mls: m, ...label(m), link: homeLink(p, m, true), at: v.at, count: v.count })),
             }
           : null,
       };
