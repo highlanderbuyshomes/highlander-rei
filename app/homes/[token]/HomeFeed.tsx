@@ -213,7 +213,6 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                     ) : null}
                   </div>
                   <div className="absolute right-3 top-3 flex gap-2">
-                    <ShareButton token={token} mls={h.mls} address={`${h.address}, ${h.city}, AZ ${h.zip}`} preview={preview} className="grid h-11 w-11 place-items-center bg-[#fafaf8]/95 text-[#1a1a1a] active:scale-90" />
                     <button
                       type="button"
                       onClick={() => tap(h.mls, isPassed ? "unpass" : "pass")}
@@ -236,15 +235,19 @@ export default function HomeFeed({ token, preview, homes, initialSaved, initialP
                     </button>
                   </div>
                 </div>
+                <div className="relative">
                 <a href={`/homes/${token}/${encodeURIComponent(h.mls)}${q}`} className="block pt-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <div className="[font-family:var(--font-sc-serif)] text-[30px] leading-none">{money(h.price)}</div>
                     {listed && <div className="shrink-0 text-[11px] uppercase tracking-[0.12em] text-[#1a1a1a]/50">{listed}</div>}
                   </div>
-                  <div className="mt-2.5 text-[15px] text-[#1a1a1a]">{factsLine(h)}</div>
-                  <div className="mt-1 truncate text-[14px] text-[#1a1a1a]/60">{h.address}, {h.city}</div>
+                  <div className="mt-2.5 pr-10 text-[15px] text-[#1a1a1a]">{factsLine(h)}</div>
+                  <div className="mt-1 truncate pr-10 text-[14px] text-[#1a1a1a]/60">{h.address}, {h.city}</div>
                   {h.landLease && <div className="mt-1 text-[13px] text-[#1a1a1a]/70">Lot rent {h.lotRent ? `${money(h.lotRent)}/mo` : "applies"}</div>}
                 </a>
+                {/* Share sits just under the days on market (outside the link, so it doesn't open the home). */}
+                <ShareButton token={token} mls={h.mls} address={`${h.address}, ${h.city}, AZ ${h.zip}`} preview={preview} className="absolute -right-2.5 top-[2.85rem]" />
+                </div>
                 {h.office && <div className="mt-3 truncate border-t border-[#e5e2dc] pt-2.5 text-[11px] text-[#1a1a1a]/45">Listed by {h.office}</div>}
               </article>
             );
