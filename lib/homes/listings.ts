@@ -18,6 +18,14 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 type Row = Prisma.MlsListingGetPayload<{ include: { property: true } }>;
 
+const PER_YEAR: Record<string, number> = { monthly: 12, quarterly: 4, "semi-annually": 2, annually: 1, "bi-monthly": 6 };
+/** HOA dues as a monthly amount ("Quarterly" $300 → $100). ARMLS sends the fee monthly unless it says otherwise. */
+export function monthly(fee: number | null, frequency: string): number | null {
+  if (!fee || fee <= 0) return null;
+  const n = PER_YEAR[frequency.trim().toLowerCase()];
+  return Math.round(n ? (fee * n) / 12 : fee);
+}
+
 const SMALL = new Set(["N", "S", "E", "W", "NE", "NW", "SE", "SW"]);
 /** "12031 W BELMONT Drive, Avondale, AZ 85323" → "12031 W Belmont Drive" (city and zip are shown on their own). */
 export function streetOnly(s: string): string {
@@ -37,7 +45,7 @@ export function factsOf(r: Row): ListingFacts {
     mls: r.mlsNumber,
     status: r.mlsStatus ?? "",
     price: r.listPrice,
-    // No list date in the feed: count back from days on market.
+    // Older rows synced before the list date was read: count back from days on market.
     listDate: r.listDate ? r.listDate.toISOString() : r.dom != null ? new Date(Date.now() - r.dom * 86_400_000).toISOString() : null,
     address: streetOnly(r.property.streetAddress),
     city: r.property.city,
@@ -51,6 +59,10 @@ export function factsOf(r: Row): ListingFacts {
     subType: r.property.propertyType ?? str(raw.PropertySubType),
     pool,
     dom: r.dom ?? num(raw.DaysOnMarket),
+    comingOn: r.mlsStatus === "Coming Soon" && str(raw.OnMarketDate) > new Date().toISOString().slice(0, 10) ? str(raw.OnMarketDate) : null,
+    garage: num(raw.GarageSpaces),
+    stories: num(raw.StoriesTotal) ?? num(praw.StoriesTotal) ?? num(raw.Stories),
+    hoaMonthly: monthly(num(raw.AssociationFee), str(raw.AssociationFeeFrequency)),
     remarks: str(raw.PublicRemarks) || str(raw.Remarks),
     office: str(raw.ListOfficeName),
     latitude: r.property.latitude,

@@ -1,5 +1,6 @@
 import type { ListingFacts } from "./search";
 import type { AgentBrand } from "./portal";
+import { factsLine } from "./format";
 
 // Steven Culebro's home emails: a buyer's homes, one column, built for phones.
 
@@ -11,8 +12,7 @@ const LOGO = process.env.HOMES_LOGO_URL || "https://stevenculebro.com/newlogo.pn
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
-export const factsLine = (l: Pick<ListingFacts, "beds" | "baths" | "sqft">) =>
-  [l.beds != null ? `${l.beds} bd` : null, l.baths != null ? `${l.baths} ba` : null, l.sqft ? `${l.sqft.toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" · ");
+export { factsLine };
 
 export type EmailHome = ListingFacts & { photo: string | null; url: string };
 

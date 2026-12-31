@@ -5,10 +5,10 @@ import { buyerByToken } from "@/lib/homes/store";
 import { BrandFooter, BrandHeader, ContactBar } from "../../_ui";
 import HomeActions from "./HomeActions";
 import Gallery from "../../Gallery";
+import { daysListed, marketLine } from "@/lib/homes/format";
 
 export const dynamic = "force-dynamic";
 
-const daysOn = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)) : null);
 const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
 
 export default async function HomePage({ params, searchParams }: { params: Promise<{ token: string; mls: string }>; searchParams: Promise<{ preview?: string }> }) {
@@ -18,18 +18,20 @@ export default async function HomePage({ params, searchParams }: { params: Promi
   const [b, home, brand] = await Promise.all([buyerByToken(token), homeByMls(mls), agentBrand()]);
   if (!b || !home) notFound();
   const photos = (await photosFor([mls]))[mls] ?? [];
-  const days = daysOn(home.listDate);
+  const days = daysListed(home);
   const full = `${home.address}, ${home.city}, AZ ${home.zip}`;
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full)}`;
   const facts: [string, string][] = [
     ["Type", home.subType],
     ["Year built", home.yearBuilt ? String(home.yearBuilt) : ""],
     ["Lot", home.lotSqft ? `${home.lotSqft.toLocaleString("en-US")} sq ft` : ""],
-    ["Pool", home.pool ? "Private pool" : ""],
+    ["Stories", home.stories ? String(home.stories) : ""],
+    ["Garage", home.garage ? `${home.garage} car` : ""],
+    ["Pool", home.pool ? "Private pool" : "No pool"],
+    ["HOA", home.hoaMonthly ? `${money(home.hoaMonthly)} / mo` : "None listed"],
     ["Price / sq ft", home.price && home.sqft ? `$${Math.round(home.price / home.sqft)}` : ""],
-    ["On market", days != null ? (days === 0 ? "Listed today" : `${days} day${days === 1 ? "" : "s"}`) : ""],
+    ["On market", home.status === "Coming Soon" ? marketLine(home) : days != null ? (days === 0 ? "Listed today" : `${days} day${days === 1 ? "" : "s"}`) : ""],
     ["Status", home.status === "Coming Soon" ? "Coming soon" : home.status === "Active" ? "For sale" : home.status],
-    ["MLS #", home.mls],
   ].filter((f): f is [string, string] => !!f[1]);
   const name = firstName(b.name);
 
@@ -46,19 +48,23 @@ export default async function HomePage({ params, searchParams }: { params: Promi
             <div className="min-w-0">
               <div className="[font-family:var(--font-sc-serif)] text-[44px] leading-none">{money(home.price)}</div>
               <div className="mt-3 text-[15px]">
-                {[home.beds != null ? `${home.beds} beds` : null, home.baths != null ? `${home.baths} baths` : null, home.sqft ? `${home.sqft.toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" · ")}
+                {[home.beds != null ? `${home.beds} beds` : null, home.baths != null ? `${home.baths} bath${home.baths === 1 ? "" : "s"}` : null, home.sqft ? `${home.sqft.toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" · ")}
               </div>
               <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[15px] text-[#1a1a1a]/60 underline decoration-[#4bb9d4]/60 underline-offset-4">{full}</a>
             </div>
             <HomeActions token={token} preview={preview} mls={home.mls} saved={b.saved.includes(home.mls)} passed={b.passed.includes(home.mls)} />
           </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-px border border-[#e5e2dc] bg-[#e5e2dc] sm:grid-cols-4">
+          <div className="mt-7 grid grid-cols-2 gap-px border border-[#e5e2dc] bg-[#e5e2dc] sm:grid-cols-5">
             {facts.map(([k, v]) => (
               <div key={k} className="bg-[#fafaf8] px-4 py-3.5">
                 <div className="text-[10px] uppercase tracking-[0.16em] text-[#4bb9d4]">{k}</div>
                 <div className="mt-1 text-[15px]">{v}</div>
               </div>
+            ))}
+            {/* Blank cells finish the last row: 2 columns on phones, 5 wider. */}
+            {Array.from({ length: Math.max(facts.length % 2, (5 - (facts.length % 5)) % 5) }, (_, i) => (
+              <div key={`pad${i}`} aria-hidden className={`bg-[#fafaf8] ${i < facts.length % 2 ? "" : "hidden"} ${i < (5 - (facts.length % 5)) % 5 ? "sm:block" : "sm:hidden"}`} />
             ))}
           </div>
 
@@ -81,7 +87,7 @@ export default async function HomePage({ params, searchParams }: { params: Promi
             )}
           </section>
 
-          {home.office && <p className="mt-4 text-[12px] text-[#1a1a1a]/45">Listing courtesy of {home.office}.</p>}
+          <p className="mt-4 text-[12px] text-[#1a1a1a]/45">{home.office ? `Listing courtesy of ${home.office} · ` : ""}MLS #{home.mls}</p>
         </div>
       </main>
       <BrandFooter brand={brand} />

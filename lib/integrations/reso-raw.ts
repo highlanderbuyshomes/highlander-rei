@@ -21,6 +21,8 @@ const STORED_KEYS = new Set([
   "ListAgentKey", "ListAgentFullName", "ListOfficeName",
   // How the buyer paid: a cash purchase that resells within a year is a flip.
   "BuyerFinancing",
+  // Shown on buyer home pages (/homes).
+  "GarageSpaces", "AssociationFee", "AssociationFeeFrequency", "OnMarketDate",
   // Leased land (park manufactured homes, leasehold condos) is excluded from Deal Search.
   ...LAND_LEASE_KEYS,
 ]);

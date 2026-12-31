@@ -49,9 +49,9 @@ export default async function HomesPage({ params, searchParams }: { params: Prom
             Every home for sale that fits what you told me, updated through the day. Tap the heart on the ones you like and I&apos;ll line up showings.
           </p>
           {search && (
-            <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            <div className="mt-6 flex flex-wrap gap-2">
               {chips(search).map((c) => (
-                <span key={c} className="shrink-0 border border-[#1a1a1a]/15 bg-[#fafaf8] px-3 py-1.5 text-[12px] uppercase tracking-[0.1em] text-[#1a1a1a]/80">{c}</span>
+                <span key={c} className="border border-[#1a1a1a]/15 bg-[#fafaf8] px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] text-[#1a1a1a]/80">{c}</span>
               ))}
             </div>
           )}
