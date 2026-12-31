@@ -9,7 +9,8 @@ import Gallery from "../Gallery";
 // Homes shown per batch: the rest come in as the buyer scrolls (a phone can't hold 160 cards of photos).
 const BATCH = 18;
 
-export type FeedHome = ListingFacts & { photos: string[] };
+/** A card's listing without the long description and map pin (160 homes of remarks made the page slow). */
+export type FeedHome = Omit<ListingFacts, "remarks" | "latitude" | "longitude"> & { photos: string[] };
 
 type Tab = "all" | "saved" | "passed";
 type Sort = "new" | "low" | "high";

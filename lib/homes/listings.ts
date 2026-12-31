@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { kvGet, kvSet } from "@/lib/hub/db";
+import { kvGetMany, kvSetMany } from "@/lib/hub/db";
 import { DEFAULT_API_URL, isResoConfigured } from "@/lib/integrations/reso";
 import { misfit, type ListingFacts } from "./search";
 import type { HomeSearch } from "./store";
@@ -124,53 +124,75 @@ export async function homesByMls(mlsNumbers: string[]): Promise<Record<string, L
 
 // ── Photos ───────────────────────────────────────────────────────────────────
 
-type PhotoCache = Record<string, { at: number; urls: string[] }>;
-const PHOTOS_KEY = "home_photos";
+// One hub_kv row per listing ("home_photo:<mls>"), read and written in batches: a single shared row grew past
+// a megabyte and was rewritten on every page view.
+type PhotoEntry = { at: number; urls: string[] };
+const photoKey = (mls: string) => `home_photo:${mls}`;
 const PHOTO_TTL = 12 * 3_600_000;
 const MAX_PHOTOS = 30;
+const SPARK_TIMEOUT = 8_000;
 
 type ResoMedia = { MediaURL?: string; Order?: number; MediaCategory?: string; MediaType?: string };
+
+/** Whether the feed takes $select alongside $expand (learned on the first try, so later batches ask once). */
+let selectWorks: boolean | null = null;
+
+async function fetchBatch(apiUrl: string, batch: string[], out: Record<string, string[]>) {
+  const ids = batch.map((m) => `'${m.replace(/'/g, "''")}'`).join(",");
+  const base = `${apiUrl}/Property?$filter=${encodeURIComponent(`ListingId in (${ids})`)}&$expand=Media&$top=20`;
+  const get = (u: string) =>
+    fetch(u, { headers: { Authorization: `Bearer ${process.env.RESO_ACCESS_TOKEN}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(SPARK_TIMEOUT) });
+  try {
+    let res: Response | null = null;
+    if (selectWorks !== false) {
+      res = await get(`${base}&$select=ListingId,Media`);
+      selectWorks = res.ok;
+    }
+    if (!res?.ok) res = await get(base);
+    if (!res.ok) return;
+    const body = (await res.json()) as { value?: { ListingId?: string; Media?: ResoMedia[] }[] };
+    for (const p of body.value ?? []) {
+      if (!p.ListingId) continue;
+      out[p.ListingId] = (p.Media ?? [])
+        .filter((m) => m.MediaURL && !/video|tour|document|pdf/i.test(`${m.MediaCategory ?? ""} ${m.MediaType ?? ""}`))
+        .sort((a, b) => (a.Order ?? 0) - (b.Order ?? 0))
+        .map((m) => m.MediaURL!)
+        .slice(0, MAX_PHOTOS);
+    }
+  } catch {
+    // Slow or down: no photos this time is a placeholder card, not a hung page.
+  }
+}
 
 async function fetchPhotos(mlsNumbers: string[]): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   if (!isResoConfigured() || !mlsNumbers.length) return out;
   const apiUrl = (process.env.RESO_API_URL || DEFAULT_API_URL).replace(/\/$/, "");
-  for (let i = 0; i < mlsNumbers.length; i += 20) {
-    const ids = mlsNumbers.slice(i, i + 20).map((m) => `'${m.replace(/'/g, "''")}'`).join(",");
-    const base = `${apiUrl}/Property?$filter=${encodeURIComponent(`ListingId in (${ids})`)}&$expand=Media&$top=20`;
-    const get = (u: string) => fetch(u, { headers: { Authorization: `Bearer ${process.env.RESO_ACCESS_TOKEN}`, Accept: "application/json" }, cache: "no-store" });
-    try {
-      // Ask for just the photos; if the feed won't $select alongside $expand, take the whole listing.
-      let res = await get(`${base}&$select=ListingId,Media`);
-      if (!res.ok) res = await get(base);
-      if (!res.ok) continue;
-      const body = (await res.json()) as { value?: { ListingId?: string; Media?: ResoMedia[] }[] };
-      for (const p of body.value ?? []) {
-        if (!p.ListingId) continue;
-        out[p.ListingId] = (p.Media ?? [])
-          .filter((m) => m.MediaURL && !/video|tour|document|pdf/i.test(`${m.MediaCategory ?? ""} ${m.MediaType ?? ""}`))
-          .sort((a, b) => (a.Order ?? 0) - (b.Order ?? 0))
-          .map((m) => m.MediaURL!)
-          .slice(0, MAX_PHOTOS);
-      }
-    } catch {
-      // No photos is a placeholder card, not a broken page.
-    }
-  }
+  const batches: string[][] = [];
+  for (let i = 0; i < mlsNumbers.length; i += 20) batches.push(mlsNumbers.slice(i, i + 20));
+  // Four at a time instead of one after another.
+  for (let i = 0; i < batches.length; i += 4) await Promise.all(batches.slice(i, i + 4).map((b) => fetchBatch(apiUrl, b, out)));
   return out;
 }
 
-/** Photo URLs per MLS number (cached 12 hours). Listings the feed has no photos for map to []. */
+/** Photo URLs (MLS originals) per MLS number, cached 12 hours. Listings the feed has no photos for map to []. */
 export async function photosFor(mlsNumbers: string[]): Promise<Record<string, string[]>> {
+  const ids = [...new Set(mlsNumbers)];
+  if (!ids.length) return {};
   const now = Date.now();
-  const cache = (await kvGet<PhotoCache>(PHOTOS_KEY).catch(() => null)) ?? {};
-  const stale = mlsNumbers.filter((m) => !cache[m] || now - cache[m].at > PHOTO_TTL);
+  const rows = await kvGetMany<PhotoEntry>(ids.map(photoKey)).catch(() => ({}) as Record<string, PhotoEntry>);
+  const cache: Record<string, PhotoEntry> = {};
+  for (const m of ids) if (rows[photoKey(m)]) cache[m] = rows[photoKey(m)];
+  const stale = ids.filter((m) => !cache[m] || now - cache[m].at > PHOTO_TTL);
   if (stale.length) {
     const fresh = await fetchPhotos(stale);
-    for (const m of stale) if (fresh[m] || !cache[m]) cache[m] = { at: now, urls: fresh[m] ?? cache[m]?.urls ?? [] };
-    // Keep the cache small: drop entries nobody has asked for in three days.
-    for (const [m, v] of Object.entries(cache)) if (now - v.at > 3 * 24 * 3_600_000) delete cache[m];
-    await kvSet(PHOTOS_KEY, cache).catch(() => {});
+    const write: Record<string, PhotoEntry> = {};
+    for (const m of stale) {
+      // A listing the feed didn't answer for keeps its old photos (and is tried again next time).
+      if (fresh[m]) write[photoKey(m)] = cache[m] = { at: now, urls: fresh[m] };
+      else if (!cache[m]) cache[m] = { at: 0, urls: [] };
+    }
+    await kvSetMany(write).catch(() => {});
   }
-  return Object.fromEntries(mlsNumbers.map((m) => [m, cache[m]?.urls ?? []]));
+  return Object.fromEntries(ids.map((m) => [m, cache[m]?.urls ?? []]));
 }

@@ -1,7 +1,8 @@
 import { Resend } from "resend";
 import { homesEmail, type EmailHome } from "./emails";
 import { homesFor, photosFor } from "./listings";
-import { agentBrand, buyerRecord, buyerRecords, firstName, homeLink, searchOf } from "./portal";
+import { agentBrand, alertBuyerRecords, buyerRecord, firstName, homeLink, homesBase, searchOf } from "./portal";
+import { photoUrl } from "./photo";
 import { searchReady } from "./search";
 import { channelsOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, searchTitle, type AlertChannel, type HomeBuyer } from "./store";
 import { areaOf, homesText, textHomes } from "./texts";
@@ -30,7 +31,7 @@ async function deliver(to: string, mail: { subject: string; html: string; text: 
 async function emailHomes(b: HomeBuyer, homes: ListingFacts[], preview = false): Promise<EmailHome[]> {
   const top = homes.slice(0, IN_EMAIL);
   const photos = await photosFor(top.map((h) => h.mls));
-  return top.map((h) => ({ ...h, photo: photos[h.mls]?.[0] ?? null, url: homeLink(b, h.mls, preview) }));
+  return top.map((h) => ({ ...h, photo: photos[h.mls]?.[0] ? photoUrl(photos[h.mls][0], 1200, homesBase()) : null, url: homeLink(b, h.mls, preview) }));
 }
 
 export type SendResult = { ok: true; homes: number; to: string; link: string; emailed: boolean; texted: boolean; problems: string[] } | { error: string };
@@ -132,7 +133,8 @@ export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number;
   const out = { buyers: 0, emailed: 0, texted: 0, homes: 0, failed: 0 };
   const portals = (await listBuyers()).filter((b) => b.alerts !== "off");
   if (!portals.length) return out;
-  const records = new Map((await buyerRecords()).map((r) => [r.id, r]));
+  // Only buyers at Lender Hand Off through Under Contract get alerts (a buyer moved to Closed or Lost stops).
+  const records = new Map((await alertBuyerRecords()).map((r) => [r.id, r]));
   for (const listed of portals) {
     out.buyers++;
     try {
@@ -142,6 +144,8 @@ export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number;
       const search = searchOf(rec, b);
       if (!searchReady(search)) continue;
       const homes = await homesFor(search, { limit: 200 });
+      // Keeps their page fast: photos are already cached when they open it.
+      await photosFor(homes.map((h) => h.mls)).catch(() => null);
       const fresh = homes.filter((h) => !b.sent.includes(h.mls) && !b.passed.includes(h.mls));
       // First look: what's already out there is on their page; only later listings are "new".
       if (!b.lastCheckedAt) {

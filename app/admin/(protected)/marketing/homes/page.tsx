@@ -3,11 +3,11 @@ import { connection } from "next/server";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { textLines } from "@/lib/hub/text-lines";
 import { homesByMls } from "@/lib/homes/listings";
-import { agentBrand, buyerRecords, homeLink, searchOf } from "@/lib/homes/portal";
+import { agentBrand, alertBuyerRecords, homeLink, searchOf } from "@/lib/homes/portal";
 import { searchReady } from "@/lib/homes/search";
 import { TWICE_WEEKLY } from "@/lib/homes/send";
 import { channelsOf, extrasOf, homeAlertSettings, listBuyers, searchTitle } from "@/lib/homes/store";
-import { buyBoxOf, buyerTypes } from "../../pipeline/_ui/dialer-shared";
+import { buyBoxOf } from "../../pipeline/_ui/dialer-shared";
 import { MarketingShell } from "../marketing-shell";
 import { HomeAlertsView, type ActivityRow, type HomeAlertRow } from "../home-alerts-view";
 
@@ -18,7 +18,7 @@ const FEED = 150;
 
 async function load() {
   const [records, portals, brand, settings, lines] = await Promise.all([
-    buyerRecords(),
+    alertBuyerRecords(),
     listBuyers(),
     agentBrand(),
     homeAlertSettings(),
@@ -58,7 +58,7 @@ async function load() {
         name: r.name,
         email: r.email ?? "",
         phone: r.phone ?? "",
-        retail: buyerTypes(r).some((t) => t.id === "retail"),
+        stage: r.stageName,
         search: searchTitle(s),
         ready: searchReady(s),
         box: buyBoxOf(r),
@@ -82,7 +82,7 @@ async function load() {
           : null,
       };
     })
-    .sort((a, b) => (b.portal?.lastSeenAt ?? "").localeCompare(a.portal?.lastSeenAt ?? "") || Number(!!b.portal) - Number(!!a.portal) || Number(b.retail) - Number(a.retail) || a.name.localeCompare(b.name));
+    .sort((a, b) => (b.portal?.lastSeenAt ?? "").localeCompare(a.portal?.lastSeenAt ?? "") || Number(!!b.portal) - Number(!!a.portal) || a.name.localeCompare(b.name));
 
   const numbers = lines.filter((l) => l.via === "telnyx" && !l.disabled).map((l) => ({ number: l.number, label: l.label }));
   return { rows, activity, brand, numbers, textFrom: settings.textFrom };
