@@ -7,7 +7,9 @@ export const metadata: Metadata = {
   title: "Your home search · Steven Culebro Real Estate",
   description: "Homes for sale picked for you by Steven Culebro, eXp Realty.",
   robots: { index: false, follow: false },
+  alternates: { canonical: "/homes" },
   openGraph: { title: "Your home search · Steven Culebro", description: "Homes for sale picked for you.", siteName: "Steven Culebro Real Estate" },
+  twitter: { card: "summary", title: "Your home search · Steven Culebro", description: "Homes for sale picked for you." },
 };
 
 export const viewport: Viewport = { themeColor: "#222222", width: "device-width", initialScale: 1 };

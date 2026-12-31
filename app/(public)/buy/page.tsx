@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 
 const t = {
   en: {
@@ -12,24 +14,24 @@ const t = {
       {
         tag: "Partner with us",
         title: "Invest With Us",
-        body: "Partner with Highlander on real estate flips in Phoenix and Dallas. We source the deal, run the rehab, manage the sale — you put in the capital and earn a share of the profits.",
-        points: ["We handle every step of execution", "Active markets: Phoenix & Dallas", "Earn a profit split at closing", "Full transparency via investor portal", "Joint venture structure — you know what you own"],
+        body: "Partner with Highlander on real estate flips in Phoenix and across Arizona. We source the deal, run the rehab, manage the sale — you put in the capital and earn a share of the profits.",
+        points: ["We handle every step of execution", "Active markets: Phoenix metro & Arizona", "Earn a profit split at closing", "Full transparency via investor portal", "Joint venture structure — you know what you own"],
         cta: "Learn About Investing",
         href: "/invest",
       },
       {
         tag: "Source a deal",
         title: "Investment Property",
-        body: "Looking to buy and hold, BRRRR, or flip on your own? We source off-market deals in Phoenix and Dallas and can connect you with the right property.",
-        points: ["Off-market deal access", "Phoenix and Dallas markets", "Single-family and multi-family", "Distressed, value-add, and turnkey", "Our network, your strategy"],
+        body: "Looking to buy and hold, BRRRR, or flip on your own? We source off-market deals in Phoenix and across Arizona and can connect you with the right property.",
+        points: ["Off-market deal access", "Phoenix metro and Tucson markets", "Single-family and multi-family", "Distressed, value-add, and turnkey", "Our network, your strategy"],
         cta: "Find Investment Properties",
         href: "/buy/investment-property",
       },
       {
         tag: "Primary residence",
         title: "Find a Home",
-        body: "Relocating to Phoenix or Dallas? We know these markets inside and out. We can connect you with trusted agents and off-market inventory to find your next home.",
-        points: ["Phoenix and Dallas market expertise", "Access to off-market listings", "Connections to trusted buyer's agents", "No pressure — just good information", "New construction and resale options"],
+        body: "Relocating to Phoenix or elsewhere in Arizona? We know these markets inside and out. We can connect you with trusted agents and off-market inventory to find your next home.",
+        points: ["Phoenix metro and Arizona market expertise", "Access to off-market listings", "Connections to trusted buyer's agents", "No pressure — just good information", "New construction and resale options"],
         cta: "Start Your Home Search",
         href: "/buy/find-home",
       },
@@ -38,7 +40,7 @@ const t = {
     marketsH2: "Active Markets",
     markets: [
       { city: "Phoenix", state: "AZ", body: "Maricopa County and surrounding areas. One of the highest-velocity residential markets in the U.S. — strong appreciation and consistent buyer demand." },
-      { city: "Dallas", state: "TX", body: "DFW Metroplex. A deep, liquid market with strong job growth, favorable margins on value-add properties, and a steady pipeline of buyers." },
+      { city: "Tucson", state: "AZ", body: "Pima County. A distinct Arizona market with steady demand, university and military housing cycles, and value-add opportunities outside the Phoenix metro." },
     ],
   },
   es: {
@@ -50,24 +52,24 @@ const t = {
       {
         tag: "Asóciate con nosotros",
         title: "Invierte Con Nosotros",
-        body: "Asóciate con Highlander en proyectos de remodelación en Phoenix y Dallas. Nosotros encontramos el trato, ejecutamos la remodelación y gestionamos la venta — tú pones el capital y ganas una parte.",
-        points: ["Manejamos cada paso de la ejecución", "Mercados activos: Phoenix y Dallas", "Gana una parte de las ganancias al cierre", "Transparencia total vía portal de inversores", "Estructura de JV — sabes lo que posees"],
+        body: "Asóciate con Highlander en proyectos de remodelación en Phoenix y en todo Arizona. Nosotros encontramos el trato, ejecutamos la remodelación y gestionamos la venta — tú pones el capital y ganas una parte.",
+        points: ["Manejamos cada paso de la ejecución", "Mercados activos: metro de Phoenix y Arizona", "Gana una parte de las ganancias al cierre", "Transparencia total vía portal de inversores", "Estructura de JV — sabes lo que posees"],
         cta: "Aprender Sobre Inversión",
         href: "/invest",
       },
       {
         tag: "Encontrar un trato",
         title: "Propiedad de Inversión",
-        body: "¿Buscas comprar y mantener, BRRRR, o revender por tu cuenta? Obtenemos tratos fuera del mercado en Phoenix y Dallas y podemos conectarte con la propiedad correcta.",
-        points: ["Acceso a tratos fuera del mercado", "Mercados de Phoenix y Dallas", "Unifamiliares y multifamiliares", "Propiedades en dificultades, valor agregado y llave en mano", "Nuestra red, tu estrategia"],
+        body: "¿Buscas comprar y mantener, BRRRR, o revender por tu cuenta? Obtenemos tratos fuera del mercado en Phoenix y en todo Arizona y podemos conectarte con la propiedad correcta.",
+        points: ["Acceso a tratos fuera del mercado", "Mercados del metro de Phoenix y Tucson", "Unifamiliares y multifamiliares", "Propiedades en dificultades, valor agregado y llave en mano", "Nuestra red, tu estrategia"],
         cta: "Encontrar Propiedades de Inversión",
         href: "/buy/investment-property",
       },
       {
         tag: "Residencia principal",
         title: "Encontrar una Casa",
-        body: "¿Te mudas a Phoenix o Dallas? Conocemos estos mercados por dentro y por fuera. Podemos conectarte con agentes de confianza e inventario fuera del mercado para encontrar tu próxima casa.",
-        points: ["Experiencia en mercados de Phoenix y Dallas", "Acceso a listados fuera del mercado", "Conexiones con agentes compradores de confianza", "Sin presión — solo buena información", "Opciones de construcción nueva y reventa"],
+        body: "¿Te mudas a Phoenix o a otra parte de Arizona? Conocemos estos mercados por dentro y por fuera. Podemos conectarte con agentes de confianza e inventario fuera del mercado para encontrar tu próxima casa.",
+        points: ["Experiencia en el metro de Phoenix y Arizona", "Acceso a listados fuera del mercado", "Conexiones con agentes compradores de confianza", "Sin presión — solo buena información", "Opciones de construcción nueva y reventa"],
         cta: "Iniciar Tu Búsqueda de Casa",
         href: "/buy/find-home",
       },
@@ -76,7 +78,7 @@ const t = {
     marketsH2: "Mercados Activos",
     markets: [
       { city: "Phoenix", state: "AZ", body: "Condado de Maricopa y áreas circundantes. Uno de los mercados residenciales de mayor velocidad en EE. UU. — fuerte apreciación y demanda constante de compradores." },
-      { city: "Dallas", state: "TX", body: "Área Metropolitana DFW. Un mercado profundo y líquido con fuerte crecimiento laboral, márgenes favorables en propiedades de valor agregado y un flujo constante de compradores." },
+      { city: "Tucson", state: "AZ", body: "Condado de Pima. Un mercado distinto de Arizona con demanda constante, ciclos universitarios y militares, y oportunidades de valor agregado fuera del metro de Phoenix." },
     ],
   },
 };
@@ -93,6 +95,7 @@ export default function BuyPage() {
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Buy", path: "/buy" }])} />
       {/* ── HEADER ───────────────────────────────────────────── */}
       <section style={{ background: "var(--off-white)", borderBottom: "1px solid var(--border-light)" }}>
         <div className="section" style={{ paddingBottom: "64px", textAlign: "center" }}>

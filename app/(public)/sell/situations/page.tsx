@@ -1,0 +1,68 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
+import { pageMetadata } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Sell in Any Situation in Arizona | Highlander REI",
+  description:
+    "Arizona homeowners selling because of foreclosure, probate, divorce, missed payments, problem tenants, or a house that needs work. Cash offers, as-is, on your timeline.",
+  path: "/sell/situations",
+});
+
+export default function SituationsHubPage() {
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Sell", path: "/sell" },
+          { name: "Seller situations", path: "/sell/situations" },
+        ])}
+      />
+      <section style={{ background: "var(--near-black)" }}>
+        <div className="section" style={{ paddingBottom: "72px", textAlign: "center" }}>
+          <span className="section-label" style={{ color: "rgba(255,255,255,0.4)" }}>Arizona homeowners</span>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(40px, 7vw, 72px)", color: "var(--white)", letterSpacing: "2px", textTransform: "uppercase", lineHeight: 0.95, marginBottom: "18px" }}>
+            We buy houses
+            <br />
+            in every situation.
+          </h1>
+          <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.55)", maxWidth: "560px", margin: "0 auto", lineHeight: 1.8 }}>
+            Foreclosure, inherited property, divorce, missed payments, problem tenants, or a house that needs work — each page covers how a cash sale works for Arizona sellers.
+          </p>
+        </div>
+      </section>
+      <section style={{ background: "var(--white)" }}>
+        <div className="section">
+          <div className="grid-3">
+            {ALL_SITUATION_PAGES.map((item) => (
+              <Link
+                key={item.slug}
+                href={item.path}
+                style={{ display: "block", background: "var(--off-white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "26px 22px", textDecoration: "none" }}
+              >
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "24px", color: "var(--black)", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "10px" }}>{item.name.en}</h2>
+                <p style={{ fontSize: "13.5px", color: "var(--mid)", lineHeight: 1.7 }}>{item.description.en}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section style={{ background: "var(--off-white)", borderTop: "1px solid var(--border-light)" }}>
+        <div className="section">
+          <span className="section-label">Cities</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            {ALL_CITY_PAGES.map((city) => (
+              <Link key={city.slug} href={city.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
+                {city.name.en}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

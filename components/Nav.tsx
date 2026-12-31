@@ -42,10 +42,12 @@ function getSellItems(lang: string): NavItem[] {
     ? [
         { href: "/sell/cash", label: "Oferta en Efectivo", desc: "Cierra en tan solo 7 días — sin reparaciones ni comisiones", icon: cashIcon },
         { href: "/sell/flex", label: "Programa Flex Equity", desc: "Reparamos, amoblamos y listamos — tú te quedas con las ganancias", icon: flexIcon },
+        { href: "/sell/areas", label: "Zonas de Arizona", desc: "Phoenix, East Valley, West Valley y Tucson", icon: findIcon },
       ]
     : [
         { href: "/sell/cash", label: "Cash Offer", desc: "Close in as little as 7 days — no repairs, no fees", icon: cashIcon },
         { href: "/sell/flex", label: "Flex Equity Program", desc: "We repair, stage & list — you keep the upside", icon: flexIcon },
+        { href: "/sell/areas", label: "Arizona Service Areas", desc: "Phoenix, East Valley, West Valley & Tucson", icon: findIcon },
       ];
 }
 
@@ -53,13 +55,13 @@ function getBuyItems(lang: string): NavItem[] {
   return lang === "es"
     ? [
         { href: "/invest", label: "Invertir Con Nosotros", desc: "Asóciate en un flip, gana parte de las ganancias al cierre", icon: investIcon },
-        { href: "/buy/investment-property", label: "Propiedad de Inversión", desc: "Tratos fuera del mercado en Phoenix y Dallas", icon: propertyIcon },
-        { href: "/buy/find-home", label: "Encontrar una Casa", desc: "Agentes de confianza y listados fuera del mercado en PHX + DFW", icon: findIcon },
+        { href: "/buy/investment-property", label: "Propiedad de Inversión", desc: "Tratos fuera del mercado en Phoenix y Arizona", icon: propertyIcon },
+        { href: "/buy/find-home", label: "Encontrar una Casa", desc: "Agentes de confianza y listados fuera del mercado en Arizona", icon: findIcon },
       ]
     : [
         { href: "/invest", label: "Invest With Us", desc: "Partner on a flip, earn a profit split at closing", icon: investIcon },
-        { href: "/buy/investment-property", label: "Investment Property", desc: "Off-market deals in Phoenix & Dallas", icon: propertyIcon },
-        { href: "/buy/find-home", label: "Find a Home", desc: "Trusted agents & off-market listings in PHX + DFW", icon: findIcon },
+        { href: "/buy/investment-property", label: "Investment Property", desc: "Off-market deals in Phoenix & Arizona", icon: propertyIcon },
+        { href: "/buy/find-home", label: "Find a Home", desc: "Trusted agents & off-market listings in Arizona", icon: findIcon },
       ];
 }
 

@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { H, P } from "@/components/legal/LegalPage";
+import SubpageSeo from "@/components/seo/SubpageSeo";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy | Highlander REI",
   description: "How Highlander REI LLC collects, uses and protects your information, including phone numbers and text messages.",
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
+    <>
+    <SubpageSeo crumbs={[{ name: "Home", path: "/" }, { name: "Privacy Policy", path: "/privacy" }]} />
     <LegalPage title="Privacy Policy" updated="December 28, 2026">
       <P>
-        Highlander REI LLC (&quot;Highlander REI,&quot; &quot;we,&quot; &quot;us&quot;) buys, sells and invests in residential real estate in Phoenix, Arizona and Dallas,
-        Texas. This policy explains what we collect when you use highlanderrei.com, fill out one of our forms, call us or text us, and what we do with it.
+        Highlander REI LLC (&quot;Highlander REI,&quot; &quot;we,&quot; &quot;us&quot;) buys, sells and invests in residential real estate in Phoenix and across Arizona.
+        This policy explains what we collect when you use highlanderrei.com, fill out one of our forms, call us or text us, and what we do with it.
       </P>
 
       <H>What we collect</H>
@@ -72,5 +77,6 @@ export default function PrivacyPage() {
         <Link href="/contact" style={{ color: "var(--blue)" }}>Contact Us</Link>
       </P>
     </LegalPage>
+    </>
   );
 }

@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
 
 const t = {
   en: {
@@ -107,6 +110,7 @@ export default function SellPage() {
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Sell", path: "/sell" }])} />
       {/* ── HEADER ───────────────────────────────────────────── */}
       <section style={{ background: "var(--off-white)", borderBottom: "1px solid var(--border-light)" }}>
         <div className="section" style={{ paddingBottom: "64px", textAlign: "center" }}>
@@ -206,6 +210,34 @@ export default function SellPage() {
                 <div style={{ padding: "15px 22px", fontSize: "13px", color: "var(--blue)", textAlign: "center", fontWeight: 600 }}>{row.cash}</div>
                 <div style={{ padding: "15px 22px", fontSize: "13px", color: "rgba(255,255,255,0.55)", textAlign: "center" }}>{row.flex}</div>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section style={{ background: "var(--off-white)", borderTop: "1px solid var(--border-light)" }}>
+        <div className="section">
+          <div style={{ textAlign: "center", marginBottom: "28px" }}>
+            <span className="section-label">{lang === "es" ? "Arizona" : "Arizona"}</span>
+            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(28px, 4vw, 44px)", letterSpacing: "1.5px", textTransform: "uppercase" }}>
+              {lang === "es" ? "Ciudades y situaciones" : "Cities and situations"}
+            </h2>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center", marginBottom: "18px" }}>
+            {ALL_CITY_PAGES.map((city) => (
+              <Link key={city.slug} href={city.path} style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--near-black)", textDecoration: "none", fontSize: "13px" }}>
+                {city.name[lang]}
+              </Link>
+            ))}
+            <Link href="/sell/areas" style={{ padding: "10px 14px", borderRadius: "999px", border: "1px solid var(--blue-border)", background: "var(--blue-light)", color: "var(--blue)", textDecoration: "none", fontSize: "13px", fontWeight: 600 }}>
+              {lang === "es" ? "Todas las zonas" : "All service areas"}
+            </Link>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center" }}>
+            {ALL_SITUATION_PAGES.map((item) => (
+              <Link key={item.slug} href={item.path} style={{ padding: "8px 12px", borderRadius: "999px", border: "1px solid var(--border-light)", background: "var(--white)", color: "var(--mid)", textDecoration: "none", fontSize: "12.5px" }}>
+                {item.name[lang]}
+              </Link>
             ))}
           </div>
         </div>

@@ -1,0 +1,64 @@
+import { ARIZONA_CITIES, LEGAL_NAME, SITE_CONTACT, SITE_NAME, SITE_URL } from "./site";
+
+export type FaqItem = { q: string; a: string };
+export type Crumb = { name: string; path: string };
+
+export function localBusinessJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": ["RealEstateAgent", "LocalBusiness"],
+    "@id": `${SITE_URL}/#business`,
+    name: LEGAL_NAME,
+    alternateName: SITE_NAME,
+    url: SITE_URL,
+    telephone: SITE_CONTACT.telephoneE164,
+    email: SITE_CONTACT.email,
+    image: `${SITE_URL}/brand/highlanderrei-logo.png`,
+    logo: `${SITE_URL}/brand/highlanderrei-logo.png`,
+    priceRange: "$$",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Phoenix",
+      addressRegion: "AZ",
+      addressCountry: "US",
+    },
+    areaServed: [
+      { "@type": "State", name: "Arizona" },
+      { "@type": "AdministrativeArea", name: "Phoenix Metropolitan Area" },
+      ...ARIZONA_CITIES.map((name) => ({ "@type": "City", name, containedInPlace: { "@type": "State", name: "Arizona" } })),
+    ],
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: SITE_CONTACT.telephoneE164,
+      email: SITE_CONTACT.email,
+      contactType: "customer service",
+      areaServed: "AZ",
+      availableLanguage: ["English", "Spanish"],
+    },
+  };
+}
+
+export function faqPageJsonLd(items: FaqItem[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+}
+
+export function breadcrumbJsonLd(crumbs: Crumb[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: crumb.path === "/" ? SITE_URL : `${SITE_URL}${crumb.path}`,
+    })),
+  };
+}

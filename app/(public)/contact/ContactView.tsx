@@ -96,7 +96,7 @@ export default function ContactView() {
             <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.2px", color: "var(--muted)" }}>{c.orReach}</div>
             <div><a href={CONTACT.phoneHref} style={{ color: "var(--black)", textDecoration: "none", fontWeight: 600 }}>{CONTACT.phone}</a></div>
             <div><a href={`mailto:${CONTACT.email}`} style={{ color: "var(--blue)", textDecoration: "none" }}>{CONTACT.email}</a></div>
-            <div style={{ color: "var(--mid)" }}>Phoenix, AZ · Dallas, TX</div>
+            <div style={{ color: "var(--mid)" }}>Phoenix, AZ · Tucson · Arizona</div>
           </div>
         </div>
 

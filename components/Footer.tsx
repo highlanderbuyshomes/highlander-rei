@@ -1,46 +1,49 @@
 "use client";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
+import { ALL_CITY_PAGES } from "@/lib/seo/landings";
 import { CONTACT } from "@/lib/site/contact";
 
 const t = {
   en: {
-    tagline: "Real estate solutions in Phoenix, AZ and Dallas, TX — whether you're selling, exploring options, or investing.",
+    tagline: "Real estate solutions in Phoenix and across Arizona — whether you're selling, exploring options, or investing.",
     entity: "Highlander REI LLC",
     pathsLabel: "Paths",
     paths: [
       { href: "/sell", label: "Sell Your Home" },
       { href: "/sell/cash", label: "Cash Offer" },
       { href: "/sell/flex", label: "Flex Equity Program" },
+      { href: "/sell/areas", label: "Arizona Service Areas" },
       { href: "/buy", label: "Buy" },
       { href: "/invest", label: "Invest With Us" },
     ],
     brandsLabel: "Brands",
-    marketsLabel: "Markets",
+    marketsLabel: "Arizona",
     contactLabel: "Contact",
     contactUs: "Contact Us",
     copyright: (year: number) => `© ${year} Highlander REI LLC. All rights reserved.`,
-    markets: "Phoenix, AZ · Dallas, TX",
+    markets: "Phoenix, AZ · Tucson · Arizona",
     privacy: "Privacy Policy",
     sms: "SMS Terms",
   },
   es: {
-    tagline: "Soluciones inmobiliarias en Phoenix, AZ y Dallas, TX — ya sea que estés vendiendo, explorando opciones o invirtiendo.",
+    tagline: "Soluciones inmobiliarias en Phoenix y en todo Arizona — ya sea que estés vendiendo, explorando opciones o invirtiendo.",
     entity: "Highlander REI LLC",
     pathsLabel: "Opciones",
     paths: [
       { href: "/sell", label: "Vender Tu Casa" },
       { href: "/sell/cash", label: "Oferta en Efectivo" },
       { href: "/sell/flex", label: "Programa Flex Equity" },
+      { href: "/sell/areas", label: "Zonas de Arizona" },
       { href: "/buy", label: "Comprar" },
       { href: "/invest", label: "Invertir Con Nosotros" },
     ],
     brandsLabel: "Marcas",
-    marketsLabel: "Mercados",
+    marketsLabel: "Arizona",
     contactLabel: "Contacto",
     contactUs: "Contáctanos",
     copyright: (year: number) => `© ${year} Highlander REI LLC. Todos los derechos reservados.`,
-    markets: "Phoenix, AZ · Dallas, TX",
+    markets: "Phoenix, AZ · Tucson · Arizona",
     privacy: "Política de Privacidad",
     sms: "Términos de SMS",
   },
@@ -87,8 +90,11 @@ export default function Footer() {
 
           <div>
             <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.3)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.marketsLabel}</div>
-            <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", marginBottom: "10px" }}>Phoenix, AZ</div>
-            <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)" }}>Dallas, TX</div>
+            {ALL_CITY_PAGES.map((city) => (
+              <div key={city.slug} style={{ marginBottom: "10px" }}>
+                <Link href={city.path} style={{ fontSize: "13px", color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>{city.name[lang]}, AZ</Link>
+              </div>
+            ))}
           </div>
 
           <div>
