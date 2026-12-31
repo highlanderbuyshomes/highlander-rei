@@ -43,7 +43,7 @@ export default function ShareButton({ token, mls, address, preview, className }:
     if (done && !preview) void homeEvent(token, mls, "share");
   };
   return (
-    <button type="button" onClick={share} aria-label="Share this home" title={copied ? "Link copied" : "Share"} className={`relative grid h-10 w-10 place-items-center text-[#1a1a1a]/55 transition hover:text-[#1a1a1a] active:scale-90 ${className}`}>
+    <button type="button" onClick={share} aria-label="Share this home" title={copied ? "Link copied" : "Share"} className={`grid h-10 w-10 place-items-center text-[#1a1a1a]/55 transition hover:text-[#1a1a1a] active:scale-90 ${className}`}>
       <ShareIcon />
       {copied && <span className="absolute -bottom-8 right-0 whitespace-nowrap bg-[#1a1a1a] px-2 py-1 text-[11px] text-white">Link copied</span>}
     </button>
