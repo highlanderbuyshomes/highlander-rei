@@ -4,7 +4,7 @@ import { homesFor, photosFor } from "./listings";
 import { agentBrand, alertBuyerRecords, buyerRecord, firstName, homeLink, homesBase, searchOf } from "./portal";
 import { photoUrl } from "./photo";
 import { searchReady } from "./search";
-import { channelsOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, searchTitle, type AlertChannel, type HomeBuyer } from "./store";
+import { channelsOf, sendToOf, ensureBuyer, getBuyer, homeAlertSettings, listBuyers, saveBuyer, searchTitle, type AlertChannel, type HomeBuyer } from "./store";
 import { areaOf, homesText, textHomes } from "./texts";
 import type { ListingFacts } from "./search";
 
@@ -95,8 +95,9 @@ export async function sendHomeLink(buyerId: string, test?: { email?: string; pho
   const homes = await homesFor(search, { limit: 200 });
   const channels: AlertChannel[] = test ? (["email", "text"] as AlertChannel[]).filter((c) => (c === "email" ? test.email : test.phone)?.trim()) : channelsOf(b);
   if (!channels.length) return { error: test ? "Add your email or phone for tests." : "Turn on email or text for this buyer first." };
-  const emailTo = (test ? test.email : rec.email)?.trim() ?? "";
-  const phoneTo = (test ? test.phone : rec.phone)?.trim() ?? "";
+  const to0 = sendToOf(b, rec);
+  const emailTo = (test ? test.email : to0.email)?.trim() ?? "";
+  const phoneTo = (test ? test.phone : to0.phone)?.trim() ?? "";
   const r = await deliverBoth({ b, rec, kind: "welcome", search, homes, shown: homes.slice(0, IN_EMAIL), fresh: 0, channels, emailTo, phoneTo, ...(test ? { test: { buyerName: rec.name } } : {}) });
   if (!r.emailed && !r.texted) return { error: `Nothing went out: ${r.problems.join("; ")}.` };
   if (!test) {
@@ -159,7 +160,7 @@ export async function runHomeAlerts(now = new Date()): Promise<{ buyers: number;
       if (dueNow(b.alerts, now, b.lastAlertAt) && (fresh.length || weekly)) {
         const channels = channelsOf(b).filter((c) => c === "email" || weekly);
         const unseen = homes.filter((h) => !b.passed.includes(h.mls));
-        const r = await deliverBoth({ b, rec, kind: fresh.length ? "alert" : "digest", search, homes, shown: (fresh.length ? fresh : unseen).slice(0, IN_EMAIL), fresh: fresh.length, channels, emailTo: rec.email ?? "", phoneTo: rec.phone ?? "" });
+        const r = await deliverBoth({ b, rec, kind: fresh.length ? "alert" : "digest", search, homes, shown: (fresh.length ? fresh : unseen).slice(0, IN_EMAIL), fresh: fresh.length, channels, emailTo: sendToOf(b, rec).email, phoneTo: sendToOf(b, rec).phone });
         if (r.emailed || r.texted) {
           b.sent = [...new Set([...b.sent, ...fresh.map((h) => h.mls)])];
           b.lastAlertAt = now.toISOString();

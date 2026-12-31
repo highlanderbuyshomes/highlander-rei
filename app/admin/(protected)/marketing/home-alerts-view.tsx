@@ -7,7 +7,7 @@ import type { BuyBox } from "../pipeline/_ui/dialer-shared";
 import type { NO_EXTRAS } from "@/lib/homes/store";
 
 type Extras = typeof NO_EXTRAS;
-import { homePortalLink, resetHomeActivity, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
+import { homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
@@ -20,6 +20,8 @@ export type HomeAlertRow = {
   name: string;
   email: string;
   phone: string;
+  /** True when the email / phone was changed here (alerts only; the GHL contact keeps its own). */
+  custom: { email: boolean; phone: boolean };
   /** Buyers-pipeline stage (Lender Hand Off, Buyer Search, Offers, Under Contract). */
   stage: string;
   search: string;
@@ -81,16 +83,81 @@ function KindIcon({ kind }: { kind: ActivityRow["kind"] }) {
   );
 }
 
-/** A native select that looks like the admin's inputs (its own chevron, no browser arrow). */
-function Select({ value, onChange, disabled, children, label }: { value: string; onChange: (v: string) => void; disabled?: boolean; children: React.ReactNode; label: string }) {
+const prettyNumber = (n: string) => n.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
+
+/** Pick the number texts come from: a clean list (name over number, check on the one in use). */
+function NumberPicker({ value, numbers, disabled, onPick }: { value: string | null; numbers: { number: string; label: string }[]; disabled?: boolean; onPick: (n: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const cur = numbers.find((n) => n.number === value);
   return (
-    <div className="relative">
-      <select aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={`${field} cursor-pointer appearance-none pr-9 disabled:cursor-default disabled:opacity-60`}>
-        {children}
-      </select>
-      <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled || !numbers.length}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex h-11 w-full items-center gap-3 rounded-lg border bg-white px-3 text-left transition-colors disabled:opacity-60 ${open ? "border-navy/40 ring-2 ring-navy/15" : "border-line hover:border-navy/30"}`}
+      >
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${cur ? "bg-navy/[0.07] text-navy" : "bg-amber-50 text-amber-600"}`} aria-hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          {cur ? (
+            <>
+              <span className="block truncate text-sm font-medium text-ink">{cur.label || "Telnyx number"}</span>
+              <span className="block text-xs tabular-nums text-muted">{prettyNumber(cur.number)}</span>
+            </>
+          ) : (
+            <span className="block text-sm text-muted">{numbers.length ? "Pick a number" : "No Telnyx numbers"}</span>
+          )}
+        </span>
+        <svg className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <ul role="listbox" className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_16px_40px_-10px_rgba(16,24,40,0.28)]">
+          {numbers.map((n) => {
+            const on = n.number === value;
+            return (
+              <li key={n.number}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  onClick={() => {
+                    setOpen(false);
+                    if (!on) onPick(n.number);
+                  }}
+                  className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-canvas ${on ? "bg-navy/[0.04]" : ""}`}
+                >
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-sm font-medium text-ink">{n.label || "Telnyx number"}</span>
+                    <span className="block text-xs tabular-nums text-muted">{prettyNumber(n.number)}</span>
+                  </span>
+                  {on && <span className="text-sm text-navy">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -358,6 +425,74 @@ function BuyBoxEdit({ row, onDone, onNote }: { row: HomeAlertRow; onDone: () => 
   );
 }
 
+/** The email or phone alerts go to: click to change it (just for alerts), Enter or Save to keep it. */
+function ContactField({ buyerId, field, value, custom, onNote }: { buyerId: string; field: "email" | "phone"; value: string; custom: boolean; onNote: (n: { ok: boolean; text: string }) => void }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [pending, start] = useTransition();
+  const label = field === "email" ? "Email" : "Phone";
+  const save = () =>
+    start(async () => {
+      const r = await setHomeContact(buyerId, field, draft);
+      if ("error" in r) return onNote({ ok: false, text: r.error });
+      setEditing(false);
+      onNote({ ok: true, text: `${label} for alerts ${r.value ? `is now ${r.value}` : "cleared"}.` });
+      router.refresh();
+    });
+  if (editing)
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <input
+          autoFocus
+          type={field === "email" ? "email" : "tel"}
+          value={draft}
+          disabled={pending}
+          placeholder={field === "email" ? "name@example.com" : "(602) 555-0100"}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+            if (e.key === "Escape") {
+              setDraft(value);
+              setEditing(false);
+            }
+          }}
+          className={`${field === "email" ? "w-56" : "w-36"} h-7 rounded-md border border-navy/30 bg-white px-2 text-xs text-ink outline-none focus:ring-2 focus:ring-navy/15`}
+        />
+        <button type="button" onClick={save} disabled={pending} className="h-7 rounded-md bg-navy px-2 text-xs font-medium text-white disabled:opacity-50">
+          {pending ? "Saving…" : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(value);
+            setEditing(false);
+          }}
+          className="text-xs text-muted hover:text-ink"
+        >
+          Cancel
+        </button>
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setDraft(value);
+        setEditing(true);
+      }}
+      title={`Change the ${field} alerts go to${custom ? " (changed here; the GHL contact keeps its own)" : ""}`}
+      className="group inline-flex max-w-full items-center gap-1 rounded text-muted hover:text-navy"
+    >
+      <span className={`truncate ${value ? "" : "italic"} underline decoration-dotted decoration-line underline-offset-2 group-hover:decoration-navy/40`}>{value || `Add ${field}`}</span>
+      {custom && <span className="rounded bg-navy/[0.07] px-1 text-[10px] font-medium text-navy">alerts only</span>}
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-0 group-hover:opacity-100" aria-hidden>
+        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </svg>
+    </button>
+  );
+}
+
 /** The bell: how often and how (email, text), in a menu. */
 function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeAlertRow; channels: Channel[]; disabled: boolean; onFreq: (f: Frequency) => void; onChannel: (c: Channel, on: boolean) => void }) {
   const [open, setOpen] = useState(false);
@@ -513,26 +648,29 @@ export function HomeAlertsView({
             </span>
           )}
         </div>
-        <div className="grid gap-3 px-4 py-3 sm:grid-cols-3">
+        <div className="grid gap-4 px-4 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
-            <label className={fieldLabel}>Texts come from</label>
-            <Select label="Texts come from" value={textFrom ?? ""} disabled={!!busy || !numbers.length} onChange={(v) => run("settings", "from", () => setHomeTextFrom(v))}>
-              <option value="">{numbers.length ? "Pick a number…" : "No Telnyx numbers"}</option>
-              {numbers.map((n) => (
-                <option key={n.number} value={n.number}>
-                  {n.label ? `${n.label} · ` : ""}
-                  {n.number.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3")}
-                </option>
-              ))}
-            </Select>
+            <span className={fieldLabel}>Texts come from</span>
+            <NumberPicker value={textFrom} numbers={numbers} disabled={!!busy} onPick={(n) => run("settings", "from", () => setHomeTextFrom(n))} />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="test-email">Test emails go to</label>
-            <input id="test-email" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} className={field} type="email" />
-          </div>
-          <div>
-            <label className={fieldLabel} htmlFor="test-phone">Test texts go to</label>
-            <input id="test-phone" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} className={field} type="tel" />
+            <span className={fieldLabel}>Send tests to me at</span>
+            <div className="flex h-11 items-stretch divide-x divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15">
+              <label className="flex min-w-0 flex-[3] items-center gap-2 px-3">
+                <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-10 6L2 7" />
+                </svg>
+                <input aria-label="Test emails go to" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} type="email" placeholder="Email" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
+              </label>
+              <label className="flex min-w-0 flex-[2] items-center gap-2 px-3">
+                <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="6" y="2" width="12" height="20" rx="2" />
+                  <path d="M11 18h2" />
+                </svg>
+                <input aria-label="Test texts go to" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} type="tel" placeholder="Phone" className="min-w-0 flex-1 bg-transparent text-sm tabular-nums text-ink outline-none placeholder:text-muted" />
+              </label>
+            </div>
           </div>
         </div>
         {!textFrom && <div className="border-t border-line px-4 py-2.5 text-xs text-amber-700">Pick the number texts come from; until then alerts go by email only.</div>}
@@ -543,12 +681,7 @@ export function HomeAlertsView({
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Buyers */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
-            <span className="text-xs text-muted">
-              {rows.length} {rows.length === 1 ? "buyer" : "buyers"} at Lender Hand Off, Buyer Search, Offers or Under Contract with a buy box
-            </span>
-          </div>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
 
           {shown.length === 0 ? (
             <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>{q ? "No buyers match that search." : "No buyers here yet. Buyers show up once they reach Lender Hand Off (or later) on the Buyers pipeline and their buy box has a city or county."}</div>
@@ -571,7 +704,10 @@ export function HomeAlertsView({
                           </span>
                         )}
                       </div>
-                      <div className="truncate text-xs text-muted">{[r.email, r.phone].filter(Boolean).join(" · ") || "No email or phone"}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <ContactField buyerId={r.id} field="email" value={r.email} custom={r.custom.email} onNote={setNote} />
+                        <ContactField buyerId={r.id} field="phone" value={r.phone} custom={r.custom.phone} onNote={setNote} />
+                      </div>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       <span className={`${pill("navy")} mr-1 max-sm:hidden`}>{r.stage}</span>
@@ -625,7 +761,6 @@ export function HomeAlertsView({
                       />
                     </div>
                   </div>
-                  <div className="px-4 pt-1.5 text-sm text-muted">{r.search}</div>
                   {editing === r.id && (
                     <div className="px-4 pt-3">
                       <BuyBoxEdit key={r.box.areas.join("|")} row={r} onDone={() => setEditing(null)} onNote={setNote} />

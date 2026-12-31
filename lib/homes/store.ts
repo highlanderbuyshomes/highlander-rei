@@ -57,6 +57,8 @@ export type HomeBuyer = {
   alerts: AlertFrequency;
   /** Missing on older rows: both. */
   channels?: AlertChannel[];
+  /** Where alerts go instead of the GHL contact's email / phone (set on Home alerts). */
+  sendTo?: { email?: string; phone?: string };
   createdAt: string;
   /** When the last alert email went out, and when the alert run last looked. */
   lastAlertAt: string | null;
@@ -162,6 +164,12 @@ export async function deleteBuyer(id: string): Promise<void> {
   await kvSet(keyOf(id), null);
   await kvSet(INDEX, (await index()).filter((r) => r.id !== id));
 }
+
+/** The email and phone alerts go to: the one set on Home alerts, else the buyer's record. */
+export const sendToOf = (b: Pick<HomeBuyer, "sendTo"> | null | undefined, rec: { email?: string | null; phone?: string | null }) => ({
+  email: (b?.sendTo?.email || rec.email || "").trim(),
+  phone: (b?.sendTo?.phone || rec.phone || "").trim(),
+});
 
 export const channelsOf = (b: Pick<HomeBuyer, "channels">): AlertChannel[] => b.channels ?? ["email", "text"];
 

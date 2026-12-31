@@ -6,7 +6,7 @@ import { homesByMls } from "@/lib/homes/listings";
 import { agentBrand, alertBuyerRecords, homeLink, searchOf } from "@/lib/homes/portal";
 import { searchReady } from "@/lib/homes/search";
 import { TWICE_WEEKLY } from "@/lib/homes/send";
-import { channelsOf, extrasOf, homeAlertSettings, listBuyers, searchTitle } from "@/lib/homes/store";
+import { channelsOf, sendToOf, extrasOf, homeAlertSettings, listBuyers, searchTitle } from "@/lib/homes/store";
 import { buyBoxOf } from "../../pipeline/_ui/dialer-shared";
 import { MarketingShell } from "../marketing-shell";
 import { HomeAlertsView, type ActivityRow, type HomeAlertRow } from "../home-alerts-view";
@@ -63,8 +63,9 @@ async function load() {
       return {
         id: r.id,
         name: r.name,
-        email: r.email ?? "",
-        phone: r.phone ?? "",
+        email: sendToOf(p, r).email,
+        phone: sendToOf(p, r).phone,
+        custom: { email: !!p?.sendTo?.email, phone: !!p?.sendTo?.phone },
         stage: r.stageName,
         search: searchTitle(s),
         ready: searchReady(s),
