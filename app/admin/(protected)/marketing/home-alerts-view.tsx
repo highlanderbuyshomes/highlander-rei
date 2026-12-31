@@ -500,7 +500,7 @@ export function HomeAlertsView({
               const channels = p?.channels ?? ["email", "text"];
               const b = (label: string) => busy === `${r.id}:${label}`;
               return (
-                <div key={r.id} className={`${card} overflow-hidden`}>
+                <div key={r.id} className={card}>
                   <div className="flex items-start justify-between gap-3 px-4 pt-4">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
