@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { textLines } from "@/lib/hub/text-lines";
-import { homesByMls } from "@/lib/homes/listings";
+import { homesByMls, photosFor } from "@/lib/homes/listings";
+import { photoUrl } from "@/lib/homes/photo";
 import { agentBrand, alertBuyerRecords, homeLink, searchOf } from "@/lib/homes/portal";
 import { searchReady } from "@/lib/homes/search";
 import { TWICE_WEEKLY } from "@/lib/homes/send";
@@ -45,9 +46,13 @@ async function load() {
   };
   const viewedMls = portals.flatMap((p) => [...viewedOf(p).map(([m]) => m), ...p.events.filter((e) => e.kind === "share").map((e) => e.mls), ...(p.members ?? []).flatMap((m) => m.events.filter((e) => e.kind === "share").map((e) => e.mls))]);
   const facts = await homesByMls([...events.map((e) => e.mls), ...savedMls, ...viewedMls]).catch(() => ({}) as Awaited<ReturnType<typeof homesByMls>>);
+  // A photo for each home in the activity cards (cached per listing, so this is quick after the first time).
+  const photos = await photosFor([...savedMls, ...viewedMls]).catch(() => ({}) as Record<string, string[]>);
   const label = (mls: string) => {
     const f = facts[mls];
-    return f ? { address: `${f.address}, ${f.city}`, price: f.price, status: f.status } : { address: `MLS #${mls}`, price: null, status: "" };
+    const src = photos[mls]?.[0];
+    const photo = src ? photoUrl(src, 480) : null;
+    return f ? { address: `${f.address}, ${f.city}`, price: f.price, status: f.status, photo, facts: [f.beds != null ? `${f.beds} bd` : null, f.baths != null ? `${f.baths} ba` : null, f.sqft ? `${f.sqft.toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" · ") } : { address: `MLS #${mls}`, price: null, status: "", photo, facts: "" };
   };
 
   const activity: ActivityRow[] = events.map((e) => ({
@@ -83,6 +88,7 @@ async function load() {
               lastSeenAt: p.lastSeenAt,
               lastAlertAt: p.lastAlertAt,
               views: p.events.filter((e) => e.kind === "view").length,
+              visits: p.events.filter((e) => e.kind === "open").length,
               saved: p.saved.length,
               passed: p.passed.length,
               link: homeLink(p),
