@@ -1,7 +1,7 @@
 import { loadAgent } from "@/lib/offers/aar-store";
 import { buyersPipeline, loadBuyerRecords } from "@/lib/hub/ghl-buyers";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
-import { searchFromBuyBox, searchReady } from "./search";
+import { searchFromBuyBox } from "./search";
 import { extrasOf, type HomeBuyer, type HomeSearch } from "./store";
 
 // Steven Culebro's brand for the retail home search, and the buyer records it reads.
@@ -73,12 +73,14 @@ export function alertStages(stages: Stage[]): Stage[] {
   return out;
 }
 
-/** Buyers in those stages whose buy box has an area: the only ones Home alerts lists or emails. */
+/** Buyers in those stages: the only ones Home alerts lists or emails (emails also need an area in the buy box). */
 export async function alertBuyerRecords(): Promise<(DirectoryBuyer & { stageName: string })[]> {
   const [records, pipeline] = await Promise.all([buyerRecords(), buyersPipeline("buyers").catch(() => null)]);
   const stages = new Map(alertStages(pipeline?.stages ?? []).map((s) => [s.id, s.name]));
   return records
-    .filter((r) => r.stageId && stages.has(r.stageId) && searchReady(searchOf(r)))
+    // Buyers with no area yet are listed too, so their buy box can be filled in on Home alerts (the page marks
+    // them; alerts and links wait until there's a city, county or ZIP, and runHomeAlerts checks it again).
+    .filter((r) => r.stageId && stages.has(r.stageId))
     .map((r) => ({ ...r, stageName: stages.get(r.stageId!)! }));
 }
 

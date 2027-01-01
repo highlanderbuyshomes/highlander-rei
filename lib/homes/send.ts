@@ -130,13 +130,19 @@ const azTime = (d: Date) => new Date(d.getTime() - 7 * 3_600_000);
 const azHour = (d: Date) => azTime(d).getUTCHours();
 /** Twice a week: Monday and Thursday mornings at 9 (AZ). */
 export const TWICE_WEEKLY = { days: [1, 4], hour: 9, label: "Mon & Thu, 9am" };
+const azDay = (d: Date) => azTime(d).toISOString().slice(0, 10);
+/**
+ * Whether a buyer's alert can go out on this run. Daily and twice-weekly go at the first run from their hour on
+ * (7am / 9am AZ), not only in that hour, so a late or skipped run doesn't lose the day's alert; once sent, not
+ * again that day.
+ */
 export function dueNow(alerts: HomeBuyer["alerts"], now: Date, lastAlertAt: string | null): boolean {
   if (alerts === "instant") return true;
-  if (alerts === "daily") return azHour(now) === 7;
+  const sentToday = Boolean(lastAlertAt) && azDay(new Date(lastAlertAt!)) === azDay(now);
+  if (alerts === "daily") return azHour(now) >= 7 && !sentToday;
   if (alerts === "twice_weekly") {
     const az = azTime(now);
-    const recent = lastAlertAt && now.getTime() - Date.parse(lastAlertAt) < 20 * 3_600_000;
-    return TWICE_WEEKLY.days.includes(az.getUTCDay()) && az.getUTCHours() === TWICE_WEEKLY.hour && !recent;
+    return TWICE_WEEKLY.days.includes(az.getUTCDay()) && az.getUTCHours() >= TWICE_WEEKLY.hour && !sentToday;
   }
   return false;
 }
