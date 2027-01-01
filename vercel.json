@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["pdx1"]
+  "regions": ["pdx1"],
+  "schedules": {
+    "home-alerts": {
+      "schedule": "45 6-21 * * *",
+      "timezone": "America/Phoenix",
+      "path": "/api/cron/home-alerts",
+      "requestMethod": "GET"
+    }
+  }
 }

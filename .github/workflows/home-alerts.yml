@@ -1,11 +1,9 @@
 name: Home alerts
 
-# Emails retail buyers (Marketing → Home alerts) the new listings that fit their buy box, after the hourly
-# MLS sync. Instant alerts go any hour 6am–9pm Arizona time; daily ones at 7am. The repo is public: the
-# endpoint returns counts only.
+# Manual run only. The hourly run is a Vercel Schedule (vercel.json "home-alerts", 6:45am-9:45pm Arizona):
+# GitHub ran this hourly schedule only every 3-8 hours, which also skipped the 7am daily and 9am twice-weekly
+# alerts. Actions → Home alerts → Run workflow still sends now. The repo is public: the endpoint returns counts only.
 on:
-  schedule:
-    - cron: "45 13-23,0-4 * * *"
   workflow_dispatch:
 
 concurrency:

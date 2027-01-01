@@ -26,6 +26,17 @@ describe("twice-a-week alerts", () => {
     expect(dueNow("instant", at("2027-01-05T03:45:00Z"), null)).toBe(true);
     expect(dueNow("off", at("2027-01-04T16:45:00Z"), null)).toBe(false);
   });
+  it("a late or skipped run still sends later that day, but only once a day", () => {
+    // Monday 1:45pm AZ, last sent Thursday: still due.
+    expect(dueNow("twice_weekly", at("2027-01-04T20:45:00Z"), "2026-12-31T16:45:00Z")).toBe(true);
+    // Daily at 11:45am AZ, last sent yesterday: due; sent at 7:45am today: not again.
+    expect(dueNow("daily", at("2027-01-05T18:45:00Z"), "2027-01-04T14:45:00Z")).toBe(true);
+    expect(dueNow("daily", at("2027-01-05T18:45:00Z"), "2027-01-05T14:45:00Z")).toBe(false);
+    // Before 7am AZ, never.
+    expect(dueNow("daily", at("2027-01-05T13:45:00Z"), null)).toBe(false);
+    // 8pm AZ is 03:00 UTC the next day: still the same Arizona day as a 7am send.
+    expect(dueNow("daily", at("2027-01-06T03:45:00Z"), "2027-01-05T14:45:00Z")).toBe(false);
+  });
 });
 
 describe("home texts", () => {
