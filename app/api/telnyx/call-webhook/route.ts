@@ -1,11 +1,12 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { NextResponse, after } from "next/server";
 import { kvGet, kvSet } from "@/lib/hub/db";
+import { ownerCell } from "@/lib/hub/owner-cell";
 import { addContactNote, addTags, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { findContact } from "@/lib/hub/ghl-pipeline";
 import { callEvent, verifyTelnyx, type CallEvent } from "@/lib/hub/telnyx-inbound";
 import { answerCall, hangupCall, speak, spokenNumber, transferToCell } from "@/lib/hub/telnyx-calls";
 import { logMissedCall } from "@/lib/hub/telnyx-activity";
+import { alertMissedCall } from "@/lib/hub/alerts";
 import { addToNewLead } from "@/lib/hub/ghl-pipeline";
 import { FB_LEAD_SOURCE, toFbNumber } from "@/lib/fb-deals/model";
 
@@ -19,13 +20,6 @@ import { FB_LEAD_SOURCE, toFbNumber } from "@/lib/fb-deals/model";
 
 const bridgedKey = (a: string) => `telnyx_bridged:${a}`;
 
-/** Whose cell an incoming call rings: the first admin with a cell saved in Settings → Phone Numbers. */
-async function ownerCell() {
-  const u = await prisma.adminUser.findFirst({ where: { role: "admin", forwardingPhone: { not: null } }, orderBy: { createdAt: "asc" }, select: { forwardingPhone: true } });
-  const d = (u?.forwardingPhone ?? "").replace(/\D/g, "");
-  return d.length === 10 ? `+1${d}` : d.length === 11 && d.startsWith("1") ? `+${d}` : null;
-}
-
 async function missed(caller: string, line: string | null, sessionId: string) {
   let contactId: string | null = null;
   const fb = toFbNumber(line);
@@ -37,6 +31,8 @@ async function missed(caller: string, line: string | null, sessionId: string) {
     }
   }
   const note = await logMissedCall({ contactId, name: "", from: caller, to: line, sessionId, card: !fb });
+  // After the response, so the caller hears the goodbye without waiting on the push.
+  after(() => alertMissedCall({ from: caller, line, contactId }));
   if (contactId) {
     await Promise.all([
       addContactNote(contactId, note).catch(() => null),

@@ -12,6 +12,8 @@ vi.mock("@/lib/hub/signups", async (orig) => ({
   },
   syncSignupToGhl: vi.fn(async () => {}),
 }));
+const alertNewLead = vi.fn<(...a: unknown[]) => Promise<void>>(async () => {});
+vi.mock("@/lib/hub/alerts", () => ({ alertNewLead: (...a: unknown[]) => alertNewLead(...a) }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => unknown) => scheduled.push(fn) }));
 
 const { POST, OPTIONS } = await import("./route");
@@ -25,6 +27,14 @@ beforeEach(() => {
   scheduled.length = 0;
   kv = {};
   vi.mocked(syncSignupToGhl).mockClear();
+  alertNewLead.mockClear();
+});
+
+test("valid signup: a new-lead phone alert is scheduled after the response", async () => {
+  await POST(req({ name: "Sam", email: "sam@example.com" }));
+  expect(alertNewLead).not.toHaveBeenCalled();
+  for (const fn of scheduled) await fn();
+  expect(alertNewLead).toHaveBeenCalledWith({ name: "Sam", source: "Website signup" });
 });
 
 test("missing email and phone: 400, nothing saved", async () => {

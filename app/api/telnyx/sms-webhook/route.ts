@@ -1,4 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { alertText } from "@/lib/hub/alerts";
+import { ownerCell } from "@/lib/hub/owner-cell";
+import { isOwner } from "@/lib/hub/text-forward-format";
 import { addContactNote, addTags, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { findContact } from "@/lib/hub/ghl-pipeline";
 import { inboundText, replyNote, verifyTelnyx } from "@/lib/hub/telnyx-inbound";
@@ -33,6 +36,11 @@ export async function POST(request: Request) {
   }
 
   const reply = inboundText(body);
+
+  // The owner tapping Reply on a forwarded text: it isn't a lead, a buyer or an agent, so don't make a GHL
+  // contact, buyer card or Inbox thread for his own cell. (It doesn't reach the original sender either:
+  // replies go from Highlander's Inbox.)
+  if (reply && isOwner(reply.from, await ownerCell().catch(() => null))) return NextResponse.json({ ok: true });
 
   // STOP / START: remember it, tag them in GHL, and don't treat it as a lead or an agent's answer.
   // Telnyx sends the carrier's opt-out confirmation itself.
@@ -71,6 +79,8 @@ export async function POST(request: Request) {
       console.error("telnyx sms-webhook: couldn't log Facebook buyer text", e instanceof Error ? e.message : "unknown error");
     }
   }
+  // The thread's contact, when the Inbox branch below finds one: the forwarded text and the push open it.
+  let alertContactId: string | null = null;
   // A buyer's text was already noted in GHL with its deal.
   if (reply && !buyer) {
     let contactId: string | null = null;
@@ -92,6 +102,14 @@ export async function POST(request: Request) {
     } catch (e) {
       console.error("telnyx sms-webhook: couldn't log reply locally", e instanceof Error ? e.message : "unknown error");
     }
+    alertContactId = contactId;
+  }
+
+  // Every text (buyer, agent or Inbox reply; STOP / START returned above) goes on to the owner's cell and
+  // pops up as a phone alert, after the response so Telnyx isn't kept waiting.
+  if (reply) {
+    const m = { from: reply.from, to: reply.to, text: reply.text, media: reply.media, contactId: alertContactId, name: null, messageId: reply.id };
+    after(() => alertText(m));
   }
 
   return NextResponse.json({ ok: true });

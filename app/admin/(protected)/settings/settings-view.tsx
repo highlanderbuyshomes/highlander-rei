@@ -57,7 +57,7 @@ export function SettingsView(p: {
   hubSettings: HubSettings | null;
   dialerOutcomes?: Outcome[] | null;
   textLines?: TextLine[] | null;
-  numberSetup?: { numbers: NumberSetup[]; added: string[] } | null;
+  numberSetup?: { numbers: NumberSetup[]; added: string[]; moved?: string[] } | null;
   myCell?: string | null;
   ghlProblem?: string | null;
   arvRun: ArvProps["run"];

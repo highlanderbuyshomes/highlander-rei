@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { alertNewLead } from "@/lib/hub/alerts";
 
 export async function POST(req: NextRequest) {
   // Require API key for cross-origin submissions
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
     await prisma.lead.create({
       data: { name, email, phone: phone ?? null, message: message ?? null, type: type ?? null, company: company ?? null, source: source ?? null },
     });
+    after(() => alertNewLead({ name, source: source ?? "Lead API", detail: type ?? null }));
 
     return NextResponse.json({ ok: true });
   } catch (err) {
