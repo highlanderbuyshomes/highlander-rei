@@ -240,7 +240,7 @@ export default function PdfFieldEditor({
         padding: "10px 20px", display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap",
       }}>
         {/* Field type pills */}
-        <div style={{ display: "flex", gap: "5px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
           {fieldTypes.map(type => {
             const m = FIELD_META[type];
             const active = activeType === type;
@@ -271,7 +271,7 @@ export default function PdfFieldEditor({
         <div style={{ width: 1, height: 24, background: "rgba(255,255,255,0.12)" }} />
 
         {/* Signer role selector */}
-        {!activeType.startsWith("data:") && !activeType.startsWith("annotation:") && <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        {!activeType.startsWith("data:") && !activeType.startsWith("annotation:") && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
           <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.35)", letterSpacing: "1px", textTransform: "uppercase" }}>For</span>
           {Array.from({ length: signerCount }, (_, i) => {
             const label = signerLabels[i] ?? `Signer ${i + 1}`;

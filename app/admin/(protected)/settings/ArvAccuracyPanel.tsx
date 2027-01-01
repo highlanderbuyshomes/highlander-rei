@@ -12,7 +12,8 @@ const input = field;
 const label = fieldLabel;
 
 const money = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
-const miss = (s: ErrorStats | null | undefined) => (s ? `${s.medianMiss}% · ±${s.p70}%` : "—");
+const pct = (v: number) => Math.round(v * 10) / 10;
+const miss = (s: ErrorStats | null | undefined) => (s ? `${pct(s.medianMiss)}% · ±${pct(s.p70)}%` : "—");
 const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v}%`);
 
 type Sample = { id: string; address: string; zip: string; status: string; condition: string; price: number; priceHigh: number | null; note: string | null };
@@ -39,12 +40,12 @@ export default function ArvAccuracyPanel({ run, samples }: { run: { createdAt: D
             </div>
           ))}
         </div>
-        <table className="w-full border-collapse">
+        <div className="overflow-x-auto"><table className="w-full border-collapse">
           <thead><tr><th className={th}>Value</th><th className={th}>ARV miss · range</th><th className={th}>As-is miss · range</th></tr></thead>
           <tbody>{(["<300k", "300-450k", "450-700k", "700k+"] as const).map((t) => (
             <tr key={t}><td className={td}>{t}</td><td className={td}>{miss(s.arv.tiers[t])}</td><td className={td}>{miss(s.asIs.tiers[t])}</td></tr>
           ))}</tbody>
-        </table>
+        </table></div>
         <div className={`${muted} mt-3`} title="Accepted offers, price unknown until close — context only, never counted or used to tune">
           Pending flips (supporting, not counted): ARV {signed(s.pending.under700?.bias ?? null)} vs asking under $700k ({s.pending.under700?.n ?? 0}), {signed(s.pending.over700?.bias ?? null)} at $700k+ ({s.pending.over700?.n ?? 0})
         </div>
