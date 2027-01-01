@@ -12,7 +12,16 @@ vi.mock("./text-forward", () => ({
 vi.mock("./push", () => ({ notifyAdmins: (...a: unknown[]) => notifyAdmins(...a) }));
 vi.mock("./telnyx-activity", () => ({ lineInfo: async () => ({ name: "Facebook Deals Number", board: "buyers" }) }));
 
-import { alertMissedCall, alertNewLead, alertText } from "./alerts";
+const telnyxSms = vi.fn<(...a: unknown[]) => Promise<void>>(async () => {});
+const ownerCell = vi.fn<() => Promise<string | null>>(async () => "+16025550000");
+const homeByMls = vi.fn<(mls: string) => Promise<unknown>>(async () => ({ address: "123 Main St", city: "Mesa", price: 350000 }));
+vi.mock("./owner-cell", () => ({ ownerCell: () => ownerCell() }));
+vi.mock("./text-lines", () => ({ telnyxSms: (...a: unknown[]) => telnyxSms(...a) }));
+vi.mock("@/lib/fb-deals/model", () => ({ FB_DEALS_NUMBER: "+14809192344" }));
+vi.mock("@/lib/homes/listings", () => ({ homeByMls: (mls: string) => homeByMls(mls) }));
+vi.mock("@/lib/homes/store", () => ({ homeAlertSettings: async () => ({ textFrom: "+14805550100" }) }));
+
+import { alertHeart, alertMissedCall, alertNewLead, alertText } from "./alerts";
 
 const text = { from: "+16025551234", to: "+14809192344", text: "Is it available?", media: [], contactId: "c1", name: "Jane Doe" as string | null };
 
@@ -85,5 +94,41 @@ describe("alertNewLead", () => {
   it("leaves out an empty detail", async () => {
     await alertNewLead({ name: "Sam", source: "Website signup" });
     expect(notifyAdmins).toHaveBeenCalledWith(expect.objectContaining({ body: "Website signup" }));
+  });
+});
+
+describe("alertHeart", () => {
+  const heart = { buyerId: "g:c1", buyerName: "Jane Doe", by: null, mls: "6812345" };
+
+  it("pushes and texts the owner's cell with who, the home and the Home alerts link", async () => {
+    await alertHeart(heart);
+    expect(claimOnce).toHaveBeenCalledWith("home_heart_alert:g:c1:owner:6812345");
+    expect(notifyAdmins).toHaveBeenCalledWith({ title: "♥ Jane Doe liked a home", body: "123 Main St, Mesa · $350,000", url: "/admin/marketing/homes", tag: "heart:g:c1:6812345" });
+    expect(telnyxSms).toHaveBeenCalledWith("+14805550100", "+16025550000", expect.stringContaining("♥ Jane Doe liked a home\n123 Main St, Mesa · $350,000\nhttps://"));
+  });
+
+  it("names a guest on the buyer's link and falls back to the MLS number", async () => {
+    homeByMls.mockResolvedValueOnce(null);
+    await alertHeart({ ...heart, by: { id: "m1", name: "Bob" } });
+    expect(claimOnce).toHaveBeenCalledWith("home_heart_alert:g:c1:m1:6812345");
+    expect(notifyAdmins).toHaveBeenCalledWith(expect.objectContaining({ title: "♥ Bob (on Jane Doe's link) liked a home", body: "MLS #6812345" }));
+  });
+
+  it("alerts once per person per home", async () => {
+    claimOnce.mockResolvedValueOnce(false);
+    await alertHeart(heart);
+    expect(notifyAdmins).not.toHaveBeenCalled();
+    expect(telnyxSms).not.toHaveBeenCalled();
+  });
+
+  it("retries the text from the main line, skips it without an owner cell, and never throws", async () => {
+    telnyxSms.mockRejectedValueOnce(new Error("nope"));
+    await alertHeart(heart);
+    expect(telnyxSms).toHaveBeenLastCalledWith("+14809192344", "+16025550000", expect.any(String));
+    vi.clearAllMocks();
+    ownerCell.mockResolvedValueOnce(null);
+    notifyAdmins.mockRejectedValueOnce(new Error("push down"));
+    await expect(alertHeart(heart)).resolves.toBeUndefined();
+    expect(telnyxSms).not.toHaveBeenCalled();
   });
 });
