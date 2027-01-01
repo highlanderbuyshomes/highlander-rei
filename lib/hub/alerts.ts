@@ -4,9 +4,14 @@ import { lineInfo } from "./telnyx-activity";
 import { claimOnce } from "./db";
 import { forwardText, inboxPath } from "./text-forward";
 import { prettyPhone } from "./text-forward-format";
+import { ownerCell } from "./owner-cell";
+import { telnyxSms } from "./text-lines";
+import { FB_DEALS_NUMBER } from "@/lib/fb-deals/model";
+import { homeByMls } from "@/lib/homes/listings";
+import { homeAlertSettings } from "@/lib/homes/store";
 
 // What reaches Steven's phone when something comes in: texts are forwarded to his cell and pushed; missed
-// calls and new leads are pushed. None of these throw: they run after the webhook or form has done its work.
+// calls and new leads are pushed; a client hearting a home is pushed and texted. None of these throw: they run after the webhook or form has done its work.
 
 const quiet = (what: string) => (e: unknown) => console.error(`alerts: ${what} failed`, e instanceof Error ? e.message : "unknown error");
 
@@ -44,5 +49,41 @@ export async function alertNewLead(m: { name: string; source: string; detail?: s
     await notifyAdmins({ title: `New lead · ${m.name.trim() || "Website visitor"}`, body, url: "/admin/leads" });
   } catch (e) {
     quiet("new-lead push")(e);
+  }
+}
+
+const SITE = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "https://highlanderrei.com").replace(/\/$/, "");
+const HOMES_PATH = "/admin/marketing/homes";
+const money = (n: number | null) => (n == null ? "" : `$${Math.round(n).toLocaleString("en-US")}`);
+
+/**
+ * A client hearted a home on their Home alerts page: push it and text it to the owner's cell, once per person
+ * per home (un-hearting and hearting again doesn't alert twice). `by` is a guest on the buyer's link, if not them.
+ */
+export async function alertHeart(m: { buyerId: string; buyerName: string; by: { id: string; name: string } | null; mls: string }): Promise<void> {
+  try {
+    if (!(await claimOnce(`home_heart_alert:${m.buyerId}:${m.by?.id ?? "owner"}:${m.mls}`).catch(() => true))) return;
+    const home = await homeByMls(m.mls).catch(() => null);
+    const who = m.by ? `${m.by.name.trim() || "A guest"} (on ${m.buyerName.trim() || "a buyer"}'s link)` : m.buyerName.trim() || "A buyer";
+    const where = home ? [home.address, home.city].filter(Boolean).join(", ") : `MLS #${m.mls}`;
+    const detail = [where, money(home?.price ?? null)].filter(Boolean).join(" · ");
+    const push = notifyAdmins({ title: `♥ ${who} liked a home`, body: detail, url: HOMES_PATH, tag: `heart:${m.buyerId}:${m.mls}` }).catch(quiet("heart push"));
+    const text = Promise.all([ownerCell(), homeAlertSettings().catch(() => ({ textFrom: null }))])
+      .then(async ([owner, { textFrom }]) => {
+        if (!owner) return;
+        const body = `♥ ${who} liked a home\n${detail}\n${SITE()}${HOMES_PATH}`;
+        const line = textFrom ?? FB_DEALS_NUMBER;
+        try {
+          await telnyxSms(line, owner, body);
+        } catch {
+          if (line !== FB_DEALS_NUMBER) await telnyxSms(FB_DEALS_NUMBER, owner, body);
+          else throw new Error("send failed");
+        }
+      })
+      // Telnyx errors can quote phone numbers, and the repo is public: log only that it failed.
+      .catch(() => console.error("alerts: heart text failed"));
+    await Promise.all([push, text]);
+  } catch (e) {
+    quiet("heart alert")(e);
   }
 }

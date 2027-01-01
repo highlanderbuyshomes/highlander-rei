@@ -1,6 +1,8 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { after } from "next/server";
+import { alertHeart } from "@/lib/hub/alerts";
 import { visitorCookie as cookieName, visitorOf } from "@/lib/homes/visitor";
 import { addContactNote, ghlConfig, upsertContact } from "@/lib/hub/ghl";
 import { findContact } from "@/lib/hub/ghl-pipeline";
@@ -21,8 +23,11 @@ export async function homeEvent(token: string, mls: string, kind: BuyerEvent["ki
   if (!who && NEEDS_OPT_IN.includes(kind)) return { optIn: true };
   const m = who && who !== "owner" ? b.members?.find((x) => x.id === who) : null;
   const target = m ?? b;
+  const wasSaved = target.saved.includes(mls);
   applyEvent(target, mls, kind);
   await saveBuyer(b);
+  // A new heart: tell Steven right away (push + text to his cell), after the buyer's tap has answered.
+  if (kind === "save" && !wasSaved) after(() => alertHeart({ buyerId: b.id, buyerName: b.name, by: m ? { id: m.id, name: m.name } : null, mls }));
   return { saved: target.saved, passed: target.passed };
 }
 
