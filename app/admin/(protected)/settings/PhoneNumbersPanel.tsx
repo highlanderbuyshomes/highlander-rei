@@ -2,6 +2,7 @@ import type { TextLine } from "@/lib/hub/text-lines";
 import { MAX_LABEL, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
 import RoleMenu from "./RoleMenu";
 import TestCalls from "./TestCalls";
+import AlertsCard from "./AlertsCard";
 import { phone as fmtNumber } from "@/lib/hub/format";
 import { addManualNumber, removeManualNumber, saveMyCell, saveNumberSettings, turnOnTextingAction } from "./number-actions";
 import type { NumberSetup } from "@/lib/hub/telnyx-setup";
@@ -85,7 +86,7 @@ export default function PhoneNumbersPanel({
   err,
 }: {
   lines: TextLine[];
-  setup: { numbers: NumberSetup[]; added: string[] } | null;
+  setup: { numbers: NumberSetup[]; added: string[]; moved?: string[] } | null;
   cell: string | null;
   ghlProblem: string | null;
   ok?: string;
@@ -97,6 +98,9 @@ export default function PhoneNumbersPanel({
     <div className="flex flex-col gap-4">
       {ok && OK[ok] && <div className={okBox}>{OK[ok]}</div>}
       {err && ERR[err] && <div className={errBox}>{ERR[err]}</div>}
+      {setup?.moved && setup.moved.length > 0 && (
+        <div className={okBox}>Moved to Highlander: {setup.moved.map((n) => fmtNumber(n)).join(", ")}. Calls and texts to them now reach Highlander, ring or forward to your cell, and send phone alerts.</div>
+      )}
       {setup && setup.added.length > 0 && (
         <div className={okBox}>Calls are now on for {setup.added.map((n) => fmtNumber(n)).join(", ")}: put on Highlander&apos;s voice app, so they ring your cell and missed calls are logged.</div>
       )}
@@ -104,7 +108,8 @@ export default function PhoneNumbersPanel({
       <form action={saveMyCell} className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
         <div>
           <h2 className={cardTitle}>Your cell</h2>
-          <p className="mt-1 text-xs text-muted">Calls from a Telnyx number ring this phone once the contact answers, then connect you. Calls to your Telnyx numbers ring it too; if you don&apos;t pick up in 20 seconds it&apos;s logged as a missed call in Inbox and the bell.</p>
+          <p className="mt-1 text-xs text-muted">Calls from a Telnyx number ring this phone once the contact answers, then connect you. Calls to your Telnyx numbers ring it too; if you don&apos;t pick up in 20 seconds it&apos;s logged as a missed call in Inbox and the bell. Texts to your Telnyx numbers are forwarded here too.</p>
+          {cell && <p className="mt-2 text-xs font-medium text-ink">Calls and texts forward to {fmtNumber(cell)}.</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input name="cell" type="tel" defaultValue={cell ? fmtNumber(cell) : ""} placeholder="Your cell number" aria-label="Your cell" className={`${field} max-w-[220px]`} />
@@ -113,6 +118,8 @@ export default function PhoneNumbersPanel({
           </button>
         </div>
       </form>
+
+      <AlertsCard />
 
       <form action={saveNumberSettings} className={`${card} flex flex-col gap-5 p-5 sm:p-6`}>
         <div>

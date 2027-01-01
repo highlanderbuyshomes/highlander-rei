@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { alertNewLead } from "@/lib/hub/alerts";
 import { kvGet } from "@/lib/hub/db";
 import { parseSignup, saveSignup, syncSignupToGhl } from "@/lib/hub/signups";
 
@@ -79,6 +80,7 @@ export async function POST(req: Request) {
   try {
     const id = await saveSignup(parsed.value);
     after(() => syncSignupToGhl(id, parsed.value));
+    after(() => alertNewLead({ name: parsed.value.name || parsed.value.email || parsed.value.phone || "", source: "Website signup" }));
     const dealUrl = await kvGet<string>("signup_deal_url").catch(() => null);
     return json({ ok: true, dealUrl: typeof dealUrl === "string" && dealUrl.trim() ? dealUrl.trim() : null }, 200, h);
   } catch (e) {

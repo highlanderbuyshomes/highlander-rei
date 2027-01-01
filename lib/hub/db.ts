@@ -40,6 +40,14 @@ export async function kvSet(key: string, value: unknown) {
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
 }
 
+/** True the first time a key is claimed, false every time after (e.g. one alert per Telnyx message id). */
+export async function claimOnce(key: string): Promise<boolean> {
+  const rows = await sql`
+    INSERT INTO hub_kv (key, value, updated_at) VALUES (${key}, 'true', now())
+    ON CONFLICT (key) DO NOTHING RETURNING key`;
+  return rows.length > 0;
+}
+
 /** Several hub_kv rows in one round trip (missing keys are left out). */
 export async function kvGetMany<T>(keys: string[]): Promise<Record<string, T>> {
   if (!keys.length) return {};

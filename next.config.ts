@@ -16,6 +16,19 @@ const nextConfig: NextConfig = {
     },
   },
   serverExternalPackages: ["@react-pdf/renderer"],
+  async headers() {
+    return [
+      // The push-alert service worker: always fetch the latest, and never cache it.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+      { source: "/admin.webmanifest", headers: [{ key: "Content-Type", value: "application/manifest+json" }] },
+    ];
+  },
   async redirects() {
     return [
       // Offers and Our Buyers left the menu; Pipeline (Sellers · Buyers · Agent Outreach · Investors) took over.

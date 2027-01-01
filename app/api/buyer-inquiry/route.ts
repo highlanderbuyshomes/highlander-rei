@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { alertNewLead } from "@/lib/hub/alerts";
 import { prisma } from "@/lib/prisma";
 import { validateLeadRequest } from "@/lib/leadGuard";
 import { consentRecord, readConsent } from "@/lib/site/consent";
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
         source:  "highlander-rei",
       },
     });
+    after(() => alertNewLead({ name: [firstName, lastName].filter(Boolean).join(" ") || email, source: "Website · Buyer" }));
 
     return NextResponse.json({ ok: true });
   } catch (err) {

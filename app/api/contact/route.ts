@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { alertNewLead } from "@/lib/hub/alerts";
 import { prisma } from "@/lib/prisma";
 import { validateLeadRequest } from "@/lib/leadGuard";
 import { consentRecord, readConsent } from "@/lib/site/consent";
@@ -62,6 +63,8 @@ export async function POST(req: NextRequest) {
     console.error("contact: couldn't save lead", e instanceof Error ? e.message : "unknown error");
     return NextResponse.json({ ok: false }, { status: 500 });
   }
+
+  after(() => alertNewLead({ name: name || email, source: "Website · Contact Us", detail: role.tag }));
 
   // GHL is best effort: the lead above is already saved.
   if (ghlConfig()) {

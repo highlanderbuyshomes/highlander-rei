@@ -3,6 +3,7 @@ import { deleteSession, getSessionUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { LayoutHeader } from "./AdminNav";
 import { AdminShell, ShellHeader } from "./hub-nav";
+import RegisterSW from "./_ui/RegisterSW";
 
 export const metadata: Metadata = { title: "Highlander REI — Admin" };
 
@@ -20,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminShell role={role}>
+      {role === "admin" && <RegisterSW />}
       <ShellHeader>
         <LayoutHeader role={role} logoutAction={logout} />
       </ShellHeader>
