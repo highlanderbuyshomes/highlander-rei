@@ -4,8 +4,11 @@ import { AAR_FORMS, AAR_FORM_ORDER } from "@/lib/offers/aar-forms";
 import type { StoredForms } from "@/lib/offers/aar-store";
 import type { OfferAgent, TitlePreset } from "@/lib/offers/aar-values";
 import { deleteTitlePreset, saveOfferAgent, saveTitlePreset, uploadOfferForm } from "./offer-actions";
-import { btnPrimary, btnSecondary, card as baseCard, cardTitle, errBox, field, fieldLabel, okBox, pill } from "../_ui/look";
+import { btnPrimary, card as baseCard, errBox, field, fieldLabel, okBox } from "../_ui/look";
+import { CardHead, Icon, rowBtn } from "./SettingsIcon";
+import UploadPdf from "./UploadPdf";
 
+const section = "border-t border-line pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted";
 const card = `${baseCard} p-5 sm:p-6`;
 
 const OK: Record<string, string> = {
@@ -43,10 +46,7 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
       {err && ERR[err] && <div className={errBox}>{ERR[err]}</div>}
 
       <form action={saveOfferAgent} className={`${card} flex flex-col gap-5`}>
-        <div>
-          <h2 className={cardTitle}>Agent and brokerage</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Goes in the buyer&apos;s broker section of every offer.</p>
-        </div>
+        <CardHead icon="briefcase" title="Agent and brokerage" />
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="agentName" label="Your name" value={a.agentName} />
           <Input name="agentMls" label="Agent MLS code" value={a.agentMls} />
@@ -64,9 +64,7 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
           </div>
         </div>
 
-        <div className="border-t border-line pt-5">
-          <h2 className={cardTitle}>Default buyer</h2>
-        </div>
+        <h3 className={section}>Default buyer</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="companyName" label="Buyer entity" value={a.companyName} className="sm:col-span-3" />
           <Input name="companyStreet" label="Street" value={a.companyStreet} />
@@ -77,9 +75,7 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
           </div>
         </div>
 
-        <div className="border-t border-line pt-5">
-          <h2 className={cardTitle}>Second buyer</h2>
-        </div>
+        <h3 className={section}>Second buyer</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="company2Name" label="Buyer entity" value={a.company2Name} className="sm:col-span-2" />
           <Input name="company2Signer" label="Signed by" value={a.company2Signer} />
@@ -91,71 +87,70 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
           </div>
         </div>
 
-        <div className="border-t border-line pt-5">
-          <h2 className={cardTitle}>Buyer-Broker agreement</h2>
-        </div>
+        <h3 className={section}>Buyer-Broker agreement</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="geoArea" label="Area" value={a.geoArea} />
           <Input name="buyerBrokerComp" label="Your compensation" value={a.buyerBrokerComp} placeholder="2.5% or $7,500" />
           <Input name="buyerBrokerDays" label="Term (days)" value={a.buyerBrokerDays} type="number" />
         </div>
 
-        <div>
-          <button type="submit" className={`${btnPrimary} h-9 px-4`}>Save</button>
+        <div className="flex justify-end">
+          <button type="submit" className={btnPrimary}>Save</button>
         </div>
       </form>
 
       <div className={card}>
-        <h2 className={cardTitle}>Title companies</h2>
+        <CardHead icon="shield" title="Title companies" />
         {titles.length > 0 && (
-          <ul className="mt-4 divide-y divide-line">
+          <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
             {titles.map((t) => (
-              <li key={t.id} className="flex items-start justify-between gap-3 py-3">
+              <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <div className="min-w-0 text-sm">
                   <div className="font-medium text-ink">{t.name}{t.officer && <span className="font-normal text-muted"> · {t.officer}</span>}</div>
                   <div className="mt-0.5 text-xs text-muted">{[t.street, t.city, [t.state, t.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "No address"}{(t.email || t.phone) && ` · ${[t.email, t.phone].filter(Boolean).join(" · ")}`}</div>
                 </div>
                 <form action={deleteTitlePreset}>
                   <input type="hidden" name="id" value={t.id} />
-                  <button type="submit" className={`${btnSecondary} h-8 px-3`}>Remove</button>
+                  <button type="submit" aria-label={`Remove ${t.name}`} title="Remove" className={`${rowBtn} hover:!bg-red-50 hover:!text-red-600`}><Icon name="trash" /></button>
                 </form>
               </li>
             ))}
           </ul>
         )}
-        <form action={saveTitlePreset} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
+        <form action={saveTitlePreset} className="mt-4 grid gap-3 sm:grid-cols-3">
           {([["name", "Title company", "sm:col-span-2"], ["officer", "Escrow officer", ""], ["street", "Street", ""], ["city", "City", ""], ["state", "State", ""], ["zip", "ZIP", ""], ["email", "Email", ""], ["phone", "Phone", ""]] as const).map(([name, label, cls]) => (
             <label key={name} className={cls}>
               <span className={fieldLabel}>{label}</span>
               <input name={name} defaultValue={name === "state" ? "AZ" : ""} required={name === "name"} className={field} />
             </label>
           ))}
-          <div className="flex items-end"><button type="submit" className={`${btnPrimary} h-9 px-4`}>Save title company</button></div>
+          <div className="flex items-end justify-end sm:col-span-3"><button type="submit" className={btnPrimary}><Icon name="plus" className="h-4 w-4" />Add</button></div>
         </form>
       </div>
 
       <div className={card}>
-        <h2 className={cardTitle}>Blank forms</h2>
-        <ul className="mt-4 divide-y divide-line">
+        <CardHead icon="file" title="Blank forms" />
+        <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
           {AAR_FORM_ORDER.map((key) => {
             const f = AAR_FORMS[key];
             const s = forms[key];
             return (
-              <li key={key} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <li key={key} className="flex items-center justify-between gap-3 px-3 py-3">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${s ? "bg-teal-500/10 text-teal-700" : "bg-amber-500/10 text-amber-700"}`} title={s ? "Uploaded" : "Not uploaded"} aria-label={s ? "Uploaded" : "Not uploaded"} role="img">
+                      <Icon name={s ? "check" : "upload"} className="h-3 w-3" />
+                    </span>
                     <span className="text-sm font-medium text-ink">{f.name}</span>
-                    <span className={pill(s ? "green" : "amber")}>{s ? "Uploaded" : "Not uploaded"}</span>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="mt-0.5 pl-7 text-xs text-muted">
                     Rev. {f.revision} · {f.pageCount} {f.pageCount === 1 ? "page" : "pages"}
                     {s && <> · {s.fileName}, {new Date(s.uploadedAt).toLocaleDateString("en-US", { timeZone: "America/Phoenix" })}{s.pages !== f.pageCount && <span className="text-amber-700"> · {s.pages} pages: a different revision?</span>}</>}
                   </p>
                 </div>
                 <form action={uploadOfferForm} className="flex shrink-0 items-center gap-2">
                   <input type="hidden" name="form" value={key} />
-                  <input type="file" name="file" accept="application/pdf" required aria-label={`${f.name} PDF`} className="max-w-[220px] text-xs text-muted file:mr-2 file:rounded-md file:border-0 file:bg-ink/[0.06] file:px-2.5 file:py-1.5 file:text-xs file:font-medium file:text-ink" />
-                  <button type="submit" className={`${btnSecondary} h-8 px-3`}>{s ? "Replace" : "Upload"}</button>
+                  <UploadPdf label={f.name} replace={!!s} />
                 </form>
               </li>
             );

@@ -14,7 +14,7 @@ export default function PipelineMenu({ name, value, fallback, pipelines, label }
   return (
     <>
       <input type="hidden" name={name} value={v} />
-      <Menu title={label} label={options.find((o) => o.value === v)?.label ?? fallback} options={options} value={[v]} onChange={([x]) => setV(x ?? "")} className="w-full" />
+      <Menu icon="board" title={label} label={options.find((o) => o.value === v)?.label ?? fallback} options={options} value={[v]} onChange={([x]) => setV(x ?? "")} className="w-full" />
     </>
   );
 }

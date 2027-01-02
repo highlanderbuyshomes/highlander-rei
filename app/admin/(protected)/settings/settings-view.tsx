@@ -19,7 +19,8 @@ import type { CallRouting } from "@/lib/hub/call-routing";
 import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import RolePicker from "./RolePicker";
-import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pageWide, pill, subTab, subTabRow } from "../_ui/look";
+import { CardHead, Icon, rowBtn } from "./SettingsIcon";
+import { btnPrimary, card, errBox, field, fieldLabel, okBox, pageNarrow, pageWide, pill, subTab, subTabRow } from "../_ui/look";
 
 export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "notifications" | "arv" | "offers" | "templates";
 
@@ -96,10 +97,7 @@ export function SettingsView(p: {
             {success && <div className={okBox}>Password updated successfully.</div>}
             {error && <div className={errBox}>{errorMsg[error] ?? "Something went wrong."}</div>}
             <form action={changePassword} className={`${card} space-y-4 p-5 sm:p-6`}>
-              <div>
-                <h2 className={cardTitle}>Change password</h2>
-                <p className="mt-0.5 text-sm text-muted">At least 8 characters.</p>
-              </div>
+              <CardHead icon="lock" title="Change password" />
               {[
                 { name: "current", label: "Current password" },
                 { name: "next", label: "New password" },
@@ -107,12 +105,12 @@ export function SettingsView(p: {
               ].map(({ name, label }) => (
                 <label key={name} className="block">
                   <span className={fieldLabel}>{label}</span>
-                  <input name={name} type="password" required className={field} />
+                  <input name={name} type="password" required minLength={name === "current" ? undefined : 8} placeholder={name === "next" ? "8+ characters" : undefined} className={field} />
                 </label>
               ))}
               <div className="flex justify-end pt-1">
                 <button type="submit" className={btnPrimary}>
-                  Update password
+                  Save
                 </button>
               </div>
             </form>
@@ -125,7 +123,7 @@ export function SettingsView(p: {
             {error && <div className={errBox}>{errorMsg[error] ?? "Something went wrong."}</div>}
 
             <form action={addTeamMember} className={`${card} space-y-4 p-5 sm:p-6`}>
-              <h2 className={cardTitle}>Add team member</h2>
+              <CardHead icon="userPlus" title="Add team member" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className={fieldLabel}>Name</span>
@@ -146,18 +144,16 @@ export function SettingsView(p: {
               </div>
               <div className="flex justify-end pt-1">
                 <button type="submit" className={btnPrimary}>
-                  Create account
+                  Add
                 </button>
               </div>
             </form>
 
-            <div className={`overflow-hidden ${card}`}>
-              <div className="border-b border-line px-5 py-3">
-                <h2 className={cardTitle}>Team</h2>
-              </div>
-              <ul className="divide-y divide-line">
+            <div className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
+              <CardHead icon="users" title="Team" />
+              <ul className="divide-y divide-line rounded-lg border border-line">
                 {p.team.map((member) => (
-                  <li key={member.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <li key={member.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy/10 text-[11px] font-semibold text-navy">
                         {member.name
@@ -177,8 +173,8 @@ export function SettingsView(p: {
                       {member.id !== p.meId && (
                         <form action={removeTeamMember}>
                           <input type="hidden" name="id" value={member.id} />
-                          <button type="submit" title={`Remove ${member.name}'s login`} className="rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-red-50 hover:text-red-600">
-                            Remove
+                          <button type="submit" title={`Remove ${member.name}'s login`} aria-label={`Remove ${member.name}'s login`} className={`${rowBtn} hover:!bg-red-50 hover:!text-red-600`}>
+                            <Icon name="trash" />
                           </button>
                         </form>
                       )}
@@ -189,21 +185,19 @@ export function SettingsView(p: {
             </div>
 
             {p.crmTeam.length > 0 && (
-              <form action={saveCrmTeam} className={`overflow-hidden ${card}`}>
-                <div className="border-b border-line px-5 py-3">
-                  <h2 className={cardTitle}>CRM team</h2>
-                </div>
-                <ul className="divide-y divide-line">
+              <form action={saveCrmTeam} className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
+                <CardHead icon="link" title="CRM team" />
+                <ul className="divide-y divide-line rounded-lg border border-line">
                   {p.crmTeam.map((u) => (
                     <li key={u.id}>
-                      <label className="flex cursor-pointer items-center gap-3 px-5 py-3 text-sm font-medium text-ink">
+                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm font-medium text-ink">
                         <input type="checkbox" name="shown" value={u.id} defaultChecked={u.shown} />
                         {u.name}
                       </label>
                     </li>
                   ))}
                 </ul>
-                <div className="flex justify-end border-t border-line px-5 py-3">
+                <div className="flex justify-end">
                   <button type="submit" className={btnPrimary}>
                     Save
                   </button>
