@@ -52,11 +52,23 @@ const short = (t: number, now: number) => {
 /** Card edge color: blue = they wrote and need a reply, none = never contacted, green = contacted in the last 7 days, amber = longer. */
 type Tone = "reply" | "never" | "fresh" | "stale";
 const toneOf = (o: Opp, now: number): Tone => (o.needsReply ? "reply" : !o.lastOut ? "never" : now - o.lastOut > STALE_DAYS * DAY ? "stale" : "fresh");
-const TONE: Record<Tone, { card: string; tip: string }> = {
-  reply: { card: "shadow-[inset_3px_0_0_var(--color-navy),0_1px_2px_rgba(17,17,16,0.04)]", tip: "Needs a reply" },
-  never: { card: "shadow-[0_1px_2px_rgba(17,17,16,0.04)]", tip: "Never contacted" },
-  fresh: { card: "shadow-[inset_3px_0_0_#10b981,0_1px_2px_rgba(17,17,16,0.04)]", tip: "Contacted in the last 7 days" },
-  stale: { card: "shadow-[inset_3px_0_0_#f59e0b,0_1px_2px_rgba(17,17,16,0.04)]", tip: "Not contacted in over 7 days" },
+// Each card's contact status, as a dot by its last-contacted time.
+const TONE: Record<Tone, { dot: string; tip: string }> = {
+  reply: { dot: "bg-navy", tip: "Needs a reply" },
+  never: { dot: "bg-ink/20", tip: "Never contacted" },
+  fresh: { dot: "bg-emerald-500", tip: "Contacted in the last 7 days" },
+  stale: { dot: "bg-amber-500", tip: "Not contacted in over 7 days" },
+};
+const cardIcon = "h-3.5 w-3.5 shrink-0 text-muted/80";
+const CARD_ICONS = {
+  phone: <path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />,
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3.5 6.5 8.5 6 8.5-6" />
+    </>
+  ),
+  company: <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4" />,
 };
 
 /** A pipeline card as a buyer for the call session, when it has no record in the buyer list yet. */
@@ -507,7 +519,7 @@ export function PipelineView({
                           onDragEnd={() => setDragId(null)}
                           onClick={() => openAt(o.id, null)}
                           title={TONE[tone].tip}
-                          className={`group cursor-pointer rounded-xl bg-white p-3.5 transition-colors ${TONE[tone].card} ${
+                          className={`group cursor-pointer rounded-xl bg-white p-3.5 shadow-[0_1px_2px_rgba(17,17,16,0.04)] transition-[box-shadow,opacity] hover:shadow-[0_4px_14px_-6px_rgba(17,17,16,0.18)] ${
                             on ? "ring-2 ring-navy/60" : "ring-1 ring-line hover:ring-ink/15"
                           } ${dragId === o.id ? "opacity-40" : ""}`}
                         >
@@ -525,45 +537,45 @@ export function PipelineView({
                                 <span className={`min-w-0 flex-1 truncate text-[15px] group-hover:text-navy ${o.needsReply ? "font-semibold" : "font-medium"}`}>
                                   {addressTitle(o, board.key) ?? o.contactName}
                                 </span>
-                                <span className={`shrink-0 text-[11px] ${tone === "stale" ? "font-medium text-amber-700" : "text-muted"}`} title="Last contacted">
+                                <span className={`flex shrink-0 items-center gap-1.5 text-[11px] tabular-nums ${tone === "stale" ? "font-medium text-amber-700" : "text-muted"}`} title={`${TONE[tone].tip}${o.lastOut ? " · last contacted" : ""}`}>
+                                  <span className={`h-1.5 w-1.5 rounded-full ${TONE[tone].dot}`} aria-label={TONE[tone].tip} role="img" />
                                   {o.lastOut ? short(o.lastOut, now) : ""}
                                 </span>
                               </div>
                               {addressTitle(o, board.key) && <div className="truncate text-[13px] text-muted">{o.contactName}</div>}
                             </div>
                           </div>
-                          {(o.phone || o.email || o.company || o.source) && (
-                            <dl className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-[13px]">
+                          {(o.phone || o.email || o.company) && (
+                            <div className="mt-2.5 space-y-1 text-[13px] text-ink/85">
                               {o.phone && (
-                                <>
-                                  <dt className="font-medium text-muted">Phone:</dt>
-                                  <dd className="truncate">{fmtPhone(o.phone)}</dd>
-                                </>
+                                <div className="flex items-center gap-2">
+                                  <Svg className={cardIcon}>{CARD_ICONS.phone}</Svg>
+                                  <span className="truncate tabular-nums">{fmtPhone(o.phone)}</span>
+                                </div>
                               )}
                               {o.email && (
-                                <>
-                                  <dt className="font-medium text-muted">Email:</dt>
-                                  <dd className="truncate" title={o.email}>{o.email}</dd>
-                                </>
+                                <div className="flex items-center gap-2" title={o.email}>
+                                  <Svg className={cardIcon}>{CARD_ICONS.mail}</Svg>
+                                  <span className="truncate">{o.email}</span>
+                                </div>
                               )}
                               {o.company && (
-                                <>
-                                  <dt className="font-medium text-muted">Business:</dt>
-                                  <dd className="truncate" title={o.company}>{o.company}</dd>
-                                </>
+                                <div className="flex items-center gap-2" title={o.company}>
+                                  <Svg className={cardIcon}>{CARD_ICONS.company}</Svg>
+                                  <span className="truncate">{o.company}</span>
+                                </div>
                               )}
-                              {o.source && (
-                                <>
-                                  <dt className="font-medium text-muted">Source:</dt>
-                                  <dd className="truncate" title={o.source}>{o.source}</dd>
-                                </>
-                              )}
-                            </dl>
+                            </div>
                           )}
-                          <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px]">
-                            {o.needsReply && <span className="rounded-full bg-navy/10 px-1.5 py-px font-medium text-navy">{o.waiting.call && !o.waiting.text ? "Missed call" : "Needs reply"}</span>}
-                            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-muted" title="Time in this stage">
-                              {inStage}d
+                          <div className="mt-2.5 flex items-center gap-1.5 text-[11px]">
+                            {o.needsReply && <span className="shrink-0 rounded-full bg-navy/10 px-2 py-0.5 font-medium text-navy">{o.waiting.call && !o.waiting.text ? "Missed call" : "Needs reply"}</span>}
+                            {o.source && (
+                              <span className="min-w-0 truncate rounded-full bg-ink/[0.05] px-2 py-0.5 text-ink/65" title={`Source: ${o.source}`}>
+                                {o.source}
+                              </span>
+                            )}
+                            <span className="ml-auto flex shrink-0 items-center gap-1.5 tabular-nums text-muted" title="Time in this stage">
+                              {inStage > 0 ? `${inStage}d` : "Today"}
                               {owner && (
                                 <span title={owner} className="grid h-5 w-5 place-items-center rounded-full bg-navy/10 text-[9px] font-semibold text-navy">
                                   {initials(owner)}
