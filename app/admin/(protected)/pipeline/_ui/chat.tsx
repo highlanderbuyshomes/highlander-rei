@@ -249,7 +249,7 @@ export function Composer({
         autoCorrect="on"
         spellCheck
         enterKeyHint="enter"
-        className="min-h-[36px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-1.5 text-[16px] leading-6 outline-none placeholder:text-muted/70"
+        className="field-bare min-h-[36px] min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent py-1.5 text-[16px] leading-6 outline-none placeholder:text-muted/70"
       />
       {button ? (
         button(draft)
