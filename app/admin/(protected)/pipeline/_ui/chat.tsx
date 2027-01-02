@@ -217,6 +217,13 @@ export function Composer({
 }) {
   const [draft, setDraft] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
+  // Grow with the text up to ~6 lines, then scroll. iOS Safari has no field-sizing, so size it here.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 152)}px`;
+  }, [draft]);
   const set = (v: string) => {
     setDraft(v);
     onDraft?.(v);
@@ -228,7 +235,7 @@ export function Composer({
     box.current?.focus();
   }
   return (
-    <div className="flex items-end gap-2 rounded-xl border border-line bg-white py-1.5 pl-3.5 pr-1.5 shadow-[inset_0_1px_2px_rgba(16,24,40,0.05)] focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15">
+    <div className="flex items-end gap-2 rounded-[22px] border border-line bg-white py-1 pl-4 pr-1 focus-within:border-navy/50 focus-within:ring-2 focus-within:ring-navy/10">
       <textarea
         ref={box}
         value={draft}
@@ -243,7 +250,11 @@ export function Composer({
         }}
         rows={1}
         placeholder={placeholder}
-        className="max-h-32 min-h-[28px] flex-1 resize-none bg-transparent py-1.5 text-[16px] leading-5 outline-none [field-sizing:content] placeholder:text-muted/70 md:text-[15px]"
+        autoCapitalize="sentences"
+        autoCorrect="on"
+        spellCheck
+        enterKeyHint="enter"
+        className="min-h-[36px] flex-1 resize-none overflow-y-auto bg-transparent py-2 text-[16px] leading-5 outline-none placeholder:text-muted/70 md:text-[15px]"
       />
       {button ? (
         button(draft)
@@ -253,10 +264,10 @@ export function Composer({
           disabled={!draft.trim()}
           title="Send"
           aria-label="Send"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-line"
+          className="mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-transparent disabled:text-muted/50"
         >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12h14M13 6l6 6-6 6" />
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 19V5M6 11l6-6 6 6" />
           </svg>
         </button>
       )}

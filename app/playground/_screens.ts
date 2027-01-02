@@ -21,6 +21,8 @@ const SETTINGS_TABS = [
 
 export const SCREENS: Screen[] = [
   { group: "Dashboard", label: "Dashboard", href: "/playground/dashboard" },
+  { group: "Inbox · All boards", label: "Inbox (phones)", href: "/playground/inbox/all" },
+  { group: "Inbox · All boards", label: "Thread", href: "/playground/inbox/all?c=ghl:ghl-buyers-1" },
   ...BOARDS.flatMap(([key, label]) => [
     { group: `Inbox · ${label}`, label: "Inbox", href: `/playground/inbox/${key}` },
     { group: `Inbox · ${label}`, label: "Thread + contact panel", href: `/playground/inbox/${key}?c=ghl:ghl-${key}-1` },

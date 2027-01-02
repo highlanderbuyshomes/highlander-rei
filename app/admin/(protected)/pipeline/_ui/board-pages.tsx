@@ -5,7 +5,7 @@ import { lineBoards } from "@/lib/hub/telnyx-activity";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { requireHubAdmin } from "@/lib/hub/auth";
-import { boardHref, boardOf, isBoardKey, missingPipelineMessage, type BoardKey, type BoardView } from "@/lib/hub/boards";
+import { BOARDS, boardHref, boardOf, isBoardKey, missingPipelineMessage, type BoardKey, type BoardView } from "@/lib/hub/boards";
 import { clock } from "@/lib/hub/format";
 import { loadInbox } from "@/lib/hub/dispo-inbox";
 import { ghlConfig, ghlContactUrl, ghlOpportunitiesUrl } from "@/lib/hub/ghl";
@@ -156,6 +156,71 @@ export async function InboxPage({ params, searchParams }: BoardPageProps) {
           phone: d.phone, email: d.email, states: d.states, counties: d.counties, cities: d.cities, vip: d.vip, funding: d.funding, closeTime: d.closeTime,
           minBeds: d.minBeds, minBaths: d.minBaths, minSqft: d.minSqft, maxSqft: d.maxSqft, minYear: d.minYear,
         }))}
+      />
+    </BoardProvider>
+  );
+}
+
+/**
+ * Every board's conversations in one Inbox (what phones open): each row knows its board, so the thread's
+ * tags, stage and star act on the right pipeline. Texts from people on no board show too, unlabeled.
+ */
+export async function AllInboxPage({ searchParams }: Pick<BoardPageProps, "searchParams">) {
+  await requireHubAdmin();
+  await connection();
+  const { c } = await searchParams;
+  if (!ghlConfig()) {
+    return (
+      <BoardProvider board="sellers" contactBase={null}>
+        <BuyersView {...clock()} rows={[]} syncedAt={0} syncOk initialOpen={null} status={{ connected: false, error: null }} stages={[]} stageByPhone={{}} boxes={[]} rowBoard={{}} />
+      </BoardProvider>
+    );
+  }
+
+  const [inbox, lines, ...pipelines] = await Promise.all([loadInbox(), lineBoards(), ...BOARDS.map((b) => loadPipeline(b.key))]);
+  if (await ghlInboxStale()) after(() => syncGhlInbox());
+  // Contact / phone / email → board (first board wins), and open-card stages across every board.
+  const boardOfKey = new Map<string, BoardKey>();
+  const stageByPhone: Record<string, string> = {};
+  const stagesByBoard: Partial<Record<BoardKey, NonNullable<(typeof pipelines)[number]["pipeline"]>["stages"]>> = {};
+  BOARDS.forEach((b, i) => {
+    const p = pipelines[i].pipeline;
+    if (!p) return;
+    stagesByBoard[b.key] = p.stages;
+    for (const o of p.opps) {
+      const k = phoneKey(o.phone);
+      for (const id of [`c:${o.contactId}`, k && `p:${k}`, o.email && `e:${o.email.toLowerCase()}`]) {
+        if (!id) continue;
+        if (!boardOfKey.has(id)) boardOfKey.set(id, b.key);
+        if (o.status === "open" && !stageByPhone[id]) stageByPhone[id] = o.stageId;
+      }
+    }
+  });
+  const rowBoard: Record<string, BoardKey> = {};
+  for (const r of inbox.rows) {
+    const b =
+      lines[r.id.slice(4)] ??
+      boardOfKey.get(`c:${r.id.slice(4)}`) ??
+      (phoneKey(r.phone) ? boardOfKey.get(`p:${phoneKey(r.phone)}`) : undefined) ??
+      (r.email ? boardOfKey.get(`e:${r.email.toLowerCase()}`) : undefined);
+    if (b) rowBoard[r.id] = b;
+  }
+  const connected = pipelines.some((p) => p.connected);
+  return (
+    <BoardProvider board="sellers" contactBase={ghlContactUrl("")}>
+      <BuyersView
+        {...clock()}
+        rows={inbox.rows}
+        syncedAt={inbox.syncedAt}
+        syncOk={inbox.syncOk}
+        initialOpen={c ?? null}
+        status={{ connected, error: connected ? null : (pipelines.find((p) => p.error)?.error ?? null) }}
+        ghlError={inbox.ghlError}
+        stages={stagesByBoard.sellers ?? []}
+        stageByPhone={stageByPhone}
+        boxes={[]}
+        rowBoard={rowBoard}
+        stagesByBoard={stagesByBoard}
       />
     </BoardProvider>
   );

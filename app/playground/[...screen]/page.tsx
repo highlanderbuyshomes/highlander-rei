@@ -2,7 +2,7 @@
 // Dev-only (404 elsewhere). To add a screen: add a branch below and an entry in ../_screens.ts.
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { isBoardKey, isBoardView } from "@/lib/hub/boards";
+import { BOARDS, isBoardKey, isBoardView } from "@/lib/hub/boards";
 import { clock } from "@/lib/hub/format";
 import { parseRange, parseTab } from "@/lib/esign-status";
 
@@ -242,6 +242,31 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
 
   // inbox|list|pipeline/<board>, each its own page like the admin; ?c=<thread> on Inbox.
   const [first, key, ...rest] = screen;
+  // inbox/all: every board's conversations in one list, as phones open it.
+  if (first === "inbox" && key === "all" && !rest.length) {
+    const rows = BOARDS.flatMap((b) => inbox(b.key, now).slice(0, 3));
+    const rowBoard = Object.fromEntries(BOARDS.flatMap((b) => inbox(b.key, now).slice(0, 3).map((r) => [r.id, b.key] as const)));
+    return (
+      <Shell active="inbox" ownHeader>
+        <BoardProvider board="sellers" contactBase={null}>
+          <BuyersView
+            now={now}
+            today={today}
+            rows={rows}
+            syncedAt={now - 4 * 60_000}
+            syncOk
+            initialOpen={q("c") ?? null}
+            status={{ connected: true, error: null }}
+            stages={STAGES.sellers}
+            stageByPhone={Object.assign({}, ...BOARDS.map((b) => stageByContact(b.key, now)))}
+            boxes={[]}
+            rowBoard={rowBoard}
+            stagesByBoard={Object.fromEntries(BOARDS.map((b) => [b.key, STAGES[b.key]]))}
+          />
+        </BoardProvider>
+      </Shell>
+    );
+  }
   if (!isBoardView(first) || !isBoardKey(key) || rest.length) notFound();
   const c = q("c");
   const status = { connected: true, error: null };

@@ -99,7 +99,8 @@ export function AdminNav({ active, title, role }: { active?: AdminPage; title?: 
               </Link>
             );
             // The current page's sections (E-Sign's pages, the boards …) under it, since phones have no hover.
-            const subs = on ? SUBMENUS[p.key]?.items : undefined;
+            // Inbox on a phone is the one all-boards inbox, so no boards under it.
+            const subs = on && p.key !== "inbox" ? SUBMENUS[p.key]?.items : undefined;
             return subs ? (
               <div key={p.key}>
                 {link}
