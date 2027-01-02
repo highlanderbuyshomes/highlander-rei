@@ -5,8 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill } from "../_ui/look";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
 import { BoardProvider } from "../pipeline/_ui/board-context";
-import { DealCard } from "../pipeline/_ui/pipeline-view";
-import { moveOpportunity } from "../pipeline/_ui/actions";
+import { TextWindow } from "../pipeline/_ui/pipeline-view";
 import type { BuyerCardData } from "./home-actions";
 import type { NO_EXTRAS } from "@/lib/homes/store";
 
@@ -1023,7 +1022,7 @@ function MoreMenu({ name, disabled, busy, canPreview, canTest, testTo, canReset,
         aria-label={`More for ${name}`}
         title="More"
         onClick={() => setOpen((o) => !o)}
-        className={`grid h-9 w-9 place-items-center rounded-full border transition-colors ${open ? "border-navy/20 bg-navy/[0.06] text-navy" : "border-line bg-white text-muted hover:text-ink"}`}
+        className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${open ? "border-navy/20 bg-navy/[0.06] text-navy" : "border-line bg-white text-muted hover:text-ink"}`}
       >
         {busy ? (
           <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
@@ -1219,19 +1218,15 @@ export function HomeAlertsView({
 
       {deal && (
         <BoardProvider board="buyers" contactBase={deal.contactBase}>
-          <DealCard
+          <TextWindow
             key={deal.opp.id}
             o={deal.opp}
             now={clock}
             stages={deal.stages}
-            team={deal.team}
+            onCall={() => {}}
             onClose={() => {
               setDeal(null);
               router.refresh();
-            }}
-            onMove={(stageId) => {
-              setDeal((d) => (d ? { ...d, opp: { ...d.opp, stageId } } : d));
-              moveOpportunity(deal.opp.id, stageId, "buyers").then((r) => r.error && setNote({ ok: false, text: r.error }));
             }}
           />
         </BoardProvider>
@@ -1321,7 +1316,7 @@ export function HomeAlertsView({
                     </>
                   )}
 
-                  <div className={`${p && !p.hearts.length ? "" : "mt-3"} flex items-center justify-between gap-2 border-t border-line px-4 py-3`}>
+                  <div className={`${p ? "" : "mt-3 border-t border-line"} flex items-center justify-between gap-2 px-4 py-2`}>
                     <MoreMenu
                       name={r.name}
                       disabled={!!busy}
@@ -1342,7 +1337,7 @@ export function HomeAlertsView({
                         if (window.confirm(`Send ${r.name} their home page now by ${how || "email"}?`)) run(r.id, "send", () => sendHomes(r.id));
                       }}
                       title={!r.ready ? "Add a city, ZIP or county to the buy box first" : !r.email && !r.phone ? "Add an email or phone first" : undefined}
-                      className={`${btnPrimary} min-w-[6rem]`}
+                      className={`${btnPrimary.replace("h-9", "h-8")} min-w-[5.5rem]`}
                     >
                       {b("send") ? "Sending…" : "Send"}
                     </button>

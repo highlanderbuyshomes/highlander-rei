@@ -194,7 +194,7 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
                 sampleCards={Object.fromEntries(homes.rows.map((r, i) => {
                   const p = pipeline("buyers", now);
                   const o = p.opps[i % p.opps.length];
-                  return [r.id, { opp: { ...o, contactName: r.name, name: r.name, email: r.email || null, phone: r.phone || null }, stages: p.stages.map((st) => ({ id: st.id, name: st.name })), team: [], contactBase: null }];
+                  return [r.id, { opp: { ...o, contactName: r.name, name: r.name, email: r.email || null, phone: r.phone || null }, stages: p.stages.map((st) => ({ id: st.id, name: st.name })), contactBase: null }];
                 }))}
                 textFrom="+16025550100"
                 schedule="Mon & Thu, 9am"
