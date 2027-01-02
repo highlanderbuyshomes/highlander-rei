@@ -948,6 +948,11 @@ html.app-locked body {
 html.app-locked {
   --sab: env(safe-area-inset-bottom);
   scrollbar-gutter: auto;
+  /* The site scrolls smoothly; here that turned iOS's snap-back after the keyboard opens into a slow drift. */
+  scroll-behavior: auto;
+}
+html.app-locked * {
+  scroll-behavior: auto;
 }
 /* Keyboard up: no home-bar gap under the text box. */
 html.app-locked[data-kb] {

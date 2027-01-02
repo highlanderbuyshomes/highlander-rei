@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { withMicrofrontends } from "@vercel/microfrontends/next/config";
 
 const nextConfig: NextConfig = {
+  // Phones on the same Wi-Fi can open `next dev` (e.g. DEV_ORIGINS=192.168.1.20). Dev only; unset, nothing changes.
+  ...(process.env.DEV_ORIGINS ? { allowedDevOrigins: process.env.DEV_ORIGINS.split(",").map((o) => o.trim()) } : {}),
   outputFileTracingIncludes: {
     "/api/agreements/sign": ["./public/fonts/Satisfy-Regular.ttf"],
     // Offer packets type signatures and initials in this font (PDF download and Email to listing agent).
