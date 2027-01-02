@@ -2,7 +2,6 @@ import type { TextLine } from "@/lib/hub/text-lines";
 import { MAX_LABEL, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
 import RoleMenu from "./RoleMenu";
 import TestCalls from "./TestCalls";
-import AlertsCard from "./AlertsCard";
 import { phone as fmtNumber } from "@/lib/hub/format";
 import { addManualNumber, removeManualNumber, saveMyCell, saveNumberSettings, turnOnTextingAction } from "./number-actions";
 import type { NumberSetup } from "@/lib/hub/telnyx-setup";
@@ -119,7 +118,13 @@ export default function PhoneNumbersPanel({
         </div>
       </form>
 
-      <AlertsCard />
+      <p className="text-xs text-muted">
+        Phone alerts and which ones you get are under{" "}
+        <a href="/admin/settings?tab=notifications" className="font-medium text-ink underline">
+          Notifications
+        </a>
+        .
+      </p>
 
       <form action={saveNumberSettings} className={`${card} flex flex-col gap-5 p-5 sm:p-6`}>
         <div>

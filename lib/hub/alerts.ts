@@ -1,10 +1,12 @@
 import "server-only";
 import { notifyAdmins } from "./push";
 import { lineInfo } from "./telnyx-activity";
-import { claimOnce } from "./db";
+import { claimOnce, kvGet } from "./db";
+import { parsePrefs, prefsKey } from "./notify-prefs";
 import { forwardText, inboxPath } from "./text-forward";
 import { prettyPhone } from "./text-forward-format";
-import { ownerCell } from "./owner-cell";
+import { boardOf, type BoardKey } from "./boards";
+import { ownerUser } from "./owner-cell";
 import { telnyxSms } from "./text-lines";
 import { FB_DEALS_NUMBER } from "@/lib/fb-deals/model";
 import { homeByMls } from "@/lib/homes/listings";
@@ -28,7 +30,7 @@ export async function alertText(m: { from: string; to: string | null; text: stri
         body: m.text.trim() || (m.media.length ? "📷 Picture" : ""),
         url: inboxPath(info.board, m.contactId),
         tag: m.contactId ?? m.from,
-      }),
+      }, "text"),
     )
     .catch(quiet("text push"));
   await Promise.all([forward, push]);
@@ -37,7 +39,7 @@ export async function alertText(m: { from: string; to: string | null; text: stri
 export async function alertMissedCall(m: { from: string; line: string | null; contactId: string | null }): Promise<void> {
   try {
     const info = await lineInfo(m.line);
-    await notifyAdmins({ title: `Missed call · ${prettyPhone(m.from)}`, body: info.name, url: inboxPath(info.board, m.contactId), tag: m.contactId ?? m.from });
+    await notifyAdmins({ title: `Missed call · ${prettyPhone(m.from)}`, body: info.name, url: inboxPath(info.board, m.contactId), tag: m.contactId ?? m.from }, "call");
   } catch (e) {
     quiet("missed-call push")(e);
   }
@@ -46,7 +48,7 @@ export async function alertMissedCall(m: { from: string; line: string | null; co
 export async function alertNewLead(m: { name: string; source: string; detail?: string | null }): Promise<void> {
   try {
     const body = [m.source, m.detail?.trim()].filter(Boolean).join(" · ");
-    await notifyAdmins({ title: `New lead · ${m.name.trim() || "Website visitor"}`, body, url: "/admin/leads" });
+    await notifyAdmins({ title: `New lead · ${m.name.trim() || "Website visitor"}`, body, url: "/admin/leads" }, "lead");
   } catch (e) {
     quiet("new-lead push")(e);
   }
@@ -67,10 +69,13 @@ export async function alertHeart(m: { buyerId: string; buyerName: string; by: { 
     const who = m.by ? `${m.by.name.trim() || "A guest"} (on ${m.buyerName.trim() || "a buyer"}'s link)` : m.buyerName.trim() || "A buyer";
     const where = home ? [home.address, home.city].filter(Boolean).join(", ") : `MLS #${m.mls}`;
     const detail = [where, money(home?.price ?? null)].filter(Boolean).join(" · ");
-    const push = notifyAdmins({ title: `♥ ${who} liked a home`, body: detail, url: HOMES_PATH, tag: `heart:${m.buyerId}:${m.mls}` }).catch(quiet("heart push"));
-    const text = Promise.all([ownerCell(), homeAlertSettings().catch(() => ({ textFrom: null }))])
-      .then(async ([owner, { textFrom }]) => {
+    const push = notifyAdmins({ title: `♥ ${who} liked a home`, body: detail, url: HOMES_PATH, tag: `heart:${m.buyerId}:${m.mls}` }, "heart").catch(quiet("heart push"));
+    const text = Promise.all([ownerUser(), homeAlertSettings().catch(() => ({ textFrom: null }))])
+      .then(async ([user, { textFrom }]) => {
+        const owner = user?.cell;
         if (!owner) return;
+        // Heart alerts off in Settings → Notifications: no text either.
+        if (!parsePrefs(await kvGet(prefsKey(user.id)).catch(() => null)).push.heart) return;
         const body = `♥ ${who} liked a home\n${detail}\n${SITE()}${HOMES_PATH}`;
         const line = textFrom ?? FB_DEALS_NUMBER;
         try {
@@ -85,5 +90,19 @@ export async function alertHeart(m: { buyerId: string; buyerName: string; by: { 
     await Promise.all([push, text]);
   } catch (e) {
     quiet("heart alert")(e);
+  }
+}
+
+/** A lead changed stage, or moved to another board, in Highlander. */
+export async function alertMove(m: { contactId: string; name: string; board: BoardKey; stage: string; by: string; fromBoard?: BoardKey | null }): Promise<void> {
+  try {
+    const to = boardOf(m.board).label;
+    const where = m.fromBoard && m.fromBoard !== m.board ? `${boardOf(m.fromBoard).label} → ${to} · ${m.stage}` : `${to} → ${m.stage}`;
+    await notifyAdmins(
+      { title: `Moved · ${m.name.trim() || "A lead"}`, body: `${where}${m.by ? ` · by ${m.by}` : ""}`, url: inboxPath(m.board, m.contactId), tag: `move:${m.contactId}` },
+      "move",
+    );
+  } catch (e) {
+    quiet("move push")(e);
   }
 }

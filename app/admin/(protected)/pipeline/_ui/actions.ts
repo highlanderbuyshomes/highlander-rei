@@ -2,6 +2,7 @@
 
 // Copied from the THC admin's src/app/admin/actions.ts: only what the Pipeline views call. GHL is the only
 // source; tasks, deals and lead (seller CRM) actions were left behind.
+import { after } from "next/server";
 import { ensureSchema, kvGet, kvSet, sql } from "@/lib/hub/db";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import {
@@ -36,6 +37,7 @@ import { ghlRowId, syncGhlContact, syncGhlInbox } from "@/lib/hub/ghl-inbox";
 import { buyerRecord, cardOf, contactOfOpp, dropMirrorOpp, ensureGhlContact, homeStage, patchMirrorContactTags, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
 import { contactSheet, findContact, knownCities, loadPipeline, moveContactToBoard, moveOpp, placeContact, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
+import { notifyMove } from "@/lib/hub/move-alert";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
 import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
 
@@ -243,7 +245,7 @@ export async function setFollowUpDone(contactId: string, taskId: string, done: b
  * Instagram), so a GHL contact id goes straight to GHL.
  */
 export async function placeInPipeline(rowId: string, stageId: string, board: BoardKey = "buyers"): Promise<Result> {
-  await requireHubAdmin();
+  const me = await requireHubAdmin();
   try {
     const [b] = await sql`SELECT name, phone, email, tags FROM hub_buyers WHERE id = ${rowId}`;
     const ghlId = ghlContactOf(rowId);
@@ -253,6 +255,7 @@ export async function placeInPipeline(rowId: string, stageId: string, board: Boa
     await placeContact(contactId, name, stageId, board);
     await refreshGhlBuyers([contactId], board).catch(() => {});
     revalidateBoards();
+    after(() => notifyMove({ contactId, name, board, stageId, by: me.name }));
     return {};
   } catch (e) {
     return failed(e);
@@ -284,7 +287,7 @@ export async function boardSpot(rowId: string, board: BoardKey): Promise<Result 
 
 /** Move a lead from one board's pipeline to another's, at a stage (lib/hub/ghl-pipeline.ts moveContactToBoard). */
 export async function moveToBoard(rowId: string, from: BoardKey, to: BoardKey, stageId: string): Promise<Result> {
-  await requireHubAdmin();
+  const me = await requireHubAdmin();
   try {
     const who = await contactForRow(rowId);
     if (!who) return { error: "Contact not found" };
@@ -295,6 +298,7 @@ export async function moveToBoard(rowId: string, from: BoardKey, to: BoardKey, s
     // Only the new board is re-read: GHL's search lags, and re-reading the old one could bring the card back.
     await refreshGhlBuyers([who.contactId], to).catch(() => {});
     revalidateBoards();
+    after(() => notifyMove({ contactId: who.contactId, name: who.name, board: to, fromBoard: from, stageId, by: me.name }));
     return {};
   } catch (e) {
     return failed(e);
@@ -319,12 +323,14 @@ export async function loadLead(board: BoardKey, by: { opp?: string; contact?: st
 }
 
 export async function moveOpportunity(id: string, stageId: string, board: BoardKey = "buyers"): Promise<Result> {
-  await requireHubAdmin();
+  const me = await requireHubAdmin();
   try {
     await moveOpp(id, stageId);
     await patchMirrorOpp(id, { stageId, status: "open" }, board);
-    await refreshGhlBuyers([(await contactOfOpp(id, board)) ?? ""], board);
+    const contactId = await contactOfOpp(id, board);
+    await refreshGhlBuyers([contactId ?? ""], board);
     revalidateBoards();
+    after(() => notifyMove({ contactId, board, stageId, by: me.name }));
     return {};
   } catch (e) {
     return failed(e);

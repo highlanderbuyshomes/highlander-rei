@@ -22,6 +22,10 @@ describe("shouldForward", () => {
     expect(shouldForward({ from: "(480) 791-2957", text: "test", owner: OWNER, lines: LINES })).toBe(false);
   });
 
+  it("skips when the owner turned off forwarding", () => {
+    expect(shouldForward({ from: "+16025551234", text: "hi", owner: OWNER, lines: LINES, enabled: false })).toBe(false);
+  });
+
   it("skips STOP and START", () => {
     expect(shouldForward({ from: "+16025551234", text: "STOP", owner: OWNER, lines: LINES })).toBe(false);
     expect(shouldForward({ from: "+16025551234", text: "start", owner: OWNER, lines: LINES })).toBe(false);
