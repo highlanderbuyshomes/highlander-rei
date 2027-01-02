@@ -10,7 +10,7 @@ import type { DialListing } from "@/lib/hub/dial-listing";
 import { ago, phone as fmtPhone } from "@/lib/hub/format";
 import { buildQueue, type DialContact, type ListInfo, type Outcome, type SmartList } from "@/lib/hub/dialer";
 import { PageHeader } from "../../hub-nav";
-import { btnPrimary, btnSecondary, card, cardTitle, pageWide, subTab, th } from "../../_ui/look";
+import { btnPrimary, card, cardTitle, pageWide, subTab, th } from "../../_ui/look";
 import { BoardProvider } from "../../pipeline/_ui/board-context";
 import { dialerBuyers } from "../../pipeline/_ui/dialer-actions";
 import { Menu, Toasts, type Toast } from "./bits";
@@ -115,11 +115,6 @@ export function DialerView({
     <PageHeader
       active="dialer"
       title="Dialer"
-      tools={
-        <a href="/admin/dialer/launch" className={`${btnSecondary} max-sm:px-2.5`}>
-          Open My Dialer
-        </a>
-      }
       tabs={
         <div className="px-4 sm:px-6 lg:px-8">
           <nav aria-label="Call list source" className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]">

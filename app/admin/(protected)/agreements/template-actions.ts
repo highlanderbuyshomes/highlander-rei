@@ -49,4 +49,6 @@ export async function upsertTemplate(type: string, formData: FormData) {
 
   revalidatePath("/admin/agreements");
   revalidatePath(`/admin/agreements/templates/${type}`);
+  // Templates lives under Settings too.
+  revalidatePath("/admin/settings");
 }

@@ -45,7 +45,7 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
       <form action={saveOfferAgent} className={`${card} flex flex-col gap-5`}>
         <div>
           <h2 className={cardTitle}>Agent and brokerage</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Goes in the buyer&apos;s broker section of every offer. Your name is also your typed signature and initials on offers Highlander REI LLC signs.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Goes in the buyer&apos;s broker section of every offer.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="agentName" label="Your name" value={a.agentName} />
@@ -66,7 +66,6 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
 
         <div className="border-t border-line pt-5">
           <h2 className={cardTitle}>Default buyer</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">The buyer on new offers, signed by you (the agent name above).</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="companyName" label="Buyer entity" value={a.companyName} className="sm:col-span-3" />
@@ -80,7 +79,6 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
 
         <div className="border-t border-line pt-5">
           <h2 className={cardTitle}>Second buyer</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Pick it on Submit an Offer. Its signer signs through E-Sign; Highlander never types their signature.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="company2Name" label="Buyer entity" value={a.company2Name} className="sm:col-span-2" />
@@ -95,7 +93,6 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
 
         <div className="border-t border-line pt-5">
           <h2 className={cardTitle}>Buyer-Broker agreement</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Filled in when a Buyer-Broker agreement goes with an offer.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Input name="geoArea" label="Area" value={a.geoArea} />
@@ -110,7 +107,6 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
 
       <div className={card}>
         <h2 className={cardTitle}>Title companies</h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted">Saved companies to pick on Submit an Offer. They fill section 3a: company, office address, email and phone.</p>
         {titles.length > 0 && (
           <ul className="mt-4 divide-y divide-line">
             {titles.map((t) => (
@@ -140,9 +136,6 @@ export default function OfferFormsPanel({ agent: a, forms, titles, ok, err }: { 
 
       <div className={card}>
         <h2 className={cardTitle}>Blank forms</h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted">
-          Upload each blank form once, from your Arizona REALTORS® forms library. Highlander types the answers on top and never changes the form&apos;s wording. Files are kept in Highlander&apos;s storage, not in its code.
-        </p>
         <ul className="mt-4 divide-y divide-line">
           {AAR_FORM_ORDER.map((key) => {
             const f = AAR_FORMS[key];

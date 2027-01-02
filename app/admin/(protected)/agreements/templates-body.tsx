@@ -76,8 +76,8 @@ export function TemplatesBody({
   const hasFilter = !!(typeFilter || q);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
           <Link href="/admin/settings?tab=templates" className={chip(!typeFilter)}>
             All templates
             <span className="text-xs tabular-nums opacity-70">{TEMPLATE_TYPES.length}</span>
@@ -91,7 +91,7 @@ export function TemplatesBody({
             );
           })}
         </div>
-        <form method="GET" action="/admin/settings" className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+        <form method="GET" action="/admin/settings" className="flex w-full shrink-0 gap-2 lg:w-auto">
           <input type="hidden" name="tab" value="templates" />
           {typeFilter && <input type="hidden" name="type" value={typeFilter} />}
           <input name="q" defaultValue={q ?? ""} placeholder="Search templates…" className={`${field} sm:w-60`} />
@@ -105,11 +105,11 @@ export function TemplatesBody({
       </div>
 
       <div className={`overflow-hidden ${card}`}>
-        <div className={`hidden grid-cols-[1.4fr_1.8fr_110px_auto] gap-3 border-b border-line bg-canvas/60 px-5 py-2.5 md:grid ${th}`}>
+        <div className={`hidden gap-4 border-b border-line bg-canvas/60 px-5 py-2.5 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_120px_230px] ${th}`}>
           <div>Name</div>
           <div>Description</div>
           <div>Status</div>
-          <div className="w-[150px]" />
+          <div />
         </div>
 
         {filtered.map(({ type, name, description, icon }, i) => {
@@ -120,7 +120,7 @@ export function TemplatesBody({
               key={type}
               type={type}
               name={name}
-              description={description}
+              description={existing?.description?.trim() || description}
               icon={icon}
               hasPdf={!!existing?.pdfUrl}
               fieldCount={existing?._count.fields ?? 0}

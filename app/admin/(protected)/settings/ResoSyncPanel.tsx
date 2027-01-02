@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { btnPrimary, card, cardTitle } from "../_ui/look";
+import { btnSecondary, card, cardTitle, pill } from "../_ui/look";
 
 type SyncResult = {
   fetched: number;
@@ -126,27 +126,22 @@ export default function ResoSyncPanel({ configured, lastLiveSync }: { configured
   const off = status === "running" || !configured;
   return (
     <div className={`${card} p-5 sm:p-6`}>
-      <h2 className={`${cardTitle} mb-1`}>ARMLS RESO Web API</h2>
-      <p className="mb-4 text-sm text-muted">
-        Pulls Active, Under Contract, Pending, and Closed listings for all of ARMLS into Property &amp; Search — powers the Deal Search 70% rule ranking with real MLS data instead of an empty table. The manual Closed month-by-month backfill now covers the whole MLS and is very large.
-      </p>
-
-      <p className={`mb-4 text-sm ${lastLiveSync ? "text-teal-700" : "text-amber-700"}`}>
-        Live sync (every 10 min): {lastLiveSync ? `last ran ${ago(lastLiveSync)}` : "hasn't run yet"}. The button below is only for a manual full re-pull.
-      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className={cardTitle}>ARMLS RESO Web API</h2>
+          <p className="mt-0.5 text-xs text-muted">Live sync every 10 min · {lastLiveSync ? `last ran ${ago(lastLiveSync)}` : "hasn't run yet"}</p>
+        </div>
+        <span className={pill(!configured ? "amber" : lastLiveSync ? "green" : "gray")}>{!configured ? "Not set up" : lastLiveSync ? "Live" : "Waiting"}</span>
+      </div>
 
       {!configured ? (
         <div className="mb-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-3 text-xs leading-relaxed text-amber-800">
           Not configured yet. Add <code>RESO_ACCESS_TOKEN</code> (the non-expiring access token from ARMLS/Spark) to <code>.env.local</code> — never entered here. The Spark feed&apos;s OAuth key isn&apos;t needed for requests. Only set <code>RESO_API_URL</code> too if ARMLS gives you a different base URL than Spark&apos;s standard one.
         </div>
-      ) : (
-        <p className="mb-4 text-xs leading-relaxed text-muted">
-          Uses <code>RESO_ACCESS_TOKEN</code> set as an environment variable — not entered here.
-        </p>
-      )}
+      ) : null}
 
-      <button onClick={handleSync} disabled={status === "running" || !configured} className={`${btnPrimary} ${off ? "cursor-not-allowed" : ""}`}>
-        {status === "running" ? "Syncing..." : "Sync MLS data"}
+      <button onClick={handleSync} disabled={status === "running" || !configured} title="A full re-pull; live sync keeps it current on its own" className={`${btnSecondary} ${off ? "cursor-not-allowed" : ""}`}>
+        {status === "running" ? "Syncing..." : "Full re-pull"}
       </button>
 
       {message && <div className={`mt-3 text-sm ${status === "error" ? "text-red-700" : status === "done" ? "text-teal-700" : "text-muted"}`}>{message}</div>}
