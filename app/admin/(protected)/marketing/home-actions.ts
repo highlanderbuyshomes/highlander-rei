@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ghlConfig, ghlContactUrl, type GhlUser } from "@/lib/hub/ghl";
+import { loadPipeline, type Opp } from "@/lib/hub/ghl-pipeline";
+import { ghlTeam } from "../pipeline/_ui/bulk-actions";
 import { requireHubAdmin } from "@/lib/hub/auth";
 import { textLines } from "@/lib/hub/text-lines";
 import { buyerRecord, homeLink } from "@/lib/homes/portal";
@@ -152,4 +155,17 @@ export async function setHomeContact(buyerId: string, field: "email" | "phone", 
   await saveBuyer(p.b);
   revalidatePath(PATH);
   return { ok: true, value: sendToOf(p.b, p.rec)[field] };
+}
+
+/** What opens when a buyer's name is clicked: their Buyers pipeline card, same as on the Pipeline. */
+export type BuyerCardData = { opp: Opp; stages: { id: string; name: string }[]; team: GhlUser[]; contactBase: string | null };
+
+export async function buyerCard(contactId: string): Promise<BuyerCardData | { error: string }> {
+  await requireHubAdmin();
+  if (!ghlConfig()) return { error: "Connect GHL in Settings to open their card." };
+  const [res, team] = await Promise.all([loadPipeline("buyers"), ghlTeam()]);
+  if (!res.pipeline) return { error: res.error ?? "Couldn't load the Buyers pipeline." };
+  const opp = res.pipeline.opps.find((o) => o.contactId === contactId);
+  if (!opp) return { error: "They don't have a card on the Buyers pipeline." };
+  return { opp, stages: res.pipeline.stages, team, contactBase: ghlContactUrl("") };
 }

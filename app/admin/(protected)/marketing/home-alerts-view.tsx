@@ -4,10 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill } from "../_ui/look";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
+import { BoardProvider } from "../pipeline/_ui/board-context";
+import { DealCard } from "../pipeline/_ui/pipeline-view";
+import { moveOpportunity } from "../pipeline/_ui/actions";
+import type { BuyerCardData } from "./home-actions";
 import type { NO_EXTRAS } from "@/lib/homes/store";
 
 type Extras = typeof NO_EXTRAS;
-import { clearHomeHearts, homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
+import { buyerCard, clearHomeHearts, homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
@@ -1083,8 +1087,11 @@ export function HomeAlertsView({
   defaultTestTo,
   numbers,
   textFrom,
+  sampleCards,
 }: {
   rows: HomeAlertRow[];
+  /** Playground only: each row's pipeline card as sample data (its server actions never run there). */
+  sampleCards?: Record<string, BuyerCardData>;
   activity: ActivityRow[];
   defaultTestTo: { email: string; phone: string };
   numbers: { number: string; label: string }[];
@@ -1099,6 +1106,21 @@ export function HomeAlertsView({
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [, start] = useTransition();
+  const [deal, setDeal] = useState<BuyerCardData | null>(null);
+  const [clock] = useState(() => Date.now());
+  const openCard = (r: HomeAlertRow) => {
+    const sample = sampleCards?.[r.id];
+    if (sample) return setDeal(sample);
+    const contactId = r.contactId ?? (r.id.startsWith("g:") ? r.id.slice(2) : null);
+    if (!contactId) return setNote({ ok: false, text: `${r.name} isn't linked to a GHL contact.` });
+    setBusy(`${r.id}:card`);
+    start(async () => {
+      const res = await buyerCard(contactId);
+      setBusy(null);
+      if ("error" in res) return setNote({ ok: false, text: res.error });
+      setDeal(res);
+    });
+  };
 
   // Live: pull fresh activity every 30 seconds while this tab is open.
   useEffect(() => {
@@ -1195,6 +1217,26 @@ export function HomeAlertsView({
 
       {note && <div className={note.ok ? okBox : errBox}>{note.text}</div>}
 
+      {deal && (
+        <BoardProvider board="buyers" contactBase={deal.contactBase}>
+          <DealCard
+            key={deal.opp.id}
+            o={deal.opp}
+            now={clock}
+            stages={deal.stages}
+            team={deal.team}
+            onClose={() => {
+              setDeal(null);
+              router.refresh();
+            }}
+            onMove={(stageId) => {
+              setDeal((d) => (d ? { ...d, opp: { ...d.opp, stageId } } : d));
+              moveOpportunity(deal.opp.id, stageId, "buyers").then((r) => r.error && setNote({ ok: false, text: r.error }));
+            }}
+          />
+        </BoardProvider>
+      )}
+
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Buyers */}
         <div className="space-y-3">
@@ -1213,11 +1255,25 @@ export function HomeAlertsView({
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pt-4">
                     <div className="min-w-[11rem] flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="truncate text-sm font-semibold text-ink">{r.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => openCard(r)}
+                          disabled={b("card")}
+                          title={`Open ${r.name}'s card`}
+                          className="truncate text-left text-sm font-semibold text-ink decoration-navy/40 underline-offset-4 hover:text-navy hover:underline disabled:opacity-60"
+                        >
+                          {r.name}
+                        </button>
+                        {b("card") && <span className="h-3 w-3 animate-spin rounded-full border-2 border-navy border-t-transparent" aria-hidden />}
                         {now && (
-                          <span className={pill("green")}>
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-                            On their page now
+                          <span role="status" aria-label="On their page now" title="On their page now" className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500">
+                              <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" />
+                            </span>
                           </span>
                         )}
                       </div>
