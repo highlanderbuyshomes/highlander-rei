@@ -4,7 +4,7 @@
 import { useMemo, useState, useTransition } from "react";
 import type { ColdBoard, ColdContact, ColdEmailLog } from "@/lib/hub/cold-email";
 import { sendColdEmailAction, type SendResult } from "./actions";
-import { btnPrimary, btnSecondary, card, cardTitle, pill, seg, segItem } from "../_ui/look";
+import { btnPrimary, btnSecondary, card, cardTitle, chip, pill } from "../_ui/look";
 
 const MAX = 200;
 const label = "text-xs font-medium text-muted";
@@ -80,9 +80,9 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
         <section className={`${card} p-4 sm:p-5`}>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className={cardTitle}>Write</h2>
-            <div className={`${seg} ml-auto`} role="group" aria-label="Send to">
+            <div className="ml-auto flex gap-1.5" role="group" aria-label="Send to">
               {BOARDS.map(([key, text]) => (
-                <button key={key} onClick={() => switchBoard(key)} aria-pressed={board === key} className={segItem(board === key)}>
+                <button key={key} onClick={() => switchBoard(key)} aria-pressed={board === key} className={chip(board === key)}>
                   {text}
                 </button>
               ))}
@@ -96,9 +96,14 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
             <span className={label}>Message</span>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} className={`${field} resize-y leading-relaxed`} />
           </label>
-          <p className="mt-1.5 text-xs text-muted">
-            Plain text. <code className="rounded bg-canvas px-1 py-0.5 text-ink">{"{first_name}"}</code> becomes each person&apos;s first name (&ldquo;there&rdquo; when unknown). Sent from your GHL email, so replies land in GHL.
-          </p>
+          <button
+            type="button"
+            onClick={() => setBody((b) => `${b}{first_name}`)}
+            title="Fills in each person's first name"
+            className="mt-2 inline-flex h-7 items-center gap-1 rounded-full border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-navy/30 hover:text-navy"
+          >
+            + First name
+          </button>
           {subject.trim() && body.trim() && (
             <div className="mt-4 rounded-lg border border-line bg-canvas/60 p-3 text-sm">
               <div className={label}>Preview</div>
@@ -114,7 +119,13 @@ export function ColdEmailView({ contacts, recent, connected }: { contacts: Recor
             <span className={`text-sm ${over ? "font-medium text-red-600" : "text-muted"}`}>
               {picked.size} picked{over ? ` (max ${MAX})` : ""}
             </span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${noun}`} aria-label="Search recipients" className="ml-auto h-9 w-full rounded-lg border border-line px-3 text-base outline-none focus:border-navy/40 sm:w-56 sm:text-sm" />
+            <div className="relative ml-auto w-full sm:w-56">
+              <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" aria-hidden>
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${noun}`} aria-label="Search recipients" className="h-9 w-full rounded-lg border border-line pl-9 pr-3 text-base outline-none focus:border-navy/40 focus:ring-2 focus:ring-navy/15 sm:text-sm" />
+            </div>
           </div>
           <label className="flex items-center gap-2.5 border-b border-line bg-canvas/50 px-4 py-2 text-sm">
             <input type="checkbox" checked={allShownPicked} onChange={toggleAll} disabled={!shownWithEmail.length} className="h-4 w-4" />

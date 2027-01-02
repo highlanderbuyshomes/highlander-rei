@@ -1154,7 +1154,13 @@ export function HomeAlertsView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} min-w-0 flex-1 sm:max-w-xs`} />
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers" aria-label="Search buyers" className={`${field} pl-9`} />
+        </div>
         <div className="ml-auto flex items-center gap-2">
           {live.length > 0 && (
             <span

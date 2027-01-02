@@ -7,9 +7,11 @@ import { PageHeader, RefreshButton } from "../hub-nav";
 import { BuyerHeaderTools } from "../pipeline/_ui/buyer-header-tools";
 import { CountUp } from "../dashboard/widgets";
 import { removeRevenueDeal, saveRevenueDeal } from "./actions";
-import { btnPrimary, btnSecondary, card, cardTitle, field, pageWide, seg, segItem, statLabel, statValue } from "../_ui/look";
+import { btnPrimary, btnSecondary, card, cardTitle, pageWide, statLabel, statValue } from "../_ui/look";
+import { Menu } from "../dialer/_ui/bits";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+/** Whole dollars unless the amount has cents: $27,500 · $1,234.50 */
+const usd = { format: (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }) };
 const PERIODS: [Period, string][] = [["month", "Month"], ["quarter", "Quarter"], ["year", "Year"]];
 /** Date string -> "Mar 31, 2026" without building a Date from it (no timezone shift). */
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -47,21 +49,22 @@ export function RevenueView({ today, deals }: { now: number; today: string; deal
         <section className={`overflow-hidden ${card}`}>
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
             <h2 className={`${cardTitle} mr-1`}>Revenue</h2>
-            <div className={seg}>
-              {PERIODS.map(([p, label]) => (
-                <button key={p} onClick={() => setPeriod(p)} aria-pressed={period === p} className={segItem(period === p)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year" className={`${field} w-auto pr-8`}>
-              <option value="all">All years</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+            <Menu
+              icon="stages"
+              title="Group by"
+              label={`By ${PERIODS.find(([p]) => p === period)![1].toLowerCase()}`}
+              value={[period]}
+              options={PERIODS.map(([p, label]) => ({ value: p, label }))}
+              onChange={([v]) => setPeriod(v as Period)}
+            />
+            <Menu
+              icon="clock"
+              title="Year"
+              label={year === "all" ? "All years" : year}
+              value={[year]}
+              options={[{ value: "all", label: "All years" }, ...years.map((y) => ({ value: y, label: y }))]}
+              onChange={([v]) => setYear(v)}
+            />
             <button onClick={() => setDraft({})} className={`${btnPrimary} ml-auto`}>
               + Add deal
             </button>
@@ -78,7 +81,7 @@ export function RevenueView({ today, deals }: { now: number; today: string; deal
                       {r.count} {r.count === 1 ? "deal" : "deals"}
                     </span>
                     <span className="ml-auto font-semibold tabular-nums">
-                      <CountUp value={r.total} format="usd" ms={900} />
+                      <CountUp value={r.total} format="usd0" ms={900} />
                     </span>
                   </div>
                   <div className="mt-2 h-1.5 rounded-full bg-ink/[0.05]">
@@ -99,16 +102,20 @@ export function RevenueView({ today, deals }: { now: number; today: string; deal
           ) : (
             <ul className="divide-y divide-line">
               {list.map((d) => (
-                <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm transition-colors hover:bg-canvas/60">
-                  <span className="w-28 shrink-0 text-muted">{nice(d.date)}</span>
-                  <div className="min-w-0 flex-1 basis-48">
+                <li key={d.id} className="group flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-canvas/60">
+                  <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{d.address || "No address"}</div>
-                    {d.note && <div className="truncate text-xs text-muted">{d.note}</div>}
+                    <div className="truncate text-xs text-muted">
+                      {nice(d.date)}
+                      {d.note && ` · ${d.note}`}
+                    </div>
                   </div>
                   <span className="font-semibold tabular-nums">{usd.format(d.amount)}</span>
-                  <span className="flex gap-1">
-                    <button onClick={() => setDraft({ edit: d })} className="rounded-md px-2 py-1 text-muted hover:bg-canvas hover:text-ink">
-                      Edit
+                  <span className="flex sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                    <button onClick={() => setDraft({ edit: d })} title="Edit" aria-label="Edit deal" className={rowIcon}>
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M15.5 4.5 19.5 8.5 9 19H5v-4Z" />
+                      </svg>
                     </button>
                     <DeleteButton id={d.id} />
                   </span>
@@ -123,12 +130,14 @@ export function RevenueView({ today, deals }: { now: number; today: string; deal
   );
 }
 
+const rowIcon = "grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink";
+
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className={`${card} px-4 py-4`}>
       <div className={statLabel}>{label}</div>
       <div className={`${statValue} max-sm:text-xl`}>
-        <CountUp value={value} format="usd" />
+        <CountUp value={value} format="usd0" />
       </div>
     </div>
   );
@@ -140,9 +149,13 @@ function DeleteButton({ id }: { id: string }) {
     <button
       disabled={pending}
       onClick={() => confirm("Delete this deal?") && start(() => removeRevenueDeal(id))}
-      className="rounded-md px-2 py-1 text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+      title="Delete"
+      aria-label="Delete deal"
+      className={`${rowIcon} hover:!bg-red-50 hover:!text-red-600 disabled:opacity-50`}
     >
-      Delete
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+      </svg>
     </button>
   );
 }
