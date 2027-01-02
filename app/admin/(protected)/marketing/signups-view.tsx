@@ -37,8 +37,17 @@ export function SignupsView({ signups }: { signups: Signup[] }) {
         <h2 className={cardTitle}>Website signups</h2>
         <span className={pill("gray")}>{signups.length}</span>
         <div className="ml-auto flex w-full gap-2 sm:w-auto">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search signups" className="h-9 min-w-0 flex-1 rounded-lg border border-line px-3 text-base outline-none focus:border-navy/40 sm:w-56 sm:text-sm" />
+          <div className="relative min-w-0 flex-1 sm:w-56">
+              <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" aria-hidden>
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search signups" aria-label="Search signups" className="h-9 w-full rounded-lg border border-line pl-9 pr-3 text-base outline-none focus:border-navy/40 focus:ring-2 focus:ring-navy/15 sm:text-sm" />
+          </div>
           <button onClick={exportCsv} disabled={!shown.length} className={btnSecondary}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />
+            </svg>
             Export CSV
           </button>
         </div>
