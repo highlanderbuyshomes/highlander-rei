@@ -219,7 +219,7 @@ export async function dropMirrorOpp(oppId: string, board: BoardKey) {
 }
 
 /** A card's stage or status changed from the Control Center: record it now (GHL's search lags behind writes). */
-export async function patchMirrorOpp(oppId: string, patch: { stageId?: string; status?: string }, board: BoardKey = "buyers") {
+export async function patchMirrorOpp(oppId: string, patch: { stageId?: string; status?: string; name?: string }, board: BoardKey = "buyers") {
   if (!oppId) return;
   await ensureSchema();
   await sql`UPDATE ${tbl(board)} SET opp = opp || ${JSON.stringify(patch)}::jsonb, updated_at = ${Date.now()} WHERE opp->>'id' = ${oppId}`;

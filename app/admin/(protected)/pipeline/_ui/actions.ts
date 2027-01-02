@@ -35,7 +35,7 @@ import {
 } from "@/lib/hub/ghl";
 import { ghlRowId, syncGhlContact, syncGhlInbox } from "@/lib/hub/ghl-inbox";
 import { buyerRecord, cardOf, contactOfOpp, dropMirrorOpp, ensureGhlContact, homeStage, patchMirrorContactTags, patchMirrorOpp, refreshGhlBuyers, setMirrorCard, syncGhlBuyers } from "@/lib/hub/ghl-buyers";
-import { contactSheet, findContact, knownCities, loadPipeline, moveContactToBoard, moveOpp, placeContact, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
+import { contactSheet, findContact, knownCities, loadPipeline, moveContactToBoard, moveOpp, placeContact, setOppName, vipStageId, type Opp } from "@/lib/hub/ghl-pipeline";
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { notifyMove } from "@/lib/hub/move-alert";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
@@ -371,6 +371,20 @@ export async function moveOpportunity(id: string, stageId: string, board: BoardK
   }
 }
 
+/** Rename a card in GHL (a seller's property address), and on the board now. */
+export async function renameOpportunity(id: string, name: string, board: BoardKey = "buyers"): Promise<Result> {
+  await requireHubAdmin();
+  const next = name.trim();
+  if (!next) return { error: "Enter an address" };
+  try {
+    await setOppName(id, next);
+    await patchMirrorOpp(id, { name: next }, board);
+    revalidateBoards();
+    return {};
+  } catch (e) {
+    return failed(e);
+  }
+}
 
 export async function addOpportunityNote(contactId: string, body: string): Promise<Result & { note?: GhlNote }> {
   await requireHubAdmin();
