@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { btnSecondary, card, cardTitle, pill } from "../_ui/look";
+import { btnSecondary, card, pill } from "../_ui/look";
+import { CardHead, Icon } from "./SettingsIcon";
 
 type SyncResult = {
   fetched: number;
@@ -126,22 +127,21 @@ export default function ResoSyncPanel({ configured, lastLiveSync }: { configured
   const off = status === "running" || !configured;
   return (
     <div className={`${card} p-5 sm:p-6`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className={cardTitle}>ARMLS RESO Web API</h2>
-          <p className="mt-0.5 text-xs text-muted">Live sync every 10 min · {lastLiveSync ? `last ran ${ago(lastLiveSync)}` : "hasn't run yet"}</p>
-        </div>
-        <span className={pill(!configured ? "amber" : lastLiveSync ? "green" : "gray")}>{!configured ? "Not set up" : lastLiveSync ? "Live" : "Waiting"}</span>
+      <div className="mb-4">
+        <CardHead icon="sync" title="ARMLS">
+          <span className={pill(!configured ? "amber" : lastLiveSync ? "green" : "gray")}>{!configured ? "Not set up" : lastLiveSync ? `Live · ${ago(lastLiveSync)}` : "Waiting"}</span>
+        </CardHead>
       </div>
 
       {!configured ? (
         <div className="mb-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3.5 py-3 text-xs leading-relaxed text-amber-800">
-          Not configured yet. Add <code>RESO_ACCESS_TOKEN</code> (the non-expiring access token from ARMLS/Spark) to <code>.env.local</code> — never entered here. The Spark feed&apos;s OAuth key isn&apos;t needed for requests. Only set <code>RESO_API_URL</code> too if ARMLS gives you a different base URL than Spark&apos;s standard one.
+          Needs <code>RESO_ACCESS_TOKEN</code> in the environment.
         </div>
       ) : null}
 
       <button onClick={handleSync} disabled={status === "running" || !configured} title="A full re-pull; live sync keeps it current on its own" className={`${btnSecondary} ${off ? "cursor-not-allowed" : ""}`}>
-        {status === "running" ? "Syncing..." : "Full re-pull"}
+        <Icon name="sync" className={`h-4 w-4 text-muted ${status === "running" ? "animate-spin" : ""}`} />
+        {status === "running" ? "Syncing…" : "Full re-pull"}
       </button>
 
       {message && <div className={`mt-3 text-sm ${status === "error" ? "text-red-700" : status === "done" ? "text-teal-700" : "text-muted"}`}>{message}</div>}

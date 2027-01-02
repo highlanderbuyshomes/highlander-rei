@@ -1,10 +1,11 @@
 import type { ArvAccuracySummary, ErrorStats } from "@/lib/search/backtest";
 import { addArvSample, deleteArvSample, runArvAccuracy } from "./actions";
 import RunButton from "./RunButton";
-import { btnPrimary, card as baseCard, cardTitle, field, fieldLabel } from "../_ui/look";
+import { btnPrimary, card as baseCard, field, fieldLabel, pill } from "../_ui/look";
+import FieldMenu from "./FieldMenu";
+import { CardHead, Icon, rowBtn } from "./SettingsIcon";
 
 const card = `${baseCard} mb-4 p-5 sm:p-6`;
-const heading = cardTitle;
 const muted = "text-xs text-muted";
 const th = "border-b border-line px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted";
 const td = "border-b border-line px-2 py-2 text-sm text-ink";
@@ -23,12 +24,11 @@ export default function ArvAccuracyPanel({ run, samples }: { run: { createdAt: D
   const bySample = new Map(s?.samples.map((r) => [r.id, r]));
   return <>
     <div className={card}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <h2 className={heading}>ARV accuracy</h2>
-          <div className={muted}>{run ? `Last run ${run.createdAt.toLocaleString("en-US", { timeZone: "America/Phoenix", dateStyle: "medium", timeStyle: "short" })} · weekly` : "Not run yet"}</div>
-        </div>
-        <form action={runArvAccuracy}><RunButton /></form>
+      <div className="mb-4">
+        <CardHead icon="target" title="ARV accuracy">
+          <span className={`hidden sm:inline-flex ${pill("gray")}`}>{run ? run.createdAt.toLocaleDateString("en-US", { timeZone: "America/Phoenix", month: "short", day: "numeric" }) : "Not run"}</span>
+          <form action={runArvAccuracy}><RunButton /></form>
+        </CardHead>
       </div>
       {s && <>
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
@@ -47,14 +47,13 @@ export default function ArvAccuracyPanel({ run, samples }: { run: { createdAt: D
           ))}</tbody>
         </table></div>
         <div className={`${muted} mt-3`} title="Accepted offers, price unknown until close — context only, never counted or used to tune">
-          Pending flips (supporting, not counted): ARV {signed(s.pending.under700?.bias ?? null)} vs asking under $700k ({s.pending.under700?.n ?? 0}), {signed(s.pending.over700?.bias ?? null)} at $700k+ ({s.pending.over700?.n ?? 0})
+          Pending flips: {signed(s.pending.under700?.bias ?? null)} under $700k ({s.pending.under700?.n ?? 0}) · {signed(s.pending.over700?.bias ?? null)} at $700k+ ({s.pending.over700?.n ?? 0})
         </div>
       </>}
     </div>
 
     <div className={card}>
-      <h2 className={`${heading} mb-1`}>Samples</h2>
-      <div className={`${muted} mb-3`}>Remodeled → ARV · clean → as-is · pending = supporting only</div>
+      <div className="mb-3"><CardHead icon="list" title="Samples" /></div>
       <div className="mb-5 overflow-x-auto"><table className="w-full border-collapse">
         <thead><tr><th className={th}>Property</th><th className={th}>Actual</th><th className={th}>Ours</th><th className={th}>Miss</th><th className={th} /></tr></thead>
         <tbody>{samples.map((x) => {
@@ -65,11 +64,11 @@ export default function ArvAccuracyPanel({ run, samples }: { run: { createdAt: D
             <td className={td}>{money(x.price)}{x.priceHigh ? `–${money(x.priceHigh)}` : ""}</td>
             <td className={td}>{r ? `${money(r.estimate)}${r.rangePct ? ` ±${r.rangePct}%` : ""}` : "next run"}</td>
             <td className={td}>{r ? signed(r.missPct) : "—"}</td>
-            <td className={td}><form action={deleteArvSample}><input type="hidden" name="id" value={x.id} /><button type="submit" aria-label={`Remove ${x.address}`} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-red-50 hover:text-red-600">×</button></form></td>
+            <td className={td}><form action={deleteArvSample}><input type="hidden" name="id" value={x.id} /><button type="submit" aria-label={`Remove ${x.address}`} title="Remove" className={`${rowBtn} hover:!bg-red-50 hover:!text-red-600`}><Icon name="trash" /></button></form></td>
           </tr>;
         })}</tbody>
       </table></div>
-      <form action={addArvSample} className="grid grid-cols-[2fr_1fr] gap-2.5">
+      <form action={addArvSample} className="grid grid-cols-1 gap-2.5 sm:grid-cols-[2fr_1fr]">
         <div><label className={label}>Street address</label><input name="address" required placeholder="4241 N 82nd Dr" className={input} /></div>
         <div><label className={label}>ZIP</label><input name="zip" required inputMode="numeric" pattern="\d{5}" className={input} /></div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -78,11 +77,11 @@ export default function ArvAccuracyPanel({ run, samples }: { run: { createdAt: D
         </div>
         <div><label className={label}>Date</label><input name="date" type="date" className={input} /></div>
         <div className="grid grid-cols-2 gap-2.5">
-          <div><label className={label}>Status</label><select name="status" className={input}><option value="sold">Sold</option><option value="pending">Pending</option></select></div>
-          <div><label className={label}>Condition</label><select name="condition" className={input}><option value="remodeled">Remodeled</option><option value="clean">Clean</option></select></div>
+          <div><span className={label}>Status</span><FieldMenu name="status" label="Status" options={[{ value: "sold", label: "Sold" }, { value: "pending", label: "Pending" }]} /></div>
+          <div><span className={label}>Condition</span><FieldMenu name="condition" label="Condition" options={[{ value: "remodeled", label: "Remodeled" }, { value: "clean", label: "Clean" }]} /></div>
         </div>
         <div><label className={label}>Note</label><input name="note" className={input} /></div>
-        <div className="col-span-full flex justify-end pt-1"><button type="submit" className={btnPrimary}>Add sample</button></div>
+        <div className="col-span-full flex justify-end pt-1"><button type="submit" className={btnPrimary}><Icon name="plus" className="h-4 w-4" />Add</button></div>
       </form>
     </div>
   </>;

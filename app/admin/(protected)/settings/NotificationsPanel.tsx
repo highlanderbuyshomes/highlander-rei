@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import AlertsCard from "./AlertsCard";
 import { saveNotifyPrefs } from "./notify-actions";
 import { NOTIFY_KINDS, NOTIFY_LABELS, type NotifyKind, type NotifyPrefs } from "@/lib/hub/notify-prefs";
-import { card, cardTitle, chip, errBox } from "../_ui/look";
+import { card, chip, errBox } from "../_ui/look";
+import { CardHead, Icon } from "./SettingsIcon";
 
 /** Settings → Notifications: turn on alerts for this device, then pick which alerts you get. */
 export default function NotificationsPanel({ prefs: initial, cell }: { prefs: NotifyPrefs; cell: string | null }) {
@@ -31,34 +32,29 @@ export default function NotificationsPanel({ prefs: initial, cell }: { prefs: No
       <AlertsCard />
 
       <section className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
-        <div>
-          <h2 className={cardTitle}>What to alert me about</h2>
-          <p className="mt-1 text-xs text-muted">Tap to turn each one on or off. It saves right away, for every device you turned alerts on.</p>
-        </div>
+        <CardHead icon="list" title="Alert me about" />
         {err && <div className={errBox}>{err}</div>}
         <ul className="divide-y divide-line rounded-lg border border-line">
           {NOTIFY_KINDS.map((k) => (
-            <li key={k} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-ink">{NOTIFY_LABELS[k].title}</div>
-                <div className="text-xs text-muted">{NOTIFY_LABELS[k].hint}</div>
+            <li key={k} className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <div className="min-w-0 text-sm font-medium text-ink" title={NOTIFY_LABELS[k].hint}>
+                {NOTIFY_LABELS[k].title}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" className={chip(prefs.push[k])} aria-pressed={prefs.push[k]} onClick={() => setPush(k, !prefs.push[k])}>
-                  {prefs.push[k] ? "✓ Phone alert" : "Phone alert off"}
-                </button>
                 {k === "text" && (
-                  <button type="button" className={chip(prefs.forwardTexts)} aria-pressed={prefs.forwardTexts} onClick={() => save({ ...prefs, forwardTexts: !prefs.forwardTexts })}>
-                    {prefs.forwardTexts ? "✓ Forward to my cell" : "Forwarding off"}
+                  <button type="button" className={chip(prefs.forwardTexts)} aria-pressed={prefs.forwardTexts} onClick={() => save({ ...prefs, forwardTexts: !prefs.forwardTexts })} title={cell ? "Forward to your cell" : "Save your cell in Phone Numbers first"}>
+                    <Icon name="forward" className="h-3.5 w-3.5" />
+                    To my cell
                   </button>
                 )}
+                <button type="button" className={chip(prefs.push[k])} aria-pressed={prefs.push[k]} onClick={() => setPush(k, !prefs.push[k])}>
+                  <Icon name="bell" className="h-3.5 w-3.5" />
+                  Alert
+                </button>
               </div>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted">
-          {cell ? "Forwarded texts and heart texts go to the cell saved in Phone Numbers." : "Save your cell in Phone Numbers to get texts forwarded."} Calls to Highlander numbers always ring that cell.
-        </p>
       </section>
     </div>
   );

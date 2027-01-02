@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { sendTestAlert } from "./alert-actions";
-import { btnPrimary, btnSecondary, card, cardTitle, errBox, okBox } from "../_ui/look";
+import { btnPrimary, btnSecondary, card, errBox, okBox, pill } from "../_ui/look";
+import { CardHead, Icon } from "./SettingsIcon";
 
 type State = "loading" | "unsupported" | "install" | "blocked" | "off" | "on";
 
@@ -78,11 +79,10 @@ export default function AlertsCard() {
 
   return (
     <section className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
-      <div>
-        <h2 className={cardTitle}>Phone alerts</h2>
-        <p className="mt-1 text-xs text-muted">Missed calls, texts and new leads pop up on this device like any app. Tap one to open it in Highlander.</p>
-      </div>
-      {state === "loading" && <p className="text-xs text-muted">Checking this device…</p>}
+      <CardHead icon="bell" title="Phone alerts">
+        {state === "on" && <span className={pill("green")}>On for this device</span>}
+      </CardHead>
+      {state === "loading" && <p className="text-xs text-muted">Checking…</p>}
       {state === "install" && (
         <p className="rounded-lg border border-line bg-[var(--hl-accent-soft)] px-4 py-3 text-xs leading-relaxed text-ink">
           On iPhone, tap <span className="font-semibold">Share</span> → <span className="font-semibold">Add to Home Screen</span>, then open Highlander from your Home Screen and come back here.
@@ -91,20 +91,20 @@ export default function AlertsCard() {
       {state === "unsupported" && <p className="text-xs text-muted">This browser can&apos;t show alerts. Try Chrome, Edge or Safari, or Highlander from your Home Screen.</p>}
       {state === "blocked" && <p className="text-xs text-muted">Alerts are blocked for Highlander. Allow notifications for this site in your phone or browser settings, then reload.</p>}
       {state === "off" && (
-        <div>
+        <div className="flex justify-end">
           <button type="button" className={btnPrimary} onClick={turnOn} disabled={pending}>
-            {pending ? "Turning on…" : "Turn on phone alerts"}
+            <Icon name="bell" className="h-4 w-4" />
+            {pending ? "Turning on…" : "Turn on"}
           </button>
         </div>
       )}
       {state === "on" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-ink">Phone alerts are on for this device.</span>
-          <button type="button" className={btnPrimary} onClick={test} disabled={pending}>
-            Send test alert
-          </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <button type="button" className={btnSecondary} onClick={turnOff} disabled={pending}>
             Turn off
+          </button>
+          <button type="button" className={btnPrimary} onClick={test} disabled={pending}>
+            Send test
           </button>
         </div>
       )}

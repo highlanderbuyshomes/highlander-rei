@@ -12,7 +12,7 @@ export default function RoleMenu({ name, value, label }: { name: string; value: 
   return (
     <>
       <input type="hidden" name={name} value={v} />
-      <Menu title={label} label={OPTIONS.find((o) => o.value === v)?.label ?? "Anyone"} options={OPTIONS} value={[v]} onChange={([x]) => setV(x ?? "")} align="right" className="w-full" />
+      <Menu icon="users" title={label} label={OPTIONS.find((o) => o.value === v)?.label ?? "Anyone"} options={OPTIONS} value={[v]} onChange={([x]) => setV(x ?? "")} align="right" className="w-full" />
     </>
   );
 }
