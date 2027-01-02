@@ -404,29 +404,15 @@ export function BuyersView({
         <section
           className={`flex min-h-0 w-full flex-col border-line bg-white md:w-[300px] md:shrink-0 lg:w-[320px] md:rounded-xl md:border md:shadow-sm ${open ? "max-md:hidden" : ""}`}
         >
-          <div className="flex items-center gap-1 px-4 pt-3">
-            <h1 className="flex-1 text-[28px] font-bold leading-tight tracking-tight md:text-lg md:font-semibold">Inbox</h1>
-            <Chip on={positiveOnly} onClick={togglePositive} dot="bg-teal-500">
-              Positive
-            </Chip>
-            <button
-              onClick={() => setOldestFirst((x) => !x)}
-              title={oldestFirst ? "Oldest first" : "Newest first"}
-              aria-label="Sort"
-              className={`rounded-md p-1.5 hover:bg-canvas ${oldestFirst ? "text-navy" : "text-muted"}`}
-            >
-              <Icon d={I.sort} />
-            </button>
-          </div>
-
-          <div className="px-3 pt-2">
-            <label className="flex h-9 items-center gap-2 rounded-lg bg-canvas px-2.5 text-sm ring-1 ring-line focus-within:bg-white focus-within:ring-navy/40">
+          <div className="flex items-center gap-1.5 px-3 pt-3">
+            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink/[0.045] px-3 text-sm transition-colors focus-within:bg-white focus-within:ring-1 focus-within:ring-line">
               <Icon d={I.search} className="h-4 w-4 shrink-0 text-muted" />
               <input
                 value={msgQ}
                 onChange={(e) => setMsgQ(e.target.value)}
-                placeholder="Search name, phone or message"
-                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
+                placeholder="Search"
+                aria-label="Search name, phone or message"
+                className="field-bare min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
               />
               {msgQ && (
                 <button onClick={() => setMsgQ("")} aria-label="Clear search" className="text-muted hover:text-ink">
@@ -434,6 +420,17 @@ export function BuyersView({
                 </button>
               )}
             </label>
+            <Chip on={positiveOnly} onClick={togglePositive} dot="bg-teal-500">
+              Positive
+            </Chip>
+            <button
+              onClick={() => setOldestFirst((x) => !x)}
+              title={oldestFirst ? "Oldest first" : "Newest first"}
+              aria-label={oldestFirst ? "Sorted oldest first" : "Sorted newest first"}
+              className={`grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-canvas ${oldestFirst ? "text-navy" : "text-muted"}`}
+            >
+              <Icon d={I.sort} />
+            </button>
           </div>
 
           <div className={`grid grid-cols-3 border-b border-line px-2 pt-2 ${kw ? "opacity-40" : ""}`}>
@@ -471,20 +468,15 @@ export function BuyersView({
                     onClick={() => select(r)}
                     onKeyDown={(e) => e.key === "Enter" && select(r)}
                     className={`group cursor-pointer rounded-lg border px-3 py-2.5 transition-colors ${
-                      on ? "border-navy/30 bg-navy/[0.04]" : "border-transparent hover:bg-canvas"
+                      on ? "border-transparent bg-navy/[0.07]" : "border-transparent hover:bg-canvas"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="relative shrink-0">
-                        <Avatar name={r.name} size="h-9 w-9 text-xs" />
-                        <span className="absolute -bottom-1 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-white text-navy ring-1 ring-line" title="Text">
-                          <Icon d={I.chat} className="h-3 w-3" />
-                        </span>
-                      </div>
+                      <Avatar name={r.name} size="h-9 w-9 shrink-0 text-xs" />
                       <span className={`min-w-0 flex-1 truncate text-[15px] ${r.unread ? "font-semibold text-ink" : "font-medium"}`}>{r.name}</span>
-                      <span className="shrink-0 text-xs text-muted">{timeLabel(r.lastAt, now)}</span>
+                      <span className={`shrink-0 text-xs tabular-nums ${r.unread ? "font-medium text-navy" : "text-muted"}`}>{timeLabel(r.lastAt, now)}</span>
                       {r.unread > 0 ? (
-                        <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded bg-navy px-1 text-[11px] font-semibold text-white" title={`${r.unread} unread`}>
+                        <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-navy px-1.5 text-[11px] font-semibold tabular-nums text-white" title={`${r.unread} unread`}>
                           {r.unread}
                         </span>
                       ) : (
