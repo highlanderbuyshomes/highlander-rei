@@ -455,7 +455,7 @@ export function PipelineView({
               }
             />
           </div>
-          <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 sm:px-6 md:snap-none">
+          <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-[calc(1rem+var(--sab,0px))] sm:px-6 md:snap-none">
             {pipeline.stages.map((s) => {
               const cards = shown.filter((o) => o.stageId === s.id);
               const waiting = cards.filter((o) => o.needsReply).length;
@@ -1182,7 +1182,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
           ) : (
             <Bubbles messages={messages} now={now} onRetry={retry} name={o.contactName} empty={<div className="py-16 text-center text-sm text-muted">{card ? "No texts yet" : "Loading…"}</div>} />
           )}
-          <div className="shrink-0 border-t border-line px-3 pb-[max(0.75rem,var(--sab))] pt-3">
+          <div className="shrink-0 border-t border-line px-3 pb-[calc(0.5rem+var(--sab))] pt-3">
             {card?.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
             {o.phone && textFrom.chip}
             {o.phone ? <Composer onSend={send} placeholder={`Send SMS to ${fmtPhone(o.phone)}`} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}

@@ -11,7 +11,9 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#0f1d16" };
+// cover: lets iPhone report the home-bar and notch insets, so text boxes and bars pad above the home bar
+// (without it the inset reads 0 and the Inbox text box sits under the home bar in the installed app).
+export const viewport: Viewport = { themeColor: "#0f1d16", viewportFit: "cover" };
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return <div className={`hl-admin ${sans.variable} ${serif.variable}`}>{children}</div>;
