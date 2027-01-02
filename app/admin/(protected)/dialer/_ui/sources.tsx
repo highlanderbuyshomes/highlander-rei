@@ -22,7 +22,7 @@ import {
   type SmartList,
   type TagRule,
 } from "@/lib/hub/dialer";
-import { btnDanger, btnPrimary, btnSecondary, card, field, fieldLabel, pill, seg, segItem, th } from "../../_ui/look";
+import { btnDanger, btnPrimary, btnSecondary, card, chip, field, fieldLabel, pill, th } from "../../_ui/look";
 import { GhlNotice } from "../../pipeline/_ui/ghl-notice";
 import { deleteSmartList, deleteUploadedList, loadGhlTags, loadPipelineSource, loadUploadedList, saveSmartList, saveUploadedList, searchGhlByTags, setUploadedListBoard } from "../actions";
 import { Menu, Svg, TagPicker } from "./bits";
@@ -59,7 +59,7 @@ const toolsSlot = "flex items-center gap-2 max-sm:w-full sm:ml-auto";
 
 export type PipelineSeed = { board: BoardKey; stages: { id: string; name: string }[]; contacts: DialContact[]; picked?: string[] };
 
-export function PipelinePanel({ seed, onLoaded, onError, tools }: { seed?: PipelineSeed; onLoaded: Report; onError: Fail; tools: React.ReactNode }) {
+export function PipelinePanel({ seed, onLoaded, onError, tools, lead }: { seed?: PipelineSeed; onLoaded: Report; onError: Fail; tools: React.ReactNode; lead?: React.ReactNode }) {
   const [board, setBoard] = useState<BoardKey>(seed?.board ?? "sellers");
   const [data, setData] = useState<{ board: BoardKey; stages: { id: string; name: string }[]; contacts: DialContact[] } | null>(seed ?? null);
   const [picked, setPicked] = useState<string[]>(seed?.picked ?? []);
@@ -88,6 +88,7 @@ export function PipelinePanel({ seed, onLoaded, onError, tools }: { seed?: Pipel
   const names = stages.filter((s) => picked.includes(s.id)).map((s) => s.name);
   return (
     <div className={toolbar}>
+      {lead}
       <Menu
         icon="board"
         title="Board"
@@ -123,7 +124,7 @@ export function PipelinePanel({ seed, onLoaded, onError, tools }: { seed?: Pipel
 
 export type UploadSeed = { fileName: string; text: string };
 
-export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tools }: { lists: ListInfo[]; seed?: UploadSeed; onLoaded: Report; onError: Fail; tools: React.ReactNode }) {
+export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tools, lead }: { lists: ListInfo[]; seed?: UploadSeed; onLoaded: Report; onError: Fail; tools: React.ReactNode; lead?: React.ReactNode }) {
   const [lists, setLists] = useState(initialLists);
   const [picked, setPicked] = useState<string | null>(null);
   const [file, setFile] = useState<{ name: string; rows: string[][]; map: ColumnMap; phones: number[]; listName: string; board?: BoardKey } | null>(() => (seed ? fromText(seed.fileName, seed.text) : null));
@@ -217,6 +218,7 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
   return (
     <div className="flex flex-col gap-4">
       <div className={toolbar}>
+        {lead}
         <Menu
           icon="list"
           title="List"
@@ -272,9 +274,9 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
 
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
             <span className={`text-xs font-medium ${file.board ? "text-muted" : "text-amber-700"}`}>Who&apos;s on this list?</span>
-            <div className={`${seg} no-scrollbar max-w-full overflow-x-auto`} role="radiogroup" aria-label="Who's on this list">
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Who's on this list">
               {DIAL_BOARDS.map((k) => (
-                <button key={k} type="button" role="radio" aria-checked={file.board === k} className={segItem(file.board === k)} onClick={() => setFile({ ...file, board: k })}>
+                <button key={k} type="button" role="radio" aria-checked={file.board === k} className={chip(file.board === k)} onClick={() => setFile({ ...file, board: k })}>
                   {boardOf(k).label}
                 </button>
               ))}
@@ -474,6 +476,7 @@ export function GhlPanel({
   onLoaded,
   onError,
   tools,
+  lead,
 }: {
   connected: boolean;
   smartLists: SmartList[];
@@ -481,6 +484,7 @@ export function GhlPanel({
   onLoaded: Report;
   onError: Fail;
   tools: React.ReactNode;
+  lead?: React.ReactNode;
 }) {
   const [presets, setPresets] = useState(initial);
   const [tags, setTags] = useState<string[] | null>(seed?.tags ?? null);
@@ -506,7 +510,13 @@ export function GhlPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!connected) return <GhlNotice status={{ connected: false, error: null }} what="GHL contacts" />;
+  if (!connected)
+    return (
+      <div className="flex flex-col gap-4">
+        {lead && <div className={toolbar}>{lead}</div>}
+        <GhlNotice status={{ connected: false, error: null }} what="GHL contacts" />
+      </div>
+    );
 
   function load(r: TagRule, label: string, key: string) {
     setLoaded(null);
@@ -571,6 +581,7 @@ export function GhlPanel({
   return (
     <div className="flex flex-col gap-4">
       <div className={toolbar}>
+        {lead}
         <Menu
           icon="tag"
           title="Smart list"

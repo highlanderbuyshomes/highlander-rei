@@ -10,7 +10,7 @@ import type { DialListing } from "@/lib/hub/dial-listing";
 import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
 import { buildQueue, type DialContact, type ListInfo, type Outcome, type SmartList } from "@/lib/hub/dialer";
 import { PageHeader } from "../../hub-nav";
-import { btnPrimary, card, cardTitle, pageWide, subTab, th } from "../../_ui/look";
+import { btnPrimary, card, cardTitle, pageWide, th } from "../../_ui/look";
 import { BoardProvider } from "../../pipeline/_ui/board-context";
 import { dialerBuyers } from "../../pipeline/_ui/dialer-actions";
 import { Menu, Toasts, type Toast } from "./bits";
@@ -111,21 +111,16 @@ export function DialerView({
     setOpen({ board, buyers, listings, recentDays: skipDays });
   }
 
-  const header = (
-    <PageHeader
-      active="dialer"
-      title="Dialer"
-      tabs={
-        <div className="px-4 sm:px-6 lg:px-8">
-          <nav aria-label="Call list source" className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]">
-            {SOURCES.map((s) => (
-              <button key={s.key} type="button" aria-current={source === s.key ? "page" : undefined} onClick={() => setSource(s.key)} className={subTab(source === s.key)}>
-                {s.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-      }
+  const header = <PageHeader active="dialer" title="Dialer" />;
+  // Where the call list comes from: the first dropdown of the toolbar row (no separate tab row).
+  const sourceMenu = (
+    <Menu
+      icon="phone"
+      title="Call list from"
+      label={SOURCES.find((s) => s.key === source)?.label ?? "Pipeline"}
+      value={[source]}
+      options={SOURCES.map((s) => ({ value: s.key, label: s.label }))}
+      onChange={([v]) => setSource(v as SourceKind)}
     />
   );
 
@@ -159,13 +154,13 @@ export function DialerView({
       {header}
       <main className={`${pageWide} flex flex-col gap-4`}>
         <div hidden={source !== "pipeline"}>
-          <PipelinePanel seed={seed?.pipeline} onLoaded={report.pipeline} onError={onError} tools={source === "pipeline" && tools} />
+          <PipelinePanel seed={seed?.pipeline} onLoaded={report.pipeline} onError={onError} tools={source === "pipeline" && tools} lead={source === "pipeline" && sourceMenu} />
         </div>
         <div hidden={source !== "upload"}>
-          <UploadPanel lists={lists} seed={seed?.upload} onLoaded={report.upload} onError={onError} tools={source === "upload" && tools} />
+          <UploadPanel lists={lists} seed={seed?.upload} onLoaded={report.upload} onError={onError} tools={source === "upload" && tools} lead={source === "upload" && sourceMenu} />
         </div>
         <div hidden={source !== "ghl"}>
-          <GhlPanel connected={ghlConnected} smartLists={smartLists} seed={seed?.ghl} onLoaded={report.ghl} onError={onError} tools={source === "ghl" && tools} />
+          <GhlPanel connected={ghlConnected} smartLists={smartLists} seed={seed?.ghl} onLoaded={report.ghl} onError={onError} tools={source === "ghl" && tools} lead={source === "ghl" && sourceMenu} />
         </div>
 
         {q && cand && (

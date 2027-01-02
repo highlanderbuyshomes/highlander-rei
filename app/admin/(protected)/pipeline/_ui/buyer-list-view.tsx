@@ -387,7 +387,8 @@ export function BuyerListView({
   const cols = LIST_COLUMNS[board.key];
   const stageName = new Map(stages.map((s) => [s.id, s.name]));
   const cell = (c: string, b: DirectoryBuyer): React.ReactNode => {
-    const dash = <span className="text-muted">—</span>;
+    // Empty cells return nothing: a dash on desktop, left out of the phone card.
+    const dash = null;
     const market = [...b.cities, ...b.counties.map((x) => `${x} Co.`), ...b.states].slice(0, 3).join(" · ");
     switch (c) {
       case "Property": {
@@ -633,8 +634,12 @@ export function BuyerListView({
                             </div>
                             <div className="truncate text-xs text-muted">
                               <ContactLink b={b} show={b.company ? person(b) : b.contact} />
-                              {(b.company ? person(b) : b.contact) && market ? " · " : ""}
-                              {market || (!(b.company ? person(b) : b.contact) ? "\u00a0" : "")}
+                              {/* Areas repeat here only on phones, or when the board has no Areas column. */}
+                              <span className={cols.includes("Areas") ? "sm:hidden" : ""}>
+                                {(b.company ? person(b) : b.contact) && market ? " · " : ""}
+                                {market}
+                              </span>
+                              {!(b.company ? person(b) : b.contact) && !market ? "\u00a0" : ""}
                             </div>
                           </div>
                         </div>
@@ -683,11 +688,20 @@ export function BuyerListView({
                         </>
                       )}
                       {board.key !== "investors" &&
-                        cols.map((c) => (
-                          <td key={c} data-label={c} className="max-w-[260px] px-2 py-3 max-sm:!pl-[34px]">
-                            {cell(c, b)}
-                          </td>
-                        ))}
+                        cols.map((c) => {
+                          const v = cell(c, b);
+                          // The first cell the phone card shows lines up with the contact lines under it.
+                          const first = c === cols.find((x) => x !== "Areas" && cell(x, b) != null);
+                          return (
+                            <td
+                              key={c}
+                              data-label={c}
+                              className={`max-w-[260px] px-2 py-3 ${first ? "max-sm:!pl-[34px]" : ""} ${v == null || c === "Areas" ? "max-sm:hidden" : ""} ${c === "Added" ? "max-sm:text-xs" : ""}`}
+                            >
+                              {v ?? <span className="text-muted">—</span>}
+                            </td>
+                          );
+                        })}
                       <td className="px-2 py-3 max-sm:basis-full max-sm:!pl-[34px]">
                         <div className="space-y-0.5 text-xs">
                           {b.phone && (
