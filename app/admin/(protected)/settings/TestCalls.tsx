@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { phone as fmtNumber } from "@/lib/hub/format";
-import { btnSecondary, card, cardTitle, field } from "../_ui/look";
+import { btnSecondary, card, field } from "../_ui/look";
+import { CardHead, Icon } from "./SettingsIcon";
 import { testCall } from "./number-actions";
 
 type Result = { tone: "ok" | "err"; text: string };
@@ -18,37 +19,37 @@ export default function TestCalls({ numbers, defaultTo }: { numbers: { number: s
     setBusy(from);
     start(async () => {
       const r = await testCall(from, to).catch(() => ({ error: "Couldn't start the call." }));
-      setResults((m) => ({ ...m, [from]: "error" in r ? { tone: "err", text: r.error } : { tone: "ok", text: `Calling ${to}. Pick up and you'll hear which line it is.` } }));
+      setResults((m) => ({ ...m, [from]: "error" in r ? { tone: "err", text: r.error } : { tone: "ok", text: `Calling ${to}…` } }));
       setBusy(null);
     });
   };
 
   return (
-    <section className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
-      <div>
-        <h2 className={cardTitle}>Test calls</h2>
-        <p className="mt-1 text-xs text-muted">Calls this number from a Telnyx line. Answer and a voice says which line called, so you know it&apos;s connected.</p>
-      </div>
-      <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        Call
-        <input type="tel" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Number to call" className={`${field} max-w-[200px]`} />
+    <section className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
+      <CardHead icon="outgoing" title="Test calls" />
+      <label className="relative block">
+        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
+          <Icon name="phone" className="h-4 w-4" />
+        </span>
+        <input type="tel" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Number to call" aria-label="Number to call" className={`${field} pl-9 sm:max-w-[260px]`} />
       </label>
       {numbers.length === 0 ? (
-        <p className="text-xs text-muted">No Telnyx numbers yet.</p>
+        <p className="rounded-lg border border-dashed border-line px-4 py-4 text-center text-sm text-muted">No Telnyx numbers yet</p>
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line">
           {numbers.map((n) => {
             const r = results[n.number];
             return (
-              <li key={n.number} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                <div className="min-w-[160px] flex-1">
+              <li key={n.number} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold tabular-nums text-ink">{fmtNumber(n.number)}</div>
-                  <div className="text-xs text-muted">{n.label}</div>
+                  <div className="truncate text-xs text-muted">{n.label}</div>
                 </div>
-                {r && <span className={`max-w-[360px] text-xs ${r.tone === "ok" ? "text-emerald-700" : "text-red-700"}`}>{r.text}</span>}
-                <button type="button" className={`${btnSecondary} h-8 px-3 text-xs`} disabled={busy !== null} onClick={() => run(n.number)}>
-                  {busy === n.number ? "Calling…" : "Test call"}
+                <button type="button" className={btnSecondary} disabled={busy !== null || !to} onClick={() => run(n.number)}>
+                  <Icon name="outgoing" className="h-4 w-4 text-muted" />
+                  {busy === n.number ? "Calling…" : "Call"}
                 </button>
+                {r && <p className={`basis-full text-xs ${r.tone === "ok" ? "text-teal-700" : "text-red-700"}`}>{r.text}</p>}
               </li>
             );
           })}
