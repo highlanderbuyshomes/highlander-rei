@@ -37,7 +37,6 @@ export default async function SettingsPage({
         ])
       : [[], [], null];
   const crmTeam = ghlUsers.map((u) => ({ id: u.id, name: u.name, shown: shownInTeam(u, hiddenIds) }));
-  const pendingAssignments = activeTab === "connections" ? await prisma.callAssignment.count({ where: { status: "pending" } }) : 0;
   const lastLiveSync = activeTab === "connections"
     ? await prisma.importRun.findFirst({ where: { source: "reso-incremental", status: { in: ["completed", "completed_with_errors", "partial"] } }, orderBy: { startedAt: "desc" }, select: { completedAt: true } })
     : null;
@@ -55,7 +54,6 @@ export default async function SettingsPage({
   const grokSecret = process.env.GROK_API_SECRET;
   const offerSetup = activeTab === "offers" ? { agent: await loadAgent(), forms: await loadForms(), titles: await loadTitlePresets() } : null;
   const grok = activeTab === "connections" ? { url: grokSecret ? `https://highlanderrei.com/api/mcp/${encodeURIComponent(grokSecret)}` : null, xaiReady: xaiReady() } : null;
-  const dialerConfigured = Boolean(process.env.COLD_CALL_DOGS_URL && process.env.INTEGRATION_SHARED_SECRET);
 
   return (
     <SettingsView
@@ -77,8 +75,6 @@ export default async function SettingsPage({
       ghlProblem={ghlProblem}
       arvRun={arvRun && { createdAt: arvRun.createdAt, summary: arvRun.summary as unknown as ArvAccuracySummary }}
       arvSamples={arvSamples}
-      dialerConfigured={dialerConfigured}
-      pendingAssignments={pendingAssignments}
       resoConfigured={isResoConfigured()}
       lastLiveSync={lastLiveSync?.completedAt?.toISOString() ?? null}
     />

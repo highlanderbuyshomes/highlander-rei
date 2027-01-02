@@ -334,7 +334,7 @@ export function BuyersView({
   ];
 
   return (
-    <div className="fixed inset-x-0 top-0 flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
+    <div className="fixed inset-x-0 top-[var(--app-top,0px)] flex h-[var(--app-h,100dvh)] flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] lg:left-[var(--rail-w)]">
       <PageHeader active="inbox" className={openId ? "max-md:hidden" : undefined} tools={
             <BuyerHeaderTools
               status={
@@ -782,7 +782,7 @@ export function Details({
   const tabBtn = "-mb-px border-b-2 border-transparent px-1 pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-navy aria-selected:text-navy";
 
   return (
-    <aside className="flex min-h-0 w-full flex-col overflow-hidden border-line bg-canvas max-lg:fixed max-lg:right-0 max-lg:top-0 max-lg:h-[var(--app-h,100dvh)] max-lg:z-[90] max-lg:w-[min(360px,100vw)] max-lg:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
+    <aside className="flex min-h-0 w-full flex-col overflow-hidden border-line bg-canvas max-lg:fixed max-lg:right-0 max-lg:top-[var(--app-top,0px)] max-lg:h-[var(--app-h,100dvh)] max-lg:z-[90] max-lg:w-[min(360px,100vw)] max-lg:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
       {/* Who: name, how they feel, quick actions */}
       <div className="shrink-0 border-b border-line bg-white px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-start gap-3">

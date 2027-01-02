@@ -15,10 +15,13 @@ export function useLockedScreen() {
     const fit = () => {
       const h = vv?.height ?? window.innerHeight;
       html.style.setProperty("--app-h", `${Math.round(h)}px`);
+      // Where the visible area starts: iOS can pan it down when the keyboard opens; screens sit there.
+      html.style.setProperty("--app-top", `${Math.max(0, Math.round(vv?.offsetTop ?? 0))}px`);
       // Keyboard is up when the visible area is well short of the window.
       html.toggleAttribute("data-kb", window.innerHeight - h > 120);
       // iOS scrolls the page to reveal a focused field; put it back.
-      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+      // Instantly: a smooth scroll here is the slow downward float.
+      if (window.scrollY || window.scrollX) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     };
     fit();
     vv?.addEventListener("resize", fit);
@@ -31,6 +34,7 @@ export function useLockedScreen() {
       html.classList.remove("app-locked");
       html.removeAttribute("data-kb");
       html.style.removeProperty("--app-h");
+      html.style.removeProperty("--app-top");
     };
   }, []);
 }

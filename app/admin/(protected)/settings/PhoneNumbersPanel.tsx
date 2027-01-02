@@ -107,8 +107,7 @@ export default function PhoneNumbersPanel({
       <form action={saveMyCell} className={`${card} flex flex-col gap-3 p-5 sm:p-6`}>
         <div>
           <h2 className={cardTitle}>Your cell</h2>
-          <p className="mt-1 text-xs text-muted">Calls from a Telnyx number ring this phone once the contact answers, then connect you. Calls to your Telnyx numbers ring it too; if you don&apos;t pick up in 20 seconds it&apos;s logged as a missed call in Inbox and the bell. Texts to your Telnyx numbers are forwarded here too.</p>
-          {cell && <p className="mt-2 text-xs font-medium text-ink">Calls and texts forward to {fmtNumber(cell)}.</p>}
+          {cell && <p className="mt-1 text-xs text-muted">Calls and texts forward to {fmtNumber(cell)}.</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input name="cell" type="tel" defaultValue={cell ? fmtNumber(cell) : ""} placeholder="Your cell number" aria-label="Your cell" className={`${field} max-w-[220px]`} />

@@ -5,7 +5,6 @@ import type { HubSettings } from "@/lib/hub/settings";
 import { addTeamMember, changePassword, removeTeamMember, saveCrmTeam } from "./actions";
 import ResoSyncPanel from "./ResoSyncPanel";
 import GrokConnectorPanel from "./GrokConnectorPanel";
-import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
 import DialerOutcomesPanel from "./DialerOutcomesPanel";
 import PhoneNumbersPanel from "./PhoneNumbersPanel";
@@ -18,7 +17,8 @@ import type { NumberSetup } from "@/lib/hub/telnyx-setup";
 import type { TextLine } from "@/lib/hub/text-lines";
 import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
-import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pill, subTab, subTabRow } from "../_ui/look";
+import RolePicker from "./RolePicker";
+import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pageWide, pill, subTab, subTabRow } from "../_ui/look";
 
 export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "notifications" | "arv" | "offers" | "templates";
 
@@ -26,7 +26,7 @@ const TABS: { key: SettingsTab; label: string }[] = [
   { key: "password", label: "Password" },
   { key: "team", label: "Team" },
   { key: "connections", label: "API Connections" },
-  { key: "boards", label: "Boards & Signups" },
+  { key: "boards", label: "Boards" },
   { key: "dialer", label: "Dialer" },
   { key: "numbers", label: "Phone Numbers" },
   { key: "notifications", label: "Notifications" },
@@ -66,8 +66,6 @@ export function SettingsView(p: {
   ghlProblem?: string | null;
   arvRun: ArvProps["run"];
   arvSamples: ArvProps["samples"];
-  dialerConfigured: boolean;
-  pendingAssignments: number;
   resoConfigured: boolean;
   lastLiveSync: string | null;
   /** Grok connector link (carries GROK_API_SECRET; only drawn behind the admin login) and whether XAI_API_KEY is set. */
@@ -88,7 +86,8 @@ export function SettingsView(p: {
         ))}
       </nav>
 
-      <div className={`${pageNarrow} space-y-4`}>
+      {/* Templates is a wide table; the other tabs are forms. */}
+      <div className={`${tab === "templates" ? pageWide : pageNarrow} space-y-4`}>
         {tab === "password" && (
           <>
             {success && <div className={okBox}>Password updated successfully.</div>}
@@ -123,12 +122,7 @@ export function SettingsView(p: {
             {error && <div className={errBox}>{errorMsg[error] ?? "Something went wrong."}</div>}
 
             <form action={addTeamMember} className={`${card} space-y-4 p-5 sm:p-6`}>
-              <div>
-                <h2 className={cardTitle}>Add team member</h2>
-                <p className="mt-0.5 text-sm text-muted">
-                  Callers only get access to the Dialer — everything else here stays admin-only. Reusing an existing email resets that account&apos;s password instead of creating a new one.
-                </p>
-              </div>
+              <h2 className={cardTitle}>Add team member</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className={fieldLabel}>Name</span>
@@ -142,13 +136,10 @@ export function SettingsView(p: {
                   <span className={fieldLabel}>Temporary password</span>
                   <input name="password" type="text" required className={field} />
                 </label>
-                <label className="block">
+                <div className="block">
                   <span className={fieldLabel}>Role</span>
-                  <select name="role" defaultValue="caller" className={field}>
-                    <option value="caller">Caller (Dialer only)</option>
-                    <option value="admin">Admin (full access)</option>
-                  </select>
-                </label>
+                  <RolePicker />
+                </div>
               </div>
               <div className="flex justify-end pt-1">
                 <button type="submit" className={btnPrimary}>
@@ -198,7 +189,6 @@ export function SettingsView(p: {
               <form action={saveCrmTeam} className={`overflow-hidden ${card}`}>
                 <div className="border-b border-line px-5 py-3">
                   <h2 className={cardTitle}>CRM team</h2>
-                  <p className="mt-0.5 text-sm text-muted">GHL users who show under Assign Team Member and on the Dashboard. Unticked users stay in GHL.</p>
                 </div>
                 <ul className="divide-y divide-line">
                   {p.crmTeam.map((u) => (
@@ -242,7 +232,6 @@ export function SettingsView(p: {
 
         {tab === "connections" && (
           <>
-            <DialerIntegrationPanel configured={p.dialerConfigured} initialPending={p.pendingAssignments} />
             <ResoSyncPanel configured={p.resoConfigured} lastLiveSync={p.lastLiveSync} />
             {p.grok && <GrokConnectorPanel url={p.grok.url} xaiReady={p.grok.xaiReady} />}
           </>

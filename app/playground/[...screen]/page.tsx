@@ -228,8 +228,6 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
             dialerOutcomes={dialerOutcomes}
             arvRun={arvRun(now)}
             arvSamples={arvSamples}
-            dialerConfigured
-            pendingAssignments={7}
             resoConfigured
             lastLiveSync={new Date(now - 2 * 3600_000).toISOString()}
             meId={settingsTeam[0]?.id ?? null}

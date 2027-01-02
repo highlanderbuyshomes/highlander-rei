@@ -272,6 +272,8 @@ export function Composer({
       ) : (
         <button
           onClick={submit}
+          // Keep the keyboard up after sending, like Messages.
+          onPointerDown={(e) => e.preventDefault()}
           disabled={!draft.trim()}
           title="Send"
           aria-label="Send"
