@@ -13,6 +13,14 @@ export type ChatMessage = {
   /** Set on a text sent from this screen that isn't stored yet. */
   local?: number;
   error?: string;
+  /** Our number it went out from (ours) or came in on (theirs), when known. */
+  via?: string | null;
+};
+
+/** (602) 838-6903 from any way a US number is written. */
+export const prettyNumber = (n: string) => {
+  const d = n.replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : n;
 };
 
 const dayLabel = (t: number, now: number) => {
@@ -42,13 +50,13 @@ function Linked({ text }: { text: string }) {
  * Texts sent from this screen show at once, then give way to the stored copy when it arrives.
  * `deliver` does the actual send and answers with an error if it failed.
  */
-export function useOutbox(stored: ChatMessage[], deliver: (body: string) => Promise<{ error?: string }>) {
-  const [sent, setSent] = useState<{ key: number; body: string; at: number; error?: string }[]>([]);
+export function useOutbox(stored: ChatMessage[], deliver: (body: string) => Promise<{ error?: string }>, via: string | null = null) {
+  const [sent, setSent] = useState<{ key: number; body: string; at: number; error?: string; via?: string | null }[]>([]);
   const messages: ChatMessage[] = [
     ...stored,
     ...sent
       .filter((s) => s.error || !stored.some((m) => m.out && m.body === s.body && m.at >= s.at - 60_000))
-      .map((s) => ({ id: `local-${s.key}`, body: s.body, at: s.at, out: true, status: s.error ? ("failed" as const) : ("sending" as const), media: [], local: s.key, error: s.error })),
+      .map((s) => ({ id: `local-${s.key}`, body: s.body, at: s.at, out: true, status: s.error ? ("failed" as const) : ("sending" as const), media: [], local: s.key, error: s.error, via: s.via })),
   ];
   async function run(key: number, body: string) {
     const res = await deliver(body);
@@ -58,7 +66,7 @@ export function useOutbox(stored: ChatMessage[], deliver: (body: string) => Prom
     const body = text.trim();
     if (!body) return;
     const key = Date.now();
-    setSent((list) => [...list, { key, body, at: key }]);
+    setSent((list) => [...list, { key, body, at: key, via }]);
     void run(key, body);
   }
   function retry(key: number) {
@@ -171,7 +179,15 @@ export function Bubbles({
                       : "rounded-bl-md bg-[#e9ebe6] text-ink"
                   }`}
                 >
-                  <div className={`mb-1 text-xs ${m.out ? "text-white/80" : "text-muted"}`}>{["SMS", time(m.at)].join(" · ")}</div>
+                  <div className={`mb-1 text-xs ${m.out ? "text-white/80" : "text-muted"}`}>
+                    {["SMS", time(m.at)].join(" · ")}
+                    {m.via && (
+                      <span title={m.out ? "Sent from our number" : "Texted to our number"} className="whitespace-nowrap tabular-nums">
+                        {" · → "}
+                        {prettyNumber(m.via)}
+                      </span>
+                    )}
+                  </div>
                   <div className="whitespace-pre-line text-[16px] leading-snug [overflow-wrap:anywhere]">
                     <Linked text={m.body} />
                   </div>
@@ -229,7 +245,8 @@ export function Composer({
     box.current?.focus();
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    // One rounded box: the text grows on the left, the send button sits inside it, bottom right.
+    <div className="flex items-end gap-2 rounded-2xl border border-line bg-white py-1.5 pl-3.5 pr-1.5 transition-colors focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15">
       <textarea
         ref={box}
         value={draft}
@@ -248,9 +265,8 @@ export function Composer({
         autoCorrect="on"
         spellCheck
         enterKeyHint="enter"
-        className="min-h-[44px] w-full resize-none overflow-y-auto bg-transparent px-1 py-2.5 text-[16px] leading-6 outline-none placeholder:text-muted/70"
+        className="field-bare min-h-[36px] min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent py-1.5 text-[16px] leading-6 outline-none placeholder:text-muted/70"
       />
-      <div className="flex items-center justify-end">
       {button ? (
         button(draft)
       ) : (
@@ -259,15 +275,14 @@ export function Composer({
           disabled={!draft.trim()}
           title="Send"
           aria-label="Send"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-canvas disabled:text-muted/60"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-canvas disabled:text-muted/60"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 12 20 4l-4 16-4-7-8-1Z" />
             <path d="m12 13 8-9" />
           </svg>
         </button>
       )}
-      </div>
     </div>
   );
 }

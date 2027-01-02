@@ -16,7 +16,11 @@ const SETTINGS_TABS = [
   ["connections", "API Connections"],
   ["boards", "Boards & Signups"],
   ["dialer", "Dialer"],
+  ["numbers", "Phone Numbers"],
+  ["notifications", "Notifications"],
   ["arv", "ARV Accuracy"],
+  ["offers", "Offer Forms"],
+  ["templates", "Templates"],
 ] as const;
 
 export const SCREENS: Screen[] = [

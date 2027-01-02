@@ -68,6 +68,8 @@
 .hl-admin button:not(:disabled):active { transform: translateY(0.5px); }
 .hl-admin :focus-visible { outline: 2px solid rgba(4, 124, 67, 0.45); outline-offset: 2px; }
 .hl-admin input:focus, .hl-admin select:focus, .hl-admin textarea:focus { border-color: rgba(4, 124, 67, 0.4) !important; box-shadow: 0 0 0 2px rgba(4, 124, 67, 0.15) !important; outline: none; }
+/* A field that sits inside its own rounded box (the text composer): the box shows focus, not the field. */
+.hl-admin .field-bare:focus { border-color: transparent !important; box-shadow: none !important; }
 
 .hl-admin input[type="checkbox"] {
   appearance: none;

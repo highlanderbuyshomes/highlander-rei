@@ -16,7 +16,7 @@ describe("number roles", () => {
     expect(resolveSetting("telnyx", "+14807912957", saved)).toEqual({ label: "Seller line", role: "sellers" });
     expect(resolveSetting("ghl", "+16025550100", saved, "Steven's buyer number").label).toBe("GHL Buyer Number");
     expect(resolveSetting("telnyx", "+16025550100", null)).toEqual({ label: "Telnyx", role: null });
-    expect(resolveSetting("telnyx", "+1 (480) 919-2344", null)).toEqual({ label: "Facebook Deals Number", role: "buyers" });
+    expect(resolveSetting("telnyx", "+1 (480) 919-2344", null)).toEqual({ label: "Buyer iMessage Number", role: "buyers" });
     expect(resolveSetting("telnyx", "+14809192344", { "4809192344": { label: "FB line", role: "agents" } })).toEqual({ label: "FB line", role: "agents" });
   });
 

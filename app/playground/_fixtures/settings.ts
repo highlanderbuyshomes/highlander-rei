@@ -1,3 +1,5 @@
+import type { TextLine } from "@/lib/hub/text-lines";
+import { EMPTY_AGENT, type OfferAgent } from "@/lib/offers/aar-values";
 // Settings: team list, Boards & Signups, ARV accuracy run.
 import type { HubSettings } from "@/lib/hub/settings";
 import type { ArvAccuracySummary } from "@/lib/search/backtest";
@@ -36,3 +38,18 @@ export function arvRun(now: number): { createdAt: Date; summary: ArvAccuracySumm
     },
   };
 }
+
+/** Settings → Phone Numbers: sample lines (555 numbers, not real). */
+export const settingsLines: TextLine[] = [
+  { id: "t1", via: "telnyx", number: "+14805550101", label: "Buyer iMessage Number", role: "buyers" },
+  { id: "t2", via: "telnyx", number: "+14805550102", label: "Seller Line", role: "sellers" },
+  { id: "t3", via: "telnyx", number: "+14805550103", label: "Home Alerts", role: null },
+  { id: "g1", via: "ghl", number: "+16235550104", label: "GHL Agent Number", role: "agents", sourceName: "Agents" },
+];
+
+/** Settings → Offer Forms: a filled-in sample agent. */
+export const offerAgent: OfferAgent = {
+  ...EMPTY_AGENT,
+  agentName: "Sample Agent", agentMls: "SA123", agentLicense: "SA000000", agentPhone: "(480) 555-0199", agentEmail: "agent@example.com",
+  firmName: "Sample Realty", firmMls: "SR1", firmLicense: "LC000000", firmStreet: "100 Main St", firmCity: "Phoenix", firmZip: "85004",
+};

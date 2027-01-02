@@ -58,7 +58,7 @@ export async function loadInbox() {
   const on = ghlConfig() ? ["ghl"] : [];
   const [buyers, replies, marks, status, users, ghlStatus] = await Promise.all([
     sql`SELECT id, name, phone, email, last_in, tags, areas, owners, deals_count, source, dnd FROM hub_buyers WHERE kind = 'buyer' AND source = ANY(${on})`,
-    sql`SELECT activity_id, buyer_id, body, at, outgoing, status, media FROM hub_buyer_replies ORDER BY at`,
+    sql`SELECT activity_id, buyer_id, body, at, outgoing, status, media, line FROM hub_buyer_replies ORDER BY at`,
     sql`SELECT buyer_id, label, handled, read_at, starred, name FROM hub_buyer_marks`,
     kvGet<number>("ghl_inbox_synced"),
     ghlConfig() ? locationUsers().catch(() => []) : Promise.resolve([]),
@@ -67,7 +67,7 @@ export async function loadInbox() {
   const byBuyer = new Map<string, BuyerRow["messages"]>();
   for (const r of replies) {
     const list = byBuyer.get(r.buyer_id) ?? [];
-    list.push({ id: r.activity_id, body: cleanSms(r.body), at: Number(r.at), out: r.outgoing, status: delivery(r.status), media: (r.media as string[]) ?? [] });
+    list.push({ id: r.activity_id, body: cleanSms(r.body), at: Number(r.at), out: r.outgoing, status: delivery(r.status), media: (r.media as string[]) ?? [], via: (r.line as string | null) ?? null });
     byBuyer.set(r.buyer_id, list);
   }
   const userName = new Map(users.map((u) => [u.id, u.name]));

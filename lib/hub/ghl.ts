@@ -246,7 +246,14 @@ export async function setContactOwner(contactId: string, userId: string | null) 
 }
 
 /** One text in a conversation, in the shape the chat screens draw. */
-export type GhlText = { id: string; body: string; at: number; out: boolean; status: "sending" | "delivered" | "failed" | null; media: string[] };
+/** `via`: our number the text went out from (ours) or came in on (theirs), when known. */
+export type GhlText = { id: string; body: string; at: number; out: boolean; status: "sending" | "delivered" | "failed" | null; media: string[]; via?: string | null };
+
+/** Our side of a GHL text (the sender when we sent it, the recipient when they did), if GHL says. */
+export function ourNumber(m: { direction?: string; from?: unknown; to?: unknown }): string | null {
+  const n = m.direction === "inbound" ? m.to : m.from;
+  return typeof n === "string" && n.replace(/\D/g, "").length >= 10 ? n : null;
+}
 
 /** GHL's many delivery states, reduced to what an iPhone shows under a text. */
 export const delivery = (s: string | null | undefined): GhlText["status"] =>
@@ -257,7 +264,7 @@ export async function getTexts(contactId: string): Promise<{ conversationId: str
   const qs = new URLSearchParams({ locationId: ghlConfig()!.locationId, contactId, limit: "1" });
   const conversationId = (await ghl<{ conversations?: { id: string }[] }>(`/conversations/search?${qs}`)).conversations?.[0]?.id ?? null;
   if (!conversationId) return { conversationId, texts: [] };
-  type Raw = { id: string; direction?: string; messageType?: string; body?: string | null; dateAdded?: string; status?: string | null; attachments?: string[] | null };
+  type Raw = { id: string; direction?: string; messageType?: string; body?: string | null; dateAdded?: string; status?: string | null; attachments?: string[] | null; from?: string; to?: string };
   const data = await ghl<{ messages?: { messages?: Raw[] } }>(`/conversations/${conversationId}/messages?limit=100`);
   const texts = (data.messages?.messages ?? [])
     .filter((m) => /^TYPE_(SMS|WHATSAPP)$/.test(m.messageType ?? "") && m.dateAdded && (m.body?.trim() || m.attachments?.length))
@@ -268,6 +275,7 @@ export async function getTexts(contactId: string): Promise<{ conversationId: str
       out: m.direction !== "inbound",
       status: delivery(m.status),
       media: m.attachments ?? [],
+      via: ourNumber(m),
     }))
     .sort((a, b) => a.at - b.at);
   return { conversationId, texts };

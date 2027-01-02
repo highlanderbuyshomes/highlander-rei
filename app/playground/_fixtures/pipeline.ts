@@ -41,7 +41,9 @@ const CONVO: Record<BoardKey, [boolean, string][][]> = {
 const messages = (board: BoardKey, i: number, now: number): ChatMessage[] => {
   const convo = CONVO[board][i % CONVO[board].length];
   const start = now - (i + 1) * 5 * HOUR - convo.length * 20 * MIN;
-  return convo.map(([out, body], j) => ({ id: `${board}-${i}-m${j}`, body, at: start + j * 20 * MIN, out, status: out ? "delivered" : null, media: [] }));
+  // Sample texts carry the (555) number they went through, like real ones sent from Highlander.
+  const via = i % 2 ? "+16025550141" : "+16025550140";
+  return convo.map(([out, body], j) => ({ id: `${board}-${i}-m${j}`, body, at: start + j * 20 * MIN, out, status: out ? "delivered" : null, media: [], via }));
 };
 
 const SENTIMENTS: Sentiment[] = ["positive", "unsure", "negative", "positive", "optout"];

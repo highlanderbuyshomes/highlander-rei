@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill, seg, segItem } from "../_ui/look";
+import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill } from "../_ui/look";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
+import { BoardProvider } from "../pipeline/_ui/board-context";
+import { TextWindow } from "../pipeline/_ui/pipeline-view";
+import type { BuyerCardData } from "./home-actions";
 import type { NO_EXTRAS } from "@/lib/homes/store";
 
 type Extras = typeof NO_EXTRAS;
-import { clearHomeHearts, homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
+import { buyerCard, clearHomeHearts, homePortalLink, resetHomeActivity, setHomeContact, saveHomeBuyBox, sendHomes, setHomeAlerts, setHomeChannel, setHomeTextFrom } from "./home-actions";
 
 type Frequency = "twice_weekly" | "instant" | "daily" | "off";
 type Channel = "email" | "text";
@@ -186,9 +189,9 @@ const isMobileType = (t: string) => /mobile|manufactured|mfg|modular|pre-?fab/i.
 
 function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className={`${seg} w-full`} role="radiogroup" aria-label={label}>
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
       {options.map(([k, l]) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={`${segItem(value === k)} flex-1 px-2`}>
+        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={chip(value === k)}>
           {l}
         </button>
       ))}
@@ -455,10 +458,7 @@ function ActivityPanel({ name, p, live, onClose }: { name: string; p: Portal; li
       </div>
       <div className="max-h-[72vh] space-y-6 overflow-y-auto px-6 py-5">
         <section>
-          <div className="mb-3 flex items-baseline justify-between">
-            <h3 className="text-sm font-semibold text-ink">What {first} really likes{period}</h3>
-            <span className="text-xs text-muted">Hearts, shares and repeat looks, strongest first</span>
-          </div>
+          <h3 className="mb-3 text-sm font-semibold text-ink">What {first} really likes{period}</h3>
           {loves.length ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{loves.map((m) => <HomeTile key={m} h={home(m)} tags={tagsFor(m)} />)}</div>
           ) : (
@@ -549,11 +549,8 @@ function HeartsPanel({ row, p, onClose, onNote }: { row: HomeAlertRow; p: Portal
   );
   return (
     <div>
-      <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-        <div>
-          <div className="text-lg font-semibold text-ink">{row.name}&apos;s hearts</div>
-          <div className="text-sm text-muted">{fresh.length ? `${fresh.length} new since you last cleared` : "No new hearts"} · {all.length} in all</div>
-        </div>
+      <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+        <div className="text-lg font-semibold text-ink">{row.name}&apos;s hearts</div>
         <div className="flex shrink-0 items-center gap-2">
           {fresh.length > 0 && (
             <button type="button" onClick={clear} disabled={pending} className={btnSecondary}>
@@ -764,11 +761,8 @@ function BuyBoxEdit({ row, onDone, onNote, bare }: { row: HomeAlertRow; onDone: 
 function BuyBoxPanel({ row, onClose, onNote }: { row: HomeAlertRow; onClose: () => void; onNote: (n: { ok: boolean; text: string }) => void }) {
   return (
     <div>
-      <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-        <div>
-          <div className="text-lg font-semibold text-ink">{row.name}&apos;s buy box</div>
-          <div className="text-sm text-muted">What their home page and alerts search for. Area, price, beds, baths and sq ft also save to their GHL contact.</div>
-        </div>
+      <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+        <div className="text-lg font-semibold text-ink">{row.name}&apos;s buy box</div>
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
           <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
         </button>
@@ -938,6 +932,153 @@ function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeA
   );
 }
 
+/** The gear by the search box: a floating card with Home alerts settings (no clipping, so pickers can open). */
+function SettingsPop({ warn, children }: { warn: boolean; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label="Home alert settings"
+        title="Home alert settings"
+        onClick={() => setOpen((o) => !o)}
+        className={`relative grid h-10 w-10 place-items-center rounded-full border transition-colors ${open ? "border-navy/20 bg-navy/[0.06] text-navy" : "border-line bg-white text-muted hover:text-ink"}`}
+      >
+        <Svg>
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+          <circle cx="12" cy="12" r="3" />
+        </Svg>
+        {warn && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-amber-500" aria-hidden />}
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Home alert settings" className="absolute right-0 z-30 mt-2 w-[30rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-white text-ink shadow-[0_24px_60px_-16px_rgba(16,24,40,0.35)]">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One row in the gear menu: icon tile, title, a short line under it. */
+function MenuItem({ icon, title, hint, danger, off, onClick }: { icon: React.ReactNode; title: string; hint: string; danger?: boolean; off: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={off}
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent"
+    >
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${danger ? "bg-rose-50 text-rose-600" : "bg-navy/[0.06] text-navy"}`}>{icon}</span>
+      <span className="min-w-0">
+        <span className={`block text-sm font-medium ${danger ? "text-rose-600" : "text-ink"}`}>{title}</span>
+        <span className="block truncate text-xs text-muted">{hint}</span>
+      </span>
+    </button>
+  );
+}
+
+/** The gear on a buyer's card: preview their page, send a test to me, reset their activity. */
+function MoreMenu({ name, disabled, busy, canPreview, canTest, testTo, canReset, onPreview, onTest, onReset }: { name: string; disabled: boolean; busy: "link" | "test" | "reset" | null; canPreview: boolean; canTest: boolean; testTo: string | null; canReset: boolean; onPreview: () => void; onTest: () => void; onReset: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`More for ${name}`}
+        title="More"
+        onClick={() => setOpen((o) => !o)}
+        className={`grid h-8 w-8 place-items-center rounded-full border transition-colors ${open ? "border-navy/20 bg-navy/[0.06] text-navy" : "border-line bg-white text-muted hover:text-ink"}`}
+      >
+        {busy ? (
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+        ) : (
+          <Svg>
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </Svg>
+        )}
+      </button>
+      {open && (
+        <div role="menu" aria-label={`More for ${name}`} className="absolute bottom-full left-0 z-20 mb-2 w-72 max-w-[calc(100vw-3rem)] rounded-2xl border border-line bg-white p-1.5 shadow-[0_18px_44px_-12px_rgba(16,24,40,0.3)]">
+          <MenuItem
+            off={disabled || !canPreview}
+            onClick={pick(onPreview)}
+            title="Preview their page"
+            hint={canPreview ? "Opens in a new tab · link copied" : "Needs an area in the buy box"}
+            icon={
+              <Svg>
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </Svg>
+            }
+          />
+          <MenuItem
+            off={disabled || !canTest}
+            onClick={pick(onTest)}
+            title="Send test to me"
+            hint={testTo ? `To ${testTo}` : "Add your email or phone at the top"}
+            icon={
+              <Svg>
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </Svg>
+            }
+          />
+          <div className="mx-2.5 my-1 border-t border-line" />
+          <MenuItem
+            danger
+            off={disabled || !canReset}
+            onClick={pick(onReset)}
+            title="Reset activity"
+            hint={canReset ? "Visits, views and hearts back to zero" : "Nothing to reset yet"}
+            icon={
+              <Svg>
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </Svg>
+            }
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Retail buyers' home search: who's on their page right now, what they hearted, and alerts by email and text. */
 export function HomeAlertsView({
   rows,
@@ -945,8 +1086,11 @@ export function HomeAlertsView({
   defaultTestTo,
   numbers,
   textFrom,
+  sampleCards,
 }: {
   rows: HomeAlertRow[];
+  /** Playground only: each row's pipeline card as sample data (its server actions never run there). */
+  sampleCards?: Record<string, BuyerCardData>;
   activity: ActivityRow[];
   defaultTestTo: { email: string; phone: string };
   numbers: { number: string; label: string }[];
@@ -961,6 +1105,21 @@ export function HomeAlertsView({
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [, start] = useTransition();
+  const [deal, setDeal] = useState<BuyerCardData | null>(null);
+  const [clock] = useState(() => Date.now());
+  const openCard = (r: HomeAlertRow) => {
+    const sample = sampleCards?.[r.id];
+    if (sample) return setDeal(sample);
+    const contactId = r.contactId ?? (r.id.startsWith("g:") ? r.id.slice(2) : null);
+    if (!contactId) return setNote({ ok: false, text: `${r.name} isn't linked to a GHL contact.` });
+    setBusy(`${r.id}:card`);
+    start(async () => {
+      const res = await buyerCard(contactId);
+      setBusy(null);
+      if ("error" in res) return setNote({ ok: false, text: res.error });
+      setDeal(res);
+    });
+  };
 
   // Live: pull fresh activity every 30 seconds while this tab is open.
   useEffect(() => {
@@ -985,7 +1144,7 @@ export function HomeAlertsView({
       if (label === "link" && r.link) {
         await navigator.clipboard?.writeText(r.link).catch(() => {});
         window.open(`${r.link}?preview=1`, "_blank", "noopener");
-        return setNote({ ok: true, text: "Opened a preview of their page (your taps there aren't counted). Their link is copied." });
+        return;
       }
       if (r.to) setNote({ ok: true, text: `Sent to ${r.to}: ${r.homes ?? 0} homes on their page.${r.problems?.length ? ` Not sent: ${r.problems.join("; ")}.` : ""}` });
       else setNote({ ok: true, text: label === "reset" ? "Activity reset." : "Saved." });
@@ -994,52 +1153,88 @@ export function HomeAlertsView({
 
   return (
     <div className="space-y-4">
-      {/* Sending: where texts come from, where tests go, and the schedule. */}
-      <div className={card}>
-        <div className={cardHead}>
-          <div className={cardTitle}>Home alerts</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} min-w-0 flex-1 sm:max-w-xs`} />
+        <div className="ml-auto flex items-center gap-2">
           {live.length > 0 && (
-            <span className={pill("green")}>
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-              {live.length} on their page now
+            <span
+              role="status"
+              aria-label={`${live.length} on their page now`}
+              title={`${live.length} on their page now`}
+              className="relative grid h-10 w-10 place-items-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700"
+            >
+              <Svg>
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </Svg>
+              <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-emerald-600 px-1 text-[10px] font-semibold tabular-nums text-white">
+                <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-40" aria-hidden />
+                <span className="relative">{live.length}</span>
+              </span>
             </span>
           )}
-        </div>
-        <div className="grid grid-cols-1 gap-4 px-4 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div>
-            <span className={fieldLabel}>Texts come from</span>
-            <NumberPicker value={textFrom} numbers={numbers} disabled={!!busy} onPick={(n) => run("settings", "from", () => setHomeTextFrom(n))} />
-          </div>
-          <div>
-            <span className={fieldLabel}>Send tests to me at</span>
-            <div className="flex flex-col items-stretch divide-y divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15 sm:h-11 sm:flex-row sm:divide-x sm:divide-y-0">
-              <label className="flex h-11 min-w-0 items-center gap-2 px-3 sm:h-auto sm:flex-[3]">
+          <SettingsPop warn={!textFrom}>
+            {(close) => (
+              <>
+                <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+                  <div className="text-base font-semibold text-ink">Home alert settings</div>
+                  <button type="button" onClick={close} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
+                    <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
+                  </button>
+                </div>
+                <div className="space-y-5 px-5 py-5">
+                  <div>
+                    <span className={fieldLabel}>Texts come from</span>
+                    <NumberPicker value={textFrom} numbers={numbers} disabled={!!busy} onPick={(n) => run("settings", "from", () => setHomeTextFrom(n))} />
+                    {!textFrom && <p className="mt-1.5 text-xs text-amber-700">Pick a number. Until then, alerts go by email only.</p>}
+                  </div>
+                  <div>
+                    <span className={fieldLabel}>Send tests to me at</span>
+                    <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15">
+              <label className="flex h-11 min-w-0 items-center gap-2 px-3 ">
                 <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="2" y="4" width="20" height="16" rx="2" />
                   <path d="m22 7-10 6L2 7" />
                 </svg>
                 <input aria-label="Test emails go to" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} type="email" placeholder="Email" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
               </label>
-              <label className="flex h-11 min-w-0 items-center gap-2 px-3 sm:h-auto sm:flex-[2]">
+              <label className="flex h-11 min-w-0 items-center gap-2 px-3 ">
                 <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="6" y="2" width="12" height="20" rx="2" />
                   <path d="M11 18h2" />
                 </svg>
                 <input aria-label="Test texts go to" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} type="tel" placeholder="Phone" className="min-w-0 flex-1 bg-transparent text-sm tabular-nums text-ink outline-none placeholder:text-muted" />
               </label>
-            </div>
-          </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </SettingsPop>
         </div>
-        {!textFrom && <div className="border-t border-line px-4 py-2.5 text-xs text-amber-700">Pick the number texts come from; until then alerts go by email only.</div>}
       </div>
 
       {note && <div className={note.ok ? okBox : errBox}>{note.text}</div>}
 
+      {deal && (
+        <BoardProvider board="buyers" contactBase={deal.contactBase}>
+          <TextWindow
+            key={deal.opp.id}
+            o={deal.opp}
+            now={clock}
+            stages={deal.stages}
+            onCall={() => {}}
+            onClose={() => {
+              setDeal(null);
+              router.refresh();
+            }}
+          />
+        </BoardProvider>
+      )}
+
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Buyers */}
         <div className="space-y-3">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
-
           {shown.length === 0 ? (
             <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>{q ? "No buyers match that search." : "No buyers here yet. Buyers show up once they reach Lender Hand Off (or later) on the Buyers pipeline and their buy box has a city or county."}</div>
           ) : (
@@ -1055,11 +1250,25 @@ export function HomeAlertsView({
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pt-4">
                     <div className="min-w-[11rem] flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="truncate text-sm font-semibold text-ink">{r.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => openCard(r)}
+                          disabled={b("card")}
+                          title={`Open ${r.name}'s card`}
+                          className="truncate text-left text-sm font-semibold text-ink decoration-navy/40 underline-offset-4 hover:text-navy hover:underline disabled:opacity-60"
+                        >
+                          {r.name}
+                        </button>
+                        {b("card") && <span className="h-3 w-3 animate-spin rounded-full border-2 border-navy border-t-transparent" aria-hidden />}
                         {now && (
-                          <span className={pill("green")}>
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-                            On their page now
+                          <span role="status" aria-label="On their page now" title="On their page now" className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500">
+                              <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" />
+                            </span>
                           </span>
                         )}
                       </div>
@@ -1070,7 +1279,6 @@ export function HomeAlertsView({
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       <span className={`${pill("navy")} mr-1 max-sm:hidden`}>{r.stage}</span>
-                      {!p && <span className={`${pill("gray")} mr-1`}>No page yet</span>}
                       <IconPop label="Buy box" icon={<Svg>{HOME}</Svg>} tone={r.ready ? "plain" : "rose"} modal>
                         {(close) => <BuyBoxPanel row={r} onClose={close} onNote={setNote} />}
                       </IconPop>
@@ -1108,13 +1316,19 @@ export function HomeAlertsView({
                     </>
                   )}
 
-                  <div className={`${p && !p.hearts.length ? "" : "mt-3"} flex flex-wrap items-center gap-2 border-t border-line px-4 py-3`}>
-                    <button type="button" disabled={!r.ready || !!busy} onClick={() => run(r.id, "link", () => homePortalLink(r.id))} className={btnSecondary}>
-                      {b("link") ? "Opening…" : "Preview page"}
-                    </button>
-                    <button type="button" disabled={!r.ready || (!testEmail && !testPhone) || !!busy} onClick={() => run(r.id, "test", () => sendHomes(r.id, { email: testEmail, phone: testPhone }))} className={btnSecondary}>
-                      {b("test") ? "Sending…" : "Send test to me"}
-                    </button>
+                  <div className={`${p ? "" : "mt-3 border-t border-line"} flex items-center justify-between gap-2 px-4 py-2`}>
+                    <MoreMenu
+                      name={r.name}
+                      disabled={!!busy}
+                      busy={b("link") ? "link" : b("test") ? "test" : b("reset") ? "reset" : null}
+                      canPreview={r.ready}
+                      canTest={r.ready && !!(testEmail || testPhone)}
+                      testTo={testEmail || testPhone || null}
+                      canReset={!!p && (p.views > 0 || p.saved > 0 || p.passed > 0 || !!p.lastSeenAt)}
+                      onPreview={() => run(r.id, "link", () => homePortalLink(r.id))}
+                      onTest={() => run(r.id, "test", () => sendHomes(r.id, { email: testEmail, phone: testPhone }))}
+                      onReset={() => window.confirm(`Reset ${r.name}'s activity? Visits, homes viewed, hearted and passed go back to zero. Their link and alerts stay the same.`) && run(r.id, "reset", () => resetHomeActivity(r.id))}
+                    />
                     <button
                       type="button"
                       disabled={!r.ready || (!r.email && !r.phone) || !!busy}
@@ -1122,24 +1336,11 @@ export function HomeAlertsView({
                         const how = [channels.includes("email") && r.email ? `email (${r.email})` : null, channels.includes("text") && r.phone ? `text (${r.phone})` : null].filter(Boolean).join(" and ");
                         if (window.confirm(`Send ${r.name} their home page now by ${how || "email"}?`)) run(r.id, "send", () => sendHomes(r.id));
                       }}
-                      className={btnPrimary}
+                      title={!r.ready ? "Add a city, ZIP or county to the buy box first" : !r.email && !r.phone ? "Add an email or phone first" : undefined}
+                      className={`${btnPrimary.replace("h-9", "h-8")} min-w-[5.5rem]`}
                     >
-                      {b("send") ? "Sending…" : p?.lastAlertAt ? "Send link again" : "Send to buyer"}
+                      {b("send") ? "Sending…" : "Send"}
                     </button>
-                    {p && (
-                      <span className="ml-auto flex gap-3 text-xs">
-                        {(p.views > 0 || p.saved > 0 || p.passed > 0 || p.lastSeenAt) && (
-                          <button
-                            type="button"
-                            disabled={!!busy}
-                            onClick={() => window.confirm(`Reset ${r.name}'s activity? Visits, homes viewed, hearted and passed go back to zero. Their link and alerts stay the same.`) && run(r.id, "reset", () => resetHomeActivity(r.id))}
-                            className="text-muted hover:text-ink hover:underline"
-                          >
-                            {b("reset") ? "Resetting…" : "Reset"}
-                          </button>
-                        )}
-                      </span>
-                    )}
                   </div>
                 </div>
               );
@@ -1152,11 +1353,10 @@ export function HomeAlertsView({
           <div className={cardHead}>
             <div className="min-w-0">
               <div className={cardTitle}>Live activity</div>
-              <div className="mt-0.5 text-xs text-muted">Updates every 30 seconds</div>
             </div>
           </div>
           <div className="px-4 pt-3">
-            <div className={`${seg} w-full`}>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Show">
               {(
                 [
                   ["all", "All"],
@@ -1164,7 +1364,7 @@ export function HomeAlertsView({
                   ["view", "Views"],
                 ] as const
               ).map(([k, l]) => (
-                <button key={k} type="button" onClick={() => setFeed(k)} className={`${segItem(feed === k)} flex-1`}>
+                <button key={k} type="button" role="radio" aria-checked={feed === k} onClick={() => setFeed(k)} className={chip(feed === k)}>
                   {l}
                 </button>
               ))}
