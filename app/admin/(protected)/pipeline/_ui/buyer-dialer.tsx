@@ -340,12 +340,14 @@ function Session({
           }}
         />
 
-        <aside className="flex min-h-[520px] flex-col overflow-hidden border-t border-line bg-canvas/60 lg:min-h-0 lg:border-l lg:border-t-0">
+        <aside className={`flex flex-col border-b border-line lg:overflow-hidden bg-canvas/60 max-lg:order-first lg:min-h-0 lg:border-b-0 lg:border-l ${phase === "brief" ? "" : "min-h-[520px]"}`}>
           {phase === "brief" ? (
             <>
-              <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
+              <div className="flex flex-col gap-5 p-5 max-lg:p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                 <BuyerBadge b={b} />
-                <UpNext queue={queue.slice(at + 1)} />
+                <div className="max-lg:hidden">
+                  <UpNext queue={queue.slice(at + 1)} />
+                </div>
               </div>
               <div className="border-t border-line p-4">
                 <a

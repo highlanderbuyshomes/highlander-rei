@@ -771,12 +771,12 @@ export function Details({
   );
 
   const card = "rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]";
-  const tabBtn = "-mb-px border-b-2 border-transparent px-1 pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-navy aria-selected:text-navy";
+  const tabBtn = "-mb-px whitespace-nowrap border-b-2 border-transparent px-1 pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink aria-selected:border-navy aria-selected:text-navy";
 
   return (
     <aside className="flex min-h-0 w-full flex-col overflow-hidden border-line bg-canvas max-lg:fixed max-lg:right-0 max-lg:top-[var(--app-top,0px)] max-lg:h-[var(--app-h,100dvh)] max-lg:z-[90] max-lg:w-[min(360px,100vw)] max-lg:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)] sm:rounded-xl sm:border sm:shadow-[0_1px_3px_rgba(16,24,40,0.08)] lg:w-[320px] lg:shrink-0">
-      {/* Who: name, how they feel, quick actions */}
-      <div className="shrink-0 border-b border-line bg-white px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+      {/* Who: name and quick actions. Side by side on large screens, the thread header already shows them. */}
+      <div className="shrink-0 border-b border-line bg-white px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
         <div className="flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-navy/10 text-base font-semibold text-navy">{unnamed ? "?" : initials(name)}</div>
           <div className="min-w-0 flex-1 pt-0.5">
@@ -846,12 +846,21 @@ export function Details({
         </div>
       </div>
 
-      <div role="tablist" className="flex shrink-0 gap-5 border-b border-line bg-white px-4 pt-2.5">
+      <div role="tablist" className="flex shrink-0 items-center gap-5 border-b border-line bg-white px-4 pt-2.5 lg:pt-3">
         {(board.buyerExtras ? (["overview", "box", "contact"] as const) : (["overview", "contact"] as const)).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={tabBtn}>
             {t === "overview" ? "Overview" : t === "box" ? "Buy Box" : "Contact"}
           </button>
         ))}
+        <button
+          onClick={onStar}
+          title={r.starred ? "VIP — click to remove the vip tag in GHL" : "Mark VIP (adds the vip tag in GHL)"}
+          aria-label={r.starred ? "Remove VIP" : "Mark VIP"}
+          aria-pressed={r.starred}
+          className={`-mt-1 ml-auto hidden h-8 w-8 shrink-0 place-items-center self-start rounded-full transition-colors hover:bg-canvas lg:grid ${r.starred ? "text-gold" : "text-muted hover:text-navy"}`}
+        >
+          <Icon d={I.star} className={`h-[18px] w-[18px] ${r.starred ? "fill-current" : ""}`} />
+        </button>
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden overscroll-contain p-3 pb-[max(1rem,var(--sab))]">

@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import type { DialListing } from "@/lib/hub/dial-listing";
-import { ago, phone as fmtPhone } from "@/lib/hub/format";
+import { ago, initials, phone as fmtPhone } from "@/lib/hub/format";
 import { buildQueue, type DialContact, type ListInfo, type Outcome, type SmartList } from "@/lib/hub/dialer";
 import { PageHeader } from "../../hub-nav";
 import { btnPrimary, card, cardTitle, pageWide, subTab, th } from "../../_ui/look";
@@ -207,32 +207,33 @@ function QueueList({ queue, outcomes, now }: { queue: DialContact[]; outcomes: O
   const last = (c: DialContact) => (c.lastCalledAt ? `${ago(c.lastCalledAt, now)}${label(c.lastOutcome) ? ` · ${label(c.lastOutcome)}` : ""}` : "Never");
   return (
     <>
-      <div className={`hidden grid-cols-[minmax(0,1.3fr)_150px_minmax(0,1fr)_130px] gap-4 border-b border-line px-4 py-2 md:grid ${th}`}>
-        <span>Name</span>
+      <div className={`hidden grid-cols-[32px_minmax(0,1fr)_160px_minmax(0,220px)_150px] gap-x-4 border-b border-line px-4 py-2 md:grid ${th}`}>
+        <span className="col-start-2">Name</span>
         <span>Phone</span>
         <span>Where</span>
         <span>Last called</span>
       </div>
       <ul className="divide-y divide-line">
         {queue.slice(0, limit).map((c) => (
-          <li key={c.key} className="grid gap-x-4 gap-y-0.5 px-4 py-2.5 md:grid-cols-[minmax(0,1.3fr)_150px_minmax(0,1fr)_130px] md:items-center">
-            <div className="min-w-0">
-              <div className="truncate text-sm font-medium text-ink">{c.name}</div>
+          <li key={c.key} className="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-x-3 px-4 py-3 md:grid-cols-[32px_minmax(0,1fr)_160px_minmax(0,220px)_150px] md:gap-x-4">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-navy/10 text-[11px] font-semibold text-navy max-md:row-span-2">{initials(c.name) || "?"}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-medium text-ink">{c.name}</span>
               {c.tags.length > 0 && (
-                <div className="mt-0.5 flex gap-1 overflow-hidden">
-                  {c.tags.slice(0, 3).map((t) => (
-                    <span key={t} className="shrink-0 rounded-full bg-ink/[0.05] px-1.5 py-px text-[11px] text-ink/65">
+                <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">
+                  {c.tags.slice(0, 2).map((t) => (
+                    <span key={t} className="shrink-0 rounded-full bg-ink/[0.05] px-2 py-px text-[11px] text-ink/65">
                       {t}
                     </span>
                   ))}
-                  {c.tags.length > 3 && <span className="text-[11px] text-muted">+{c.tags.length - 3}</span>}
-                </div>
+                  {c.tags.length > 2 && <span className="shrink-0 text-[11px] text-muted">+{c.tags.length - 2}</span>}
+                </span>
               )}
             </div>
             <div className="hidden text-sm tabular-nums text-ink/80 md:block">{c.phone ? fmtPhone(c.phone) : "—"}</div>
             <div className="hidden truncate text-sm text-muted md:block">{c.stage ?? c.address ?? "—"}</div>
             <div className="hidden text-sm text-muted md:block">{last(c)}</div>
-            <div className="truncate text-xs text-muted md:hidden">
+            <div className="col-start-2 truncate text-xs text-muted md:hidden">
               <span className="tabular-nums text-ink/80">{c.phone ? fmtPhone(c.phone) : "—"}</span>
               {` · ${c.stage ?? c.address ?? ""}${c.stage || c.address ? " · " : ""}${c.lastCalledAt ? `called ${last(c)}` : "never called"}`}
             </div>
