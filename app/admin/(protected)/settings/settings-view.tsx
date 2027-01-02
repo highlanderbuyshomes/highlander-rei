@@ -9,6 +9,8 @@ import DialerIntegrationPanel from "../dialer/DialerIntegrationPanel";
 import HubSettingsPanel from "./HubSettingsPanel";
 import DialerOutcomesPanel from "./DialerOutcomesPanel";
 import PhoneNumbersPanel from "./PhoneNumbersPanel";
+import NotificationsPanel from "./NotificationsPanel";
+import type { NotifyPrefs } from "@/lib/hub/notify-prefs";
 import OfferFormsPanel from "./OfferFormsPanel";
 import type { OfferAgent, TitlePreset } from "@/lib/offers/aar-values";
 import type { StoredForms } from "@/lib/offers/aar-store";
@@ -18,7 +20,7 @@ import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import { btnPrimary, card, cardTitle, errBox, field, fieldLabel, okBox, pageNarrow, pill, subTab, subTabRow } from "../_ui/look";
 
-export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "arv" | "offers" | "templates";
+export type SettingsTab = "password" | "team" | "connections" | "boards" | "dialer" | "numbers" | "notifications" | "arv" | "offers" | "templates";
 
 const TABS: { key: SettingsTab; label: string }[] = [
   { key: "password", label: "Password" },
@@ -27,6 +29,7 @@ const TABS: { key: SettingsTab; label: string }[] = [
   { key: "boards", label: "Boards & Signups" },
   { key: "dialer", label: "Dialer" },
   { key: "numbers", label: "Phone Numbers" },
+  { key: "notifications", label: "Notifications" },
   { key: "arv", label: "ARV Accuracy" },
   { key: "offers", label: "Offer Forms" },
   { key: "templates", label: "Templates" },
@@ -58,6 +61,7 @@ export function SettingsView(p: {
   dialerOutcomes?: Outcome[] | null;
   textLines?: TextLine[] | null;
   numberSetup?: { numbers: NumberSetup[]; added: string[]; moved?: string[] } | null;
+  notifyPrefs?: NotifyPrefs | null;
   myCell?: string | null;
   ghlProblem?: string | null;
   arvRun: ArvProps["run"];
@@ -219,6 +223,8 @@ export function SettingsView(p: {
         {tab === "boards" && p.hubSettings && <HubSettingsPanel s={p.hubSettings} ok={success} err={error} />}
 
         {tab === "dialer" && p.dialerOutcomes && <DialerOutcomesPanel outcomes={p.dialerOutcomes} ok={success} err={error} />}
+
+        {tab === "notifications" && p.notifyPrefs && <NotificationsPanel prefs={p.notifyPrefs} cell={p.myCell ?? null} />}
 
         {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} setup={p.numberSetup ?? null} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} ok={success} err={error} />}
 

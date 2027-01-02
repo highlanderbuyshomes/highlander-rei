@@ -21,9 +21,9 @@ export const isOwner = (from: string, owner: string | null) => Boolean(owner) &&
  * Whether an inbound text goes on to the owner's cell: not without a cell, never from the cell itself or
  * another Highlander line (no loops), and not STOP / START (handled as opt-outs).
  */
-export function shouldForward(input: { from: string; text: string; owner: string | null; lines: string[] }): boolean {
-  const { from, text, owner, lines } = input;
-  if (!owner) return false;
+export function shouldForward(input: { from: string; text: string; owner: string | null; lines: string[]; enabled?: boolean }): boolean {
+  const { from, text, owner, lines, enabled = true } = input;
+  if (!owner || !enabled) return false;
   if (same(from, owner)) return false;
   if (lines.some((l) => same(from, l))) return false;
   if (isStopText(text) || isStartText(text)) return false;

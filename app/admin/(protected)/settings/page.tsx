@@ -1,3 +1,5 @@
+import { kvGet } from "@/lib/hub/db";
+import { parsePrefs, prefsKey } from "@/lib/hub/notify-prefs";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
@@ -25,7 +27,7 @@ export default async function SettingsPage({
 }) {
   const me = await requireAdmin();
   const params = await searchParams;
-  const activeTab = (["password", "team", "connections", "boards", "dialer", "numbers", "arv", "offers", "templates"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
+  const activeTab = (["password", "team", "connections", "boards", "dialer", "numbers", "notifications", "arv", "offers", "templates"].includes(params.tab ?? "") ? params.tab : "password") as SettingsTab;
   const [team, ghlUsers, hiddenIds] =
     activeTab === "team"
       ? await Promise.all([
@@ -47,7 +49,8 @@ export default async function SettingsPage({
   const [lines, numberSetup] =
     activeTab === "numbers" ? await Promise.all([textLines().catch(() => []), setupTelnyxNumbers().catch(() => null)]) : [null, null];
   const ghlProblem = activeTab === "numbers" ? await ghlNumbersProblem() : null;
-  const myCell = activeTab === "numbers" ? ((await prisma.adminUser.findUnique({ where: { id: me.userId }, select: { forwardingPhone: true } }))?.forwardingPhone ?? null) : null;
+  const notifyPrefs = activeTab === "notifications" ? parsePrefs(await kvGet(prefsKey(me.userId)).catch(() => null)) : null;
+  const myCell = activeTab === "numbers" || activeTab === "notifications" ? ((await prisma.adminUser.findUnique({ where: { id: me.userId }, select: { forwardingPhone: true } }))?.forwardingPhone ?? null) : null;
   // The Grok connector link carries the secret: it's only drawn on this admin-only tab.
   const grokSecret = process.env.GROK_API_SECRET;
   const offerSetup = activeTab === "offers" ? { agent: await loadAgent(), forms: await loadForms(), titles: await loadTitlePresets() } : null;
@@ -66,6 +69,7 @@ export default async function SettingsPage({
       dialerOutcomes={dialerOutcomes}
       textLines={lines}
       numberSetup={numberSetup}
+      notifyPrefs={notifyPrefs}
       grok={grok}
       offerSetup={offerSetup}
       templates={activeTab === "templates" ? <TemplatesView searchParams={{ type: params.type, q: params.q }} /> : null}

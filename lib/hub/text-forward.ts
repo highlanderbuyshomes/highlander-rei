@@ -1,6 +1,8 @@
 import "server-only";
 import { FB_DEALS_NUMBER } from "@/lib/fb-deals/model";
-import { highlanderLines, ownerCell } from "./owner-cell";
+import { kvGet } from "./db";
+import { parsePrefs, prefsKey } from "./notify-prefs";
+import { highlanderLines, ownerUser } from "./owner-cell";
 import { lineInfo } from "./telnyx-activity";
 import { telnyxSms } from "./text-lines";
 import { forwardBody, shouldForward } from "./text-forward-format";
@@ -21,8 +23,11 @@ export const inboxUrl = (board: string, contactId: string | null) => `${SITE()}$
  */
 export async function forwardText(input: { line: string | null; from: string; name: string | null; text: string; media: string[]; contactId: string | null }): Promise<void> {
   try {
-    const [owner, lines, info] = await Promise.all([ownerCell(), highlanderLines(), lineInfo(input.line)]);
-    if (!shouldForward({ from: input.from, text: input.text, owner, lines }) || !owner) return;
+    const [user, lines, info] = await Promise.all([ownerUser(), highlanderLines(), lineInfo(input.line)]);
+    const owner = user?.cell ?? null;
+    // Settings → Notifications → Text messages → "Forward to my cell".
+    const enabled = user ? parsePrefs(await kvGet(prefsKey(user.id)).catch(() => null)).forwardTexts : true;
+    if (!shouldForward({ from: input.from, text: input.text, owner, lines, enabled }) || !owner) return;
     const line = input.line ?? FB_DEALS_NUMBER;
     const body = forwardBody({ line, lineName: info.name, from: input.from, name: input.name, text: input.text, media: input.media, url: inboxUrl(info.board, input.contactId) });
     try {

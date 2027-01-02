@@ -8,13 +8,17 @@ import { e164 } from "./telnyx-line";
 export const TELNYX_NUMBERS_KEY = "telnyx_numbers";
 
 /** Where calls ring and texts forward: the first admin with a cell saved in Settings → Phone Numbers. */
-export async function ownerCell(): Promise<string | null> {
+export async function ownerUser(): Promise<{ id: string; cell: string | null } | null> {
   const u = await prisma.adminUser.findFirst({
     where: { role: "admin", forwardingPhone: { not: null } },
     orderBy: { createdAt: "asc" },
-    select: { forwardingPhone: true },
+    select: { id: true, forwardingPhone: true },
   });
-  return e164(u?.forwardingPhone);
+  return u ? { id: u.id, cell: e164(u.forwardingPhone) } : null;
+}
+
+export async function ownerCell(): Promise<string | null> {
+  return (await ownerUser())?.cell ?? null;
 }
 
 /** Highlander's own lines, so texts between them (or tests) are never forwarded. */

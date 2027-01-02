@@ -1,9 +1,10 @@
 import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
 import { prisma } from "@/lib/prisma";
-import { sql } from "./db";
+import { kvGetMany, sql } from "./db";
+import { allows, parsePrefs, prefsKey, type NotifyKind } from "./notify-prefs";
 
-// Web push to the phones and browsers that turned on alerts (Settings → Phone Numbers). VAPID keys live in
+// Web push to the phones and browsers that turned on alerts (Settings → Notifications). VAPID keys live in
 // Highlander's Vercel env; without them every call is a quiet no-op. Nothing here logs numbers or texts.
 
 export type PushAlert = { title: string; body: string; url: string; tag?: string };
@@ -33,13 +34,17 @@ export function ensurePushTable(): Promise<void> {
 
 const cut = (s: string) => (s.length > BODY_MAX ? `${s.slice(0, BODY_MAX - 1)}…` : s);
 
-async function sendTo(where: object, alert: PushAlert): Promise<PushResult> {
+async function sendTo(where: object, alert: PushAlert, kind?: NotifyKind): Promise<PushResult> {
   const result: PushResult = { sent: 0, removed: 0 };
   if (!pushReady()) return result;
   try {
     await ensurePushTable();
     setVapidDetails(process.env.VAPID_SUBJECT!, process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
-    const subs = await prisma.pushSubscription.findMany({ where, select: { id: true, endpoint: true, p256dh: true, auth: true } });
+    const all = await prisma.pushSubscription.findMany({ where, select: { id: true, endpoint: true, p256dh: true, auth: true, adminUserId: true } });
+    // Each admin's Settings → Notifications choices: drop devices of anyone who turned this kind off.
+    const users = [...new Set(all.map((s) => s.adminUserId))];
+    const saved = kind && users.length ? await kvGetMany<unknown>(users.map(prefsKey)).catch(() => ({}) as Record<string, unknown>) : {};
+    const subs = all.filter((s) => allows(parsePrefs(saved[prefsKey(s.adminUserId)]), kind));
     const payload = JSON.stringify({ title: alert.title, body: cut(alert.body), url: alert.url, tag: alert.tag });
     const outcomes = await Promise.allSettled(
       subs.map((s) => sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400, urgency: "high" })),
@@ -68,9 +73,9 @@ async function sendTo(where: object, alert: PushAlert): Promise<PushResult> {
   return result;
 }
 
-/** Push to every admin's devices. Never throws. */
-export function notifyAdmins(alert: PushAlert): Promise<PushResult> {
-  return sendTo({ adminUser: { role: "admin" } }, alert);
+/** Push to every admin's devices, except admins who turned this kind off. Never throws. */
+export function notifyAdmins(alert: PushAlert, kind?: NotifyKind): Promise<PushResult> {
+  return sendTo({ adminUser: { role: "admin" } }, alert, kind);
 }
 
 /** Push to one user's devices (the Settings test alert). Never throws. */

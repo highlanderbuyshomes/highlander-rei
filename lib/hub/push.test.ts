@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("./db", () => ({ sql: vi.fn(async () => []) }));
+let savedPrefs: Record<string, unknown> = {};
+vi.mock("./db", () => ({ sql: vi.fn(async () => []), kvGetMany: async (keys: string[]) => Object.fromEntries(keys.filter((k) => k in savedPrefs).map((k) => [k, savedPrefs[k]])) }));
 
 const sendNotification = vi.fn();
 vi.mock("web-push", () => ({ setVapidDetails: vi.fn(), sendNotification: (...a: unknown[]) => sendNotification(...a) }));
@@ -13,7 +14,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { pushSubscription: { findMany: (...a: 
 
 import { notifyAdmins, notifyUser } from "./push";
 
-const sub = (n: number) => ({ id: `s${n}`, endpoint: `https://push/${n}`, p256dh: "k", auth: "a" });
+const sub = (n: number, adminUserId = "u1") => ({ id: `s${n}`, endpoint: `https://push/${n}`, p256dh: "k", auth: "a", adminUserId });
 const alert = { title: "Text · Jane", body: "x".repeat(300), url: "https://highlanderrei.com/admin/inbox/buyers", tag: "c1" };
 
 function setEnv(on: boolean) {
@@ -25,6 +26,7 @@ function setEnv(on: boolean) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  savedPrefs = {};
   setEnv(true);
 });
 
@@ -63,6 +65,23 @@ describe("notifyAdmins", () => {
   it("never throws when the lookup fails", async () => {
     findMany.mockRejectedValue(new Error("db down"));
     expect(await notifyAdmins(alert)).toEqual({ sent: 0, removed: 0 });
+  });
+});
+
+describe("notifyAdmins by kind", () => {
+  it("skips the devices of an admin who turned that kind off", async () => {
+    savedPrefs = { "notify_prefs:u2": { push: { move: false } } };
+    findMany.mockResolvedValue([sub(1, "u1"), sub(2, "u2")]);
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    expect(await notifyAdmins(alert, "move")).toEqual({ sent: 1, removed: 0 });
+    expect(sendNotification.mock.calls[0][0]).toMatchObject({ endpoint: "https://push/1" });
+  });
+
+  it("still reaches them for kinds they left on", async () => {
+    savedPrefs = { "notify_prefs:u2": { push: { move: false } } };
+    findMany.mockResolvedValue([sub(1, "u1"), sub(2, "u2")]);
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    expect(await notifyAdmins(alert, "text")).toEqual({ sent: 2, removed: 0 });
   });
 });
 
