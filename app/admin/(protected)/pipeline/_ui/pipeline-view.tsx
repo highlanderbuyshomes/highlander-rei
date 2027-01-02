@@ -1073,7 +1073,8 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
   const lead = useMemo(() => cardBuyer(o), [o]);
   const callLink = useCallLink();
   const [card, setCard] = useState<ContactCard | null>(null);
-  const [details, setDetails] = useState(true);
+  // Large screens show the contact beside the texts; phones open on the conversation (tap the name for details).
+  const [details, setDetails] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   // Tags and notes sit in the left panel when it's showing (large screens); otherwise they stay in the right one.
   const wide = useSyncExternalStore(
     (cb) => {
