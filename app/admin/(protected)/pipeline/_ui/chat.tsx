@@ -229,7 +229,8 @@ export function Composer({
     box.current?.focus();
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    // One rounded box: the text grows on the left, the send button sits inside it, bottom right.
+    <div className="flex items-end gap-2 rounded-2xl border border-line bg-white py-1.5 pl-3.5 pr-1.5 transition-colors focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15">
       <textarea
         ref={box}
         value={draft}
@@ -248,9 +249,8 @@ export function Composer({
         autoCorrect="on"
         spellCheck
         enterKeyHint="enter"
-        className="min-h-[44px] w-full resize-none overflow-y-auto bg-transparent px-1 py-2.5 text-[16px] leading-6 outline-none placeholder:text-muted/70"
+        className="min-h-[36px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-1.5 text-[16px] leading-6 outline-none placeholder:text-muted/70"
       />
-      <div className="flex items-center justify-end">
       {button ? (
         button(draft)
       ) : (
@@ -259,15 +259,14 @@ export function Composer({
           disabled={!draft.trim()}
           title="Send"
           aria-label="Send"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-canvas disabled:text-muted/60"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-canvas disabled:text-muted/60"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 12 20 4l-4 16-4-7-8-1Z" />
             <path d="m12 13 8-9" />
           </svg>
         </button>
       )}
-      </div>
     </div>
   );
 }
