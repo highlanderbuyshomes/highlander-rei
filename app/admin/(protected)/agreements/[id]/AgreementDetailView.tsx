@@ -174,6 +174,12 @@ export function AgreementDetailView({
                 View PDF
               </a>
             )}
+            {!offer && a.pdfUrl && (
+              <Link href={`/admin/agreements/templates/${a.type}`} title="Edit template mappings" className={`${secondaryBtn} h-9`}>
+                <Settings2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                Template
+              </Link>
+            )}
           </div>
         </header>
 
@@ -182,43 +188,14 @@ export function AgreementDetailView({
           <section className={`${card} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5`}>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-ink">Offer packet</div>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                {nobodySigned
-                  ? "Built from the offer's terms on the AAR forms. To change price, dates, title, buyer, addenda or forms, edit the offer."
-                  : "Someone has signed, so the offer's terms are locked."}
-              </p>
+              {!nobodySigned && <p className="mt-0.5 text-xs text-muted">Signed, so the terms are locked</p>}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <a href={`/admin/offers/${a.id}/offer-pdf`} target="_blank" rel="noopener noreferrer" className={`${primaryBtn} h-9`}>
-                Open offer PDF
-              </a>
-              {nobodySigned && a.status !== "void" && (
-                <Link href={editOfferHref} className={`${secondaryBtn} h-9`}>
-                  <Pencil className="h-4 w-4" strokeWidth={1.75} />
-                  Edit offer
-                </Link>
-              )}
-            </div>
+            <a href={`/admin/offers/${a.id}/offer-pdf`} target="_blank" rel="noopener noreferrer" className={`${primaryBtn} h-9`}>
+              <FileText className="h-4 w-4" strokeWidth={1.75} />
+              Open offer PDF
+            </a>
           </section>
-        ) : a.pdfUrl ? (
-          <section className={`${card} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5`}>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold text-ink">Mapped template document</div>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                Edit the draft details below to rebuild this PDF with the latest mapped values. Field positions are managed from Templates.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <a href={a.pdfUrl} target="_blank" rel="noopener noreferrer" className={`${primaryBtn} h-9`}>
-                Open exact PDF
-              </a>
-              <Link href={`/admin/agreements/templates/${a.type}`} className={`${secondaryBtn} h-9`}>
-                <Settings2 className="h-4 w-4" strokeWidth={1.75} />
-                Edit template mappings
-              </Link>
-            </div>
-          </section>
-        ) : (
+        ) : a.pdfUrl ? null : (
           <section className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line bg-white px-6 py-9 text-center">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-canvas text-muted">
               <CloudUpload className="h-5 w-5" strokeWidth={1.75} />
@@ -323,11 +300,7 @@ export function AgreementDetailView({
         <form action={actions.update} id="agreement-details" className={`${card} scroll-mt-20 space-y-4 p-4 sm:p-6`}>
           <div className="space-y-1">
             <h2 className="text-sm font-semibold text-ink">Agreement details</h2>
-            <p className="text-xs leading-relaxed text-muted">
-              {inputs.length
-                ? "These are the details this agreement's template fills in on the PDF. Saving rebuilds the PDF with them."
-                : "This agreement's template doesn't fill in any details on the PDF. Map fields to it under Templates."}
-            </p>
+            {!inputs.length && <p className="text-xs text-muted">No fields mapped on this template yet</p>}
           </div>
           <Field label="Property address *" name="address" required defaultValue={a.address} />
           {inputs.length > 0 && (

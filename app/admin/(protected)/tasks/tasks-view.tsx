@@ -5,12 +5,12 @@ import { useMemo, useState, useTransition } from "react";
 import { BOARDS, boardOf, type BoardKey } from "@/lib/hub/boards";
 import type { Task } from "@/lib/hub/tasks";
 import type { AppUser as User } from "@/lib/hub/users";
-import { initials } from "@/lib/hub/format";
 import { PageHeader, RefreshButton } from "../hub-nav";
 import { BuyerHeaderTools } from "../pipeline/_ui/buyer-header-tools";
 import { deleteTask, reassignTask, setTaskStatus } from "./actions";
 import { TaskDialog, type TaskDraft } from "./task-dialog";
-import { btnPrimary, card, chip, field, pageWide, seg, segItem, statLabel, statValue, th } from "../_ui/look";
+import { btnPrimary, card, pageWide, statLabel, statValue, th } from "../_ui/look";
+import { Menu } from "../dialer/_ui/bits";
 import { AssigneeMenu } from "./assignees";
 
 const DAY = 86_400_000;
@@ -56,77 +56,56 @@ export function TasksView(props: {
       <main className={`${pageWide} space-y-6`}>
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Pending" value={pending.length} />
-          <Stat label="Overdue" value={overdue} tone={overdue ? "text-red-600" : undefined} />
-          <Stat label="Due today" value={dueToday} tone={dueToday ? "text-amber-600" : undefined} />
+          <Stat label="Overdue" value={overdue} dot={overdue ? "bg-red-500" : undefined} />
+          <Stat label="Due today" value={dueToday} dot={dueToday ? "bg-amber-500" : undefined} />
           <Stat label="Completed · 7d" value={doneWeek} />
         </section>
 
         <section className={`overflow-hidden ${card}`}>
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-            <div className={seg}>
-              {(
-                [
-                  ["pending", "Pending", pending.length],
-                  ["done", "Completed", done.length],
-                ] as const
-              ).map(([v, label, n]) => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  className={segItem(view === v)}
-                >
-                  {label}
-                  <span className="text-xs tabular-nums text-muted">{n}</span>
-                </button>
-              ))}
-            </div>
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search"
-              className={`${field} order-last text-base sm:order-none sm:w-56 sm:text-sm`}
+            <Menu
+              icon="clock"
+              title="Show"
+              label={view === "pending" ? `Pending · ${pending.length}` : `Completed · ${done.length}`}
+              value={[view]}
+              options={[
+                { value: "pending", label: "Pending", hint: String(pending.length) },
+                { value: "done", label: "Completed", hint: String(done.length) },
+              ]}
+              onChange={([v]) => setView(v as "pending" | "done")}
             />
-            <button
-              onClick={() => setDraft({ scope: board === "all" ? undefined : board })}
-              className={`${btnPrimary} ml-auto`}
-            >
+            <Menu
+              icon="board"
+              title="Board"
+              label={board === "all" ? "All boards" : boardOf(board).label}
+              value={[board]}
+              options={[{ value: "all", label: "All boards" }, ...BOARDS.map((b) => ({ value: b.key, label: b.label }))]}
+              onChange={([v]) => setBoard(v as BoardKey | "all")}
+            />
+            <Menu
+              icon="users"
+              title="Assigned to"
+              label={who === "all" ? "Everyone" : (userName.get(who)?.split(" ")[0] ?? "Everyone")}
+              value={[who]}
+              options={[{ value: "all", label: "Everyone", hint: String(countFor("all")) }, ...users.map((u) => ({ value: u.id, label: u.name, hint: String(countFor(u.id)) }))]}
+              onChange={([v]) => setWho(v)}
+            />
+            <div className="relative w-full max-sm:order-last sm:ml-auto sm:w-56">
+              <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" aria-hidden>
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search tasks"
+                aria-label="Search tasks"
+                className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-base outline-none transition focus:border-navy/40 focus:ring-2 focus:ring-navy/15 sm:text-sm"
+              />
+            </div>
+            <button onClick={() => setDraft({ scope: board === "all" ? undefined : board })} className={`${btnPrimary} max-sm:ml-auto`}>
               + New task
             </button>
-          </div>
-
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5">
-            {([["all", "All"], ...BOARDS.map((b) => [b.key, b.label] as const)] as const).map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => setBoard(k)}
-                className={chip(board === k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5">
-            {[{ id: "all", name: "Everyone" }, ...users].map((u) => {
-              const on = who === u.id;
-              return (
-                <button
-                  key={u.id}
-                  onClick={() => setWho(u.id)}
-                  className={`${chip(on)} pl-1`}
-                >
-                  <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-semibold ${
-                      on ? "bg-navy text-white" : "bg-navy/10 text-navy"
-                    }`}
-                  >
-                    {u.id === "all" ? "★" : initials(u.name)}
-                  </span>
-                  {u.id === "all" ? u.name : u.name.split(" ")[0]}
-                  <span className={`tabular-nums ${on ? "text-navy/70" : "text-muted"}`}>{countFor(u.id)}</span>
-                </button>
-              );
-            })}
           </div>
 
           <div className="overflow-x-auto">
@@ -164,11 +143,14 @@ export function TasksView(props: {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
+function Stat({ label, value, dot }: { label: string; value: number; dot?: string }) {
   return (
     <div className={`${card} px-4 py-3.5 sm:py-4`}>
-      <div className={statLabel}>{label}</div>
-      <div className={`${statValue} ${tone ?? ""}`}>{value}</div>
+      <div className={`flex items-center gap-1.5 ${statLabel}`}>
+        {label}
+        {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />}
+      </div>
+      <div className={statValue}>{value}</div>
     </div>
   );
 }
@@ -228,7 +210,7 @@ function Row(p: {
         {done ? (
           <span className="font-medium text-teal-600">{t.completedAt ? shortDate(new Date(t.completedAt)) : "Done"}</span>
         ) : (
-          <span className={late ? "font-semibold text-red-600" : "font-medium text-amber-600"}>
+          <span className={late ? "font-semibold text-red-600" : t.due === today ? "font-semibold text-amber-600" : "text-ink/70"}>
             {t.due === today ? "Today" : shortDate(new Date(`${t.due}T12:00:00-07:00`))}
           </span>
         )}

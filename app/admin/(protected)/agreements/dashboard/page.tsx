@@ -57,7 +57,15 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
 
   return (
     <div className="flex min-h-[calc(100vh-56px)] flex-col bg-canvas">
-      <ESignHeader title="Dashboard" subtitle={`Offers for ${span}`} />
+      <ESignHeader
+        title="Dashboard"
+        actions={
+          <>
+            <Link href="/admin/agreements/new" className={`${btnSecondary} h-9 px-3`}>Direct-to-seller</Link>
+            <Link href="/admin/agreements/generate" className={`${btnPrimary} h-9 px-3`}>Generate Offer</Link>
+          </>
+        }
+      />
       <main className={`${pageWide} flex min-w-0 flex-col gap-4`}>
         <div className={`${card} flex items-center gap-2 p-2`}>
           <PeriodBar period={period} label={win?.label} prev={win?.prev} next={win?.next} href={href} />
@@ -112,14 +120,6 @@ export default async function ESignDashboard({ searchParams }: { searchParams: P
                 </ul>
               </section>
             )}
-            <section className={`${card} p-4`}>
-              <h2 className={cardTitle}>Write an offer</h2>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Link href="/admin/agreements/generate" className={`${btnPrimary} h-9 px-3`}>Generate Offer</Link>
-                <Link href="/admin/agreements/new" className={`${btnSecondary} h-9 px-3`}>Direct-to-seller agreement</Link>
-              </div>
-            </section>
-
             <section className={card}>
               <div className={cardHead}><h2 className={cardTitle}>Follow-ups due</h2></div>
               <ul className="divide-y divide-line">
