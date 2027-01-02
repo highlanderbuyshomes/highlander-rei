@@ -1,6 +1,6 @@
 // Copied from the THC admin's src/lib/ghl-inbox.ts: mirrors the fastlead GHL text conversations into hub_buyers / hub_buyer_replies.
 import { kvGet, kvSet, sql } from "./db";
-import { cleanTags, contactName, getContact, ghl, ghlConfig } from "./ghl";
+import { cleanTags, contactName, getContact, ghl, ghlConfig, ourNumber } from "./ghl";
 import { mergeActivity, summarize, type Activity } from "./speed-to-lead";
 
 /** Which sources the inbox monitors (GHL only in Highlander). */
@@ -26,6 +26,9 @@ type Msg = {
   dateAdded?: string;
   status?: string | null;
   attachments?: string[] | null;
+  /** Our number and theirs, when GHL includes them. */
+  from?: string;
+  to?: string;
 };
 
 const BACKFILL_MS = 30 * 86_400_000;
@@ -188,9 +191,9 @@ async function syncThread(c: Conv, seenTypes?: Record<string, number>, activity?
   for (const m of texts) {
     // Status moves on after the first store (pending → delivered or failed), so keep it current.
     await sql`
-      INSERT INTO hub_buyer_replies (activity_id, buyer_id, body, at, outgoing, status, media)
-      VALUES (${`ghl:${m.id}`}, ${id}, ${m.body?.trim() ?? ""}, ${at(m)}, ${m.direction !== "inbound"}, ${m.status ?? null}, ${m.attachments ?? []})
-      ON CONFLICT (activity_id) DO UPDATE SET status = EXCLUDED.status, media = EXCLUDED.media`;
+      INSERT INTO hub_buyer_replies (activity_id, buyer_id, body, at, outgoing, status, media, line)
+      VALUES (${`ghl:${m.id}`}, ${id}, ${m.body?.trim() ?? ""}, ${at(m)}, ${m.direction !== "inbound"}, ${m.status ?? null}, ${m.attachments ?? []}, ${ourNumber(m)})
+      ON CONFLICT (activity_id) DO UPDATE SET status = EXCLUDED.status, media = EXCLUDED.media, line = COALESCE(hub_buyer_replies.line, EXCLUDED.line)`;
   }
   // A text sent from here is stored at once under a placeholder id when GHL didn't return one;
   // the real copy is in now.

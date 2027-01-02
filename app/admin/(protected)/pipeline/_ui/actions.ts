@@ -22,7 +22,7 @@ import {
   getTexts,
   locationTags,
   removeTags,
-  sendSms,
+  sendSmsFrom,
   setConversationUnread,
   setTaskDone,
   updateContact,
@@ -39,6 +39,7 @@ import { contactSheet, findContact, knownCities, loadPipeline, moveContactToBoar
 import { revalidateBoards } from "@/lib/hub/revalidate-boards";
 import { notifyMove } from "@/lib/hub/move-alert";
 import { boardOf, type BoardKey } from "@/lib/hub/boards";
+import { fromOptions, recordSent, resolveFrom, saveFrom, sentFrom, type FromOptions } from "@/lib/hub/sms-from";
 import { bookAppointment, calendarConnected } from "@/lib/hub/google-calendar";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -54,20 +55,25 @@ type Result = { error?: string };
 const failed = (e: unknown): Result => ({ error: e instanceof Error ? e.message : String(e) });
 const ghlContactOf = (rowId: string) => (rowId.startsWith("ghl:") ? rowId.slice(4) : null);
 
-/** Text a GHL contact from the inbox; the sent text shows in the thread right away. */
-export async function sendGhlReply(rowId: string, message: string): Promise<Result> {
+/**
+ * Text a GHL contact from the inbox; the sent text shows in the thread right away. It goes out from `from`
+ * when one was picked for this text, else the contact's saved number, else the board's pipeline number.
+ */
+export async function sendGhlReply(rowId: string, message: string, opts: { from?: string | null; board?: BoardKey } = {}): Promise<Result> {
   await requireHubAdmin();
   const contactId = ghlContactOf(rowId);
   const text = message.trim();
   if (!contactId || !text) return { error: "Nothing to send" };
   try {
-    const res = await sendSms(contactId, text);
+    const number = await resolveFrom(contactId, opts.board ?? "buyers", opts.from).catch(() => null);
+    const res = await sendSmsFrom(contactId, text, number);
+    if (number && res.messageId) await recordSent(contactId, res.messageId, number).catch(() => {});
     const now = Date.now();
     // Without an id from GHL the row is a placeholder the next sync replaces with the real one.
     const activityId = res.messageId ? `ghl:${res.messageId}` : `ghl:local:${crypto.randomUUID()}`;
     // Stored only for conversations already in the inbox (they've replied before).
-    await sql`INSERT INTO hub_buyer_replies (activity_id, buyer_id, body, at, outgoing, status)
-      SELECT ${activityId}, ${rowId}, ${text}, ${now}, true, 'pending' WHERE EXISTS (SELECT 1 FROM hub_buyers WHERE id = ${rowId})
+    await sql`INSERT INTO hub_buyer_replies (activity_id, buyer_id, body, at, outgoing, status, line)
+      SELECT ${activityId}, ${rowId}, ${text}, ${now}, true, 'pending', ${number} WHERE EXISTS (SELECT 1 FROM hub_buyers WHERE id = ${rowId})
       ON CONFLICT (activity_id) DO NOTHING`;
     await sql`UPDATE hub_buyers SET last_touch = ${now}, ghl_conv = COALESCE(${res.conversationId ?? null}, ghl_conv) WHERE id = ${rowId}`;
     // Replying means it's been read, in both inboxes.
@@ -177,13 +183,20 @@ export type ContactCard = {
 export async function loadContactCard(contactId: string, textsOnly = false): Promise<ContactCard> {
   await requireHubAdmin();
   try {
-    if (textsOnly) return { texts: (await getTexts(contactId)).texts };
-    const [contact, names, tasks, thread] = await Promise.all([
+    // Texts sent from Highlander carry the number they went out from, even when GHL doesn't say.
+    const tag = (texts: GhlText[], sent: Record<string, string>) => texts.map((t) => (t.via || !sent[t.id] ? t : { ...t, via: sent[t.id] }));
+    if (textsOnly) {
+      const [t, sent] = await Promise.all([getTexts(contactId), sentFrom(contactId)]);
+      return { texts: tag(t.texts, sent) };
+    }
+    const [contact, names, tasks, thread0, sent] = await Promise.all([
       getContact(contactId),
       customFields().catch(() => [] as GhlField[]),
       getTasks(contactId).catch(() => [] as GhlTask[]),
       getTexts(contactId),
+      sentFrom(contactId),
     ]);
+    const thread = { ...thread0, texts: tag(thread0.texts, sent) };
     // Opening the card counts as reading their texts, here and in GHL.
     const lastIn = thread.texts.findLast((t) => !t.out);
     if (lastIn) {
@@ -215,8 +228,29 @@ export async function loadContactCard(contactId: string, textsOnly = false): Pro
 }
 
 /** Text a GHL contact from the pipeline card. */
-export async function sendContactText(contactId: string, message: string): Promise<Result> {
-  return sendGhlReply(ghlRowId(contactId), message);
+export async function sendContactText(contactId: string, message: string, opts: { from?: string | null; board?: BoardKey } = {}): Promise<Result> {
+  return sendGhlReply(ghlRowId(contactId), message, opts);
+}
+
+/** The numbers a contact can be texted from, the board's pipeline number, and the contact's saved pick. */
+export async function textFromOptions(contactId: string, board: BoardKey): Promise<FromOptions & Result> {
+  await requireHubAdmin();
+  try {
+    return await fromOptions(contactId, board);
+  } catch (e) {
+    return { lines: [], pipeline: null, saved: null, ...failed(e) };
+  }
+}
+
+/** "Always for this contact" (null: back to the pipeline number). */
+export async function saveTextFrom(contactId: string, number: string | null): Promise<Result> {
+  await requireHubAdmin();
+  try {
+    await saveFrom(contactId, number);
+    return {};
+  } catch (e) {
+    return failed(e);
+  }
 }
 
 export async function addFollowUp(contactId: string, title: string, due: number): Promise<Result & { task?: GhlTask }> {

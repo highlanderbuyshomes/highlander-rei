@@ -15,6 +15,7 @@ import { GhlMark } from "./ghl-mark";
 import { PipelineMover } from "./pipeline-mover";
 import type { DirectoryBuyer } from "@/lib/hub/buyer-directory";
 import { Bubbles, Composer, useOutbox } from "./chat";
+import { useTextFrom } from "./text-from";
 import type { BuyerRow } from "@/lib/hub/dispo-inbox";
 import type { Stage } from "@/lib/hub/ghl-pipeline";
 import { GhlNotice, type GhlStatus } from "./ghl-notice";
@@ -575,7 +576,9 @@ function Thread({
   // Where "New" goes: frozen at open so it doesn't jump away once marked read.
   const [readAt] = useState(r.unread ? r.readAt : Infinity);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const { messages, send, retry } = useOutbox(r.messages, (body) => sendGhlReply(r.id, body));
+  const board = useBoard();
+  const textFrom = useTextFrom(ghl ? r.id.slice(4) : null);
+  const { messages, send, retry } = useOutbox(r.messages, (body) => sendGhlReply(r.id, body, { from: textFrom.take(), board: board.key }), textFrom.current);
   const firstNew = r.messages.findIndex((m) => !m.out && m.at > readAt);
 
   // GHL threads: pull this conversation straight from GHL on open, then every 20s while it's on
@@ -633,6 +636,7 @@ function Thread({
       <div className="shrink-0 border-t border-line bg-white px-3 pb-[max(0.625rem,var(--sab))] pt-2.5 md:px-4 md:pb-3 md:pt-3">
         {syncError && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">{syncError}</div>}
         {r.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
+        {textFrom.chip}
         <Composer onSend={send} placeholder={r.phone ? `Send SMS to ${phone(r.phone)}` : "Text Message"} />
       </div>
     </section>

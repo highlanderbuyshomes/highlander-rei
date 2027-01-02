@@ -13,6 +13,14 @@ export type ChatMessage = {
   /** Set on a text sent from this screen that isn't stored yet. */
   local?: number;
   error?: string;
+  /** Our number it went out from (ours) or came in on (theirs), when known. */
+  via?: string | null;
+};
+
+/** (602) 838-6903 from any way a US number is written. */
+export const prettyNumber = (n: string) => {
+  const d = n.replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : n;
 };
 
 const dayLabel = (t: number, now: number) => {
@@ -42,13 +50,13 @@ function Linked({ text }: { text: string }) {
  * Texts sent from this screen show at once, then give way to the stored copy when it arrives.
  * `deliver` does the actual send and answers with an error if it failed.
  */
-export function useOutbox(stored: ChatMessage[], deliver: (body: string) => Promise<{ error?: string }>) {
-  const [sent, setSent] = useState<{ key: number; body: string; at: number; error?: string }[]>([]);
+export function useOutbox(stored: ChatMessage[], deliver: (body: string) => Promise<{ error?: string }>, via: string | null = null) {
+  const [sent, setSent] = useState<{ key: number; body: string; at: number; error?: string; via?: string | null }[]>([]);
   const messages: ChatMessage[] = [
     ...stored,
     ...sent
       .filter((s) => s.error || !stored.some((m) => m.out && m.body === s.body && m.at >= s.at - 60_000))
-      .map((s) => ({ id: `local-${s.key}`, body: s.body, at: s.at, out: true, status: s.error ? ("failed" as const) : ("sending" as const), media: [], local: s.key, error: s.error })),
+      .map((s) => ({ id: `local-${s.key}`, body: s.body, at: s.at, out: true, status: s.error ? ("failed" as const) : ("sending" as const), media: [], local: s.key, error: s.error, via: s.via })),
   ];
   async function run(key: number, body: string) {
     const res = await deliver(body);
@@ -58,7 +66,7 @@ export function useOutbox(stored: ChatMessage[], deliver: (body: string) => Prom
     const body = text.trim();
     if (!body) return;
     const key = Date.now();
-    setSent((list) => [...list, { key, body, at: key }]);
+    setSent((list) => [...list, { key, body, at: key, via }]);
     void run(key, body);
   }
   function retry(key: number) {
@@ -171,7 +179,15 @@ export function Bubbles({
                       : "rounded-bl-md bg-[#e9ebe6] text-ink"
                   }`}
                 >
-                  <div className={`mb-1 text-xs ${m.out ? "text-white/80" : "text-muted"}`}>{["SMS", time(m.at)].join(" · ")}</div>
+                  <div className={`mb-1 text-xs ${m.out ? "text-white/80" : "text-muted"}`}>
+                    {["SMS", time(m.at)].join(" · ")}
+                    {m.via && (
+                      <span title={m.out ? "Sent from our number" : "Texted to our number"} className="whitespace-nowrap tabular-nums">
+                        {" · → "}
+                        {prettyNumber(m.via)}
+                      </span>
+                    )}
+                  </div>
                   <div className="whitespace-pre-line text-[16px] leading-snug [overflow-wrap:anywhere]">
                     <Linked text={m.body} />
                   </div>

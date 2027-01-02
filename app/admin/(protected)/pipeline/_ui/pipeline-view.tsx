@@ -26,6 +26,7 @@ import {
 import { bulkGhl, ghlTeam } from "./bulk-actions";
 import { BulkIcon, BulkMenu, Check, type BulkItem } from "./bulk-menu";
 import { Bubbles, Composer, useOutbox } from "./chat";
+import { useTextFrom } from "./text-from";
 import { GhlNotes, TagEditor } from "./contact-bits";
 import { tagName } from "./tag-search";
 import { PageHeader, headerIconBtn } from "../../hub-nav";
@@ -688,14 +689,19 @@ export function DealCard({
     };
   }, [o.contactId]);
 
-  const { messages, send, retry } = useOutbox(card?.texts ?? [], async (body) => {
-    const res = await sendContactText(o.contactId, body);
-    if (!res.error) {
-      const fresh = await loadContactCard(o.contactId, true);
-      if (fresh.texts) setCard((prev) => (prev ? { ...prev, texts: fresh.texts } : prev));
-    }
-    return res;
-  });
+  const textFrom = useTextFrom(o.contactId);
+  const { messages, send, retry } = useOutbox(
+    card?.texts ?? [],
+    async (body) => {
+      const res = await sendContactText(o.contactId, body, { from: textFrom.take(), board: board.key });
+      if (!res.error) {
+        const fresh = await loadContactCard(o.contactId, true);
+        if (fresh.texts) setCard((prev) => (prev ? { ...prev, texts: fresh.texts } : prev));
+      }
+      return res;
+    },
+    textFrom.current,
+  );
 
   const changeOwner = async (id: string) => {
     const before = owner;
@@ -877,7 +883,8 @@ export function DealCard({
             )}
             <div className="shrink-0 border-t border-line/70 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:px-3">
               {card?.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
-              {o.phone ? <Composer onSend={send} placeholder={`Send SMS to ${fmtPhone(o.phone)}`} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
+              {o.phone && textFrom.chip}
+            {o.phone ? <Composer onSend={send} placeholder={`Send SMS to ${fmtPhone(o.phone)}`} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
             </div>
           </section>
         </div>
@@ -1078,14 +1085,19 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
       clearInterval(id);
     };
   }, [o.contactId]);
-  const { messages, send, retry } = useOutbox(card?.texts ?? [], async (body) => {
-    const res = await sendContactText(o.contactId, body);
-    if (!res.error) {
-      const fresh = await loadContactCard(o.contactId, true);
-      if (fresh.texts) setCard((prev) => (prev ? { ...prev, texts: fresh.texts } : prev));
-    }
-    return res;
-  });
+  const textFrom = useTextFrom(o.contactId);
+  const { messages, send, retry } = useOutbox(
+    card?.texts ?? [],
+    async (body) => {
+      const res = await sendContactText(o.contactId, body, { from: textFrom.take(), board: board.key });
+      if (!res.error) {
+        const fresh = await loadContactCard(o.contactId, true);
+        if (fresh.texts) setCard((prev) => (prev ? { ...prev, texts: fresh.texts } : prev));
+      }
+      return res;
+    },
+    textFrom.current,
+  );
   const theirs = messages.filter((m) => !m.out);
   const row: BuyerRow = {
     id: `ghl:${o.contactId}`,
@@ -1172,6 +1184,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
           )}
           <div className="shrink-0 border-t border-line px-3 pb-[max(0.75rem,var(--sab))] pt-3">
             {card?.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
+            {o.phone && textFrom.chip}
             {o.phone ? <Composer onSend={send} placeholder={`Send SMS to ${fmtPhone(o.phone)}`} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
           </div>
         </section>
