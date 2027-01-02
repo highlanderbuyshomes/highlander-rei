@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { homesEmail } from "./emails";
 import { homeTypes, misfit, searchFromBuyBox, searchReady, type ListingFacts } from "./search";
+import { splitAreas } from "@/lib/hub/buyer-records";
 import { applyEvent, newMember, NO_EXTRAS, searchTitle, whoIs, type HomeBuyer } from "./store";
 
 const box = {
@@ -32,6 +33,19 @@ describe("searchFromBuyBox", () => {
     expect(s.types).toEqual(["house"]);
     expect(searchReady(s)).toBe(true);
     expect(searchTitle({ ...s, counties: [], zips: [] })).toBe("3+ bd · 2+ ba · 1,500+ sq ft · under $400K in Avondale");
+  });
+
+  it("takes several cities, ZIPs and counties from the buy box field, as typed", () => {
+    // What the editors save to GHL's "Buying areas" field, read back the way the buyer records do.
+    const areas = splitAreas("Tolleson, Goodyear AZ, 85395, 85353-1234, Avondale 85323, Maricopa County");
+    const s = searchFromBuyBox({ ...box, cities: areas.cities, counties: areas.counties });
+    expect(s.cities).toEqual(["Tolleson", "Goodyear", "Avondale"]);
+    expect(s.zips).toEqual(["85395", "85353", "85323"]);
+    expect(s.counties).toEqual(["Maricopa"]);
+    const at = (city: string, zip: string) => misfit({ ...home, city, zip, county: "Pinal" }, s);
+    expect(at("Goodyear", "85338")).toBeNull();
+    expect(at("Phoenix", "85353")).toBeNull();
+    expect(at("Buckeye", "85326")).toBe("area");
   });
 
   it("needs an area", () => {

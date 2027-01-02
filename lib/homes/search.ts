@@ -22,13 +22,21 @@ export function homeTypes(values: string[]): HomeType[] {
 
 export function searchFromBuyBox(b: Pick<DirectoryBuyer, "id" | "cities" | "counties" | "priceRanges" | "minBeds" | "minBaths" | "minSqft" | "maxSqft" | "minYear" | "propertyTypes">): HomeSearch {
   const { priceMin, priceMax } = parsePriceRange(b.priceRanges);
-  const zips = b.cities.filter((c) => /^\d{5}$/.test(c.trim()));
+  // Each area as typed ("Goodyear", "Goodyear AZ", "85395", "85395-1234", "Tolleson 85353"): ZIPs and city names.
+  const zips = new Set<string>();
+  const cities = new Set<string>();
+  for (const raw of b.cities) {
+    const zip = raw.match(/\b(\d{5})(?:-\d{4})?\b/);
+    if (zip) zips.add(zip[1]);
+    const name = raw.replace(/\b\d{5}(?:-\d{4})?\b/g, "").replace(/[\s,]+(az|ariz|arizona)\.?\s*$/i, "").trim();
+    if (name && /[a-z]/i.test(name)) cities.add(name);
+  }
   return {
     id: b.id,
     name: "",
-    cities: b.cities.filter((c) => !/^\d{5}$/.test(c.trim())).map((c) => c.trim()).filter(Boolean),
+    cities: [...cities],
     counties: b.counties.map((c) => c.replace(/\s+county$/i, "").trim()).filter(Boolean),
-    zips,
+    zips: [...zips],
     priceMin: priceMin || null,
     priceMax: priceMax || null,
     bedsMin: b.minBeds,
