@@ -929,6 +929,48 @@ function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeA
   );
 }
 
+/** The gear by the search box: a floating card with Home alerts settings (no clipping, so pickers can open). */
+function SettingsPop({ warn, children }: { warn: boolean; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label="Home alert settings"
+        title="Home alert settings"
+        onClick={() => setOpen((o) => !o)}
+        className={`relative grid h-10 w-10 place-items-center rounded-full border transition-colors ${open ? "border-navy/20 bg-navy/[0.06] text-navy" : "border-line bg-white text-muted hover:text-ink"}`}
+      >
+        <Svg>
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+          <circle cx="12" cy="12" r="3" />
+        </Svg>
+        {warn && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-amber-500" aria-hidden />}
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Home alert settings" className="absolute right-0 z-30 mt-2 w-[30rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-white text-ink shadow-[0_24px_60px_-16px_rgba(16,24,40,0.35)]">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** One row in the gear menu: icon tile, title, a short line under it. */
 function MenuItem({ icon, title, hint, danger, off, onClick }: { icon: React.ReactNode; title: string; hint: string; danger?: boolean; off: boolean; onClick: () => void }) {
   return (
@@ -1090,43 +1132,54 @@ export function HomeAlertsView({
 
   return (
     <div className="space-y-4">
-      {/* Sending: where texts come from, where tests go, and the schedule. */}
-      <div className={card}>
-        <div className={cardHead}>
-          <div className={cardTitle}>Home alerts</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} min-w-0 flex-1 sm:max-w-xs`} />
+        <div className="ml-auto flex items-center gap-2">
           {live.length > 0 && (
             <span className={pill("green")}>
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
               {live.length} on their page now
             </span>
           )}
-        </div>
-        <div className="grid grid-cols-1 gap-4 px-4 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div>
-            <span className={fieldLabel}>Texts come from</span>
-            <NumberPicker value={textFrom} numbers={numbers} disabled={!!busy} onPick={(n) => run("settings", "from", () => setHomeTextFrom(n))} />
-          </div>
-          <div>
-            <span className={fieldLabel}>Send tests to me at</span>
-            <div className="flex flex-col items-stretch divide-y divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15 sm:h-11 sm:flex-row sm:divide-x sm:divide-y-0">
-              <label className="flex h-11 min-w-0 items-center gap-2 px-3 sm:h-auto sm:flex-[3]">
+          <SettingsPop warn={!textFrom}>
+            {(close) => (
+              <>
+                <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+                  <div className="text-base font-semibold text-ink">Home alert settings</div>
+                  <button type="button" onClick={close} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink">
+                    <Svg><path d="M18 6 6 18M6 6l12 12" /></Svg>
+                  </button>
+                </div>
+                <div className="space-y-5 px-5 py-5">
+                  <div>
+                    <span className={fieldLabel}>Texts come from</span>
+                    <NumberPicker value={textFrom} numbers={numbers} disabled={!!busy} onPick={(n) => run("settings", "from", () => setHomeTextFrom(n))} />
+                    {!textFrom && <p className="mt-1.5 text-xs text-amber-700">Pick a number. Until then, alerts go by email only.</p>}
+                  </div>
+                  <div>
+                    <span className={fieldLabel}>Send tests to me at</span>
+                    <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15">
+              <label className="flex h-11 min-w-0 items-center gap-2 px-3 ">
                 <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="2" y="4" width="20" height="16" rx="2" />
                   <path d="m22 7-10 6L2 7" />
                 </svg>
                 <input aria-label="Test emails go to" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} type="email" placeholder="Email" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
               </label>
-              <label className="flex h-11 min-w-0 items-center gap-2 px-3 sm:h-auto sm:flex-[2]">
+              <label className="flex h-11 min-w-0 items-center gap-2 px-3 ">
                 <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="6" y="2" width="12" height="20" rx="2" />
                   <path d="M11 18h2" />
                 </svg>
                 <input aria-label="Test texts go to" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} type="tel" placeholder="Phone" className="min-w-0 flex-1 bg-transparent text-sm tabular-nums text-ink outline-none placeholder:text-muted" />
               </label>
-            </div>
-          </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </SettingsPop>
         </div>
-        {!textFrom && <div className="border-t border-line px-4 py-2.5 text-xs text-amber-700">Pick the number texts come from; until then alerts go by email only.</div>}
       </div>
 
       {note && <div className={note.ok ? okBox : errBox}>{note.text}</div>}
@@ -1134,8 +1187,6 @@ export function HomeAlertsView({
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Buyers */}
         <div className="space-y-3">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} sm:max-w-xs`} />
-
           {shown.length === 0 ? (
             <div className={`${card} px-6 py-10 text-center text-sm text-muted`}>{q ? "No buyers match that search." : "No buyers here yet. Buyers show up once they reach Lender Hand Off (or later) on the Buyers pipeline and their buy box has a city or county."}</div>
           ) : (
