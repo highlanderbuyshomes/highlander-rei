@@ -877,7 +877,7 @@ export function DealCard({
             )}
             <div className="shrink-0 border-t border-line/70 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:px-3">
               {card?.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
-              {o.phone ? <Composer onSend={send} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
+              {o.phone ? <Composer onSend={send} placeholder={`Send SMS to ${fmtPhone(o.phone)}`} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
             </div>
           </section>
         </div>
@@ -1152,7 +1152,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
               <a href={o.url} target="_blank" rel="noreferrer" title="Open in GHL" aria-label="Open in GHL" className={`${action} max-sm:hidden`}>
                 <GhlMark className="h-[18px] w-[18px]" />
               </a>
-              <button onClick={() => setDetails((d) => !d)} title="Contact details" aria-label="Contact details" className={`${action} ${details ? "md:bg-navy/[0.07] md:!text-navy" : ""}`}>
+              <button onClick={() => setDetails((d) => !d)} title="Contact details" aria-label="Contact details" className={`${action} max-md:hidden ${details ? "md:bg-navy/[0.07] md:!text-navy" : ""}`}>
                 <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 11v5M12 8h.01" />
@@ -1172,7 +1172,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
           )}
           <div className="shrink-0 border-t border-line px-3 pb-[max(0.75rem,var(--sab))] pt-3">
             {card?.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
-            {o.phone ? <Composer onSend={send} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
+            {o.phone ? <Composer onSend={send} placeholder={`Send SMS to ${fmtPhone(o.phone)}`} /> : <div className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">No phone number on this contact</div>}
           </div>
         </section>
         {details && (
