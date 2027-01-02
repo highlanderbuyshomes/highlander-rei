@@ -633,7 +633,7 @@ function Thread({
 
       <Bubbles messages={messages} now={now} firstNew={firstNew} receipts={ghl} onRetry={retry} name={r.name} />
 
-      <div className="shrink-0 border-t border-line bg-white px-3 pb-[max(0.625rem,var(--sab))] pt-2.5 md:px-4 md:pb-3 md:pt-3">
+      <div className="shrink-0 border-t border-line bg-white px-3 pb-[calc(0.5rem+var(--sab))] pt-2.5 md:px-4 md:pb-3 md:pt-3">
         {syncError && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">{syncError}</div>}
         {r.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
         {textFrom.chip}

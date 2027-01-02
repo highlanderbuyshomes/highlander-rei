@@ -43,6 +43,8 @@
   min-width: 0;
   background: var(--hl-canvas);
   animation: hl-fade 220ms ease-out;
+  /* The end of every page scrolls clear of the iPhone home bar (0 on desktop). */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ── Loading skeleton ───────────────────────────────────── */
