@@ -272,7 +272,7 @@ export function UploadPanel({ lists: initialLists, seed, onLoaded, onError, tool
 
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
             <span className={`text-xs font-medium ${file.board ? "text-muted" : "text-amber-700"}`}>Who&apos;s on this list?</span>
-            <div className={seg} role="radiogroup" aria-label="Who's on this list">
+            <div className={`${seg} no-scrollbar max-w-full overflow-x-auto`} role="radiogroup" aria-label="Who's on this list">
               {DIAL_BOARDS.map((k) => (
                 <button key={k} type="button" role="radio" aria-checked={file.board === k} className={segItem(file.board === k)} onClick={() => setFile({ ...file, board: k })}>
                   {boardOf(k).label}

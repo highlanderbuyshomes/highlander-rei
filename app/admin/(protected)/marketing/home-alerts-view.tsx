@@ -1005,22 +1005,22 @@ export function HomeAlertsView({
             </span>
           )}
         </div>
-        <div className="grid gap-4 px-4 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 px-4 py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
             <span className={fieldLabel}>Texts come from</span>
             <NumberPicker value={textFrom} numbers={numbers} disabled={!!busy} onPick={(n) => run("settings", "from", () => setHomeTextFrom(n))} />
           </div>
           <div>
             <span className={fieldLabel}>Send tests to me at</span>
-            <div className="flex h-11 items-stretch divide-x divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15">
-              <label className="flex min-w-0 flex-[3] items-center gap-2 px-3">
+            <div className="flex flex-col items-stretch divide-y divide-line overflow-hidden rounded-lg border border-line bg-white focus-within:border-navy/40 focus-within:ring-2 focus-within:ring-navy/15 sm:h-11 sm:flex-row sm:divide-x sm:divide-y-0">
+              <label className="flex h-11 min-w-0 items-center gap-2 px-3 sm:h-auto sm:flex-[3]">
                 <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="2" y="4" width="20" height="16" rx="2" />
                   <path d="m22 7-10 6L2 7" />
                 </svg>
                 <input aria-label="Test emails go to" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} type="email" placeholder="Email" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
               </label>
-              <label className="flex min-w-0 flex-[2] items-center gap-2 px-3">
+              <label className="flex h-11 min-w-0 items-center gap-2 px-3 sm:h-auto sm:flex-[2]">
                 <svg className="shrink-0 text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="6" y="2" width="12" height="20" rx="2" />
                   <path d="M11 18h2" />
