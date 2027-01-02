@@ -31,8 +31,8 @@ export function suggestSetting(via: "ghl" | "telnyx", sourceName: string | null 
   return null;
 }
 
-/** Numbers Highlander names itself until Settings says otherwise: the one on every Facebook deal post. */
-export const BUILT_IN_NUMBERS: Record<string, NumberSetting> = { "4809192344": { label: "Facebook Deals Number", role: "buyers" } };
+/** Numbers Highlander names itself until Settings says otherwise: the buyers' iMessage line, also on every Facebook deal post. */
+export const BUILT_IN_NUMBERS: Record<string, NumberSetting> = { "4809192344": { label: "Buyer iMessage Number", role: "buyers" } };
 
 /** What a number shows as: the saved setting, else the suggestion from GHL's name, else just where it lives. */
 export function resolveSetting(via: "ghl" | "telnyx", number: string, saved: NumberSettings | null, sourceName?: string | null): NumberSetting {

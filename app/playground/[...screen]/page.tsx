@@ -35,7 +35,8 @@ import { agreementDetail, agreements, byTab, esignCounts, signerContacts, templa
 import { searchResults } from "../_fixtures/search";
 import { revenue, tasks, TEAM } from "../_fixtures/team";
 import { coldContacts, coldEmailLog, homeAlerts, signups } from "../_fixtures/marketing";
-import { arvRun, arvSamples, hubSettings, settingsTeam } from "../_fixtures/settings";
+import { arvRun, arvSamples, hubSettings, offerAgent, settingsLines, settingsTeam } from "../_fixtures/settings";
+import { DEFAULT_PREFS } from "@/lib/hub/notify-prefs";
 import { DialerDemo } from "../_ui/dialer-demo";
 import { DialerView, type DialerSeed } from "@/app/admin/(protected)/dialer/_ui/dialer-view";
 import { dialerLists, dialerOutcomes, ghlSeed, pipelineSeed, smartLists as dialerSmartLists, uploadSeed } from "../_fixtures/dialer";
@@ -45,7 +46,7 @@ type Query = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ screen: string[] }>; searchParams: Promise<Query> };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const SETTINGS_TABS: SettingsTab[] = ["password", "team", "connections", "boards", "dialer", "arv"];
+const SETTINGS_TABS: SettingsTab[] = ["password", "team", "connections", "boards", "dialer", "numbers", "notifications", "arv", "offers", "templates"];
 
 export default async function PlaygroundScreen({ params, searchParams }: Props) {
   if (process.env.NODE_ENV !== "development") notFound();
@@ -231,6 +232,12 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
               { id: "u1", name: "Abraham", shown: true },
               { id: "u2", name: "Eddie", shown: false },
             ]}
+            textLines={settingsLines}
+            numberSetup={{ numbers: settingsLines.map((l) => ({ id: l.id, number: l.number, voice: true, texting: true })), added: [] }}
+            myCell="+16025550100"
+            notifyPrefs={DEFAULT_PREFS}
+            offerSetup={{ agent: offerAgent, forms: {}, titles: [] }}
+            templates={<TemplatesBody filtered={TEMPLATE_TYPES} byType={templateInfo(now)} />}
           />
         </Shell>
       );

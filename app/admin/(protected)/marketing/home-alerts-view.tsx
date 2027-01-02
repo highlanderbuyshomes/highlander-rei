@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill, seg, segItem } from "../_ui/look";
+import { btnPrimary, btnSecondary, card, cardHead, cardTitle, chip, errBox, field, fieldLabel, okBox, pill } from "../_ui/look";
 import type { BuyBox } from "../pipeline/_ui/dialer-shared";
 import type { NO_EXTRAS } from "@/lib/homes/store";
 
@@ -186,9 +186,9 @@ const isMobileType = (t: string) => /mobile|manufactured|mfg|modular|pre-?fab/i.
 
 function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className={`${seg} w-full`} role="radiogroup" aria-label={label}>
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
       {options.map(([k, l]) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={`${segItem(value === k)} flex-1 px-2`}>
+        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={chip(value === k)}>
           {l}
         </button>
       ))}
@@ -938,6 +938,80 @@ function AlertsMenu({ row, channels, disabled, onFreq, onChannel }: { row: HomeA
   );
 }
 
+/** The gear on a buyer's card: preview their page, send a test to me, reset their activity. */
+function MoreMenu({ name, disabled, busy, canPreview, canTest, canReset, onPreview, onTest, onReset }: { name: string; disabled: boolean; busy: "link" | "test" | "reset" | null; canPreview: boolean; canTest: boolean; canReset: boolean; onPreview: () => void; onTest: () => void; onReset: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const item = "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent";
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`More for ${name}`}
+        title="More"
+        onClick={() => setOpen((o) => !o)}
+        className={`grid h-9 w-9 place-items-center rounded-full border border-line bg-white text-muted transition-colors hover:text-ink ${open ? "text-ink ring-2 ring-navy/15" : ""}`}
+      >
+        {busy ? (
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+        ) : (
+          <Svg>
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </Svg>
+        )}
+      </button>
+      {open && (
+        <div role="menu" className="absolute bottom-full left-0 z-20 mb-1.5 w-60 overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-[0_12px_32px_-8px_rgba(16,24,40,0.25)]">
+          <button type="button" role="menuitem" disabled={disabled || !canPreview} onClick={pick(onPreview)} className={item}>
+            <Svg>
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            </Svg>
+            Preview their page
+          </button>
+          <button type="button" role="menuitem" disabled={disabled || !canTest} onClick={pick(onTest)} className={item}>
+            <Svg>
+              <path d="m22 2-7 20-4-9-9-4Z" />
+              <path d="M22 2 11 13" />
+            </Svg>
+            <span className="min-w-0">
+              Send test to me
+              {!canTest && canPreview && <span className="block text-xs text-muted">Add your email or phone in “Send tests to me at”</span>}
+            </span>
+          </button>
+          <div className="my-1 border-t border-line" />
+          <button type="button" role="menuitem" disabled={disabled || !canReset} onClick={pick(onReset)} className={`${item} text-rose-600`}>
+            <Svg>
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </Svg>
+            Reset activity
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Retail buyers' home search: who's on their page right now, what they hearted, and alerts by email and text. */
 export function HomeAlertsView({
   rows,
@@ -985,7 +1059,7 @@ export function HomeAlertsView({
       if (label === "link" && r.link) {
         await navigator.clipboard?.writeText(r.link).catch(() => {});
         window.open(`${r.link}?preview=1`, "_blank", "noopener");
-        return setNote({ ok: true, text: "Opened a preview of their page (your taps there aren't counted). Their link is copied." });
+        return;
       }
       if (r.to) setNote({ ok: true, text: `Sent to ${r.to}: ${r.homes ?? 0} homes on their page.${r.problems?.length ? ` Not sent: ${r.problems.join("; ")}.` : ""}` });
       else setNote({ ok: true, text: label === "reset" ? "Activity reset." : "Saved." });
@@ -1108,13 +1182,18 @@ export function HomeAlertsView({
                     </>
                   )}
 
-                  <div className={`${p && !p.hearts.length ? "" : "mt-3"} flex flex-wrap items-center gap-2 border-t border-line px-4 py-3`}>
-                    <button type="button" disabled={!r.ready || !!busy} onClick={() => run(r.id, "link", () => homePortalLink(r.id))} className={btnSecondary}>
-                      {b("link") ? "Opening…" : "Preview page"}
-                    </button>
-                    <button type="button" disabled={!r.ready || (!testEmail && !testPhone) || !!busy} onClick={() => run(r.id, "test", () => sendHomes(r.id, { email: testEmail, phone: testPhone }))} className={btnSecondary}>
-                      {b("test") ? "Sending…" : "Send test to me"}
-                    </button>
+                  <div className={`${p && !p.hearts.length ? "" : "mt-3"} flex items-center justify-between gap-2 border-t border-line px-4 py-3`}>
+                    <MoreMenu
+                      name={r.name}
+                      disabled={!!busy}
+                      busy={b("link") ? "link" : b("test") ? "test" : b("reset") ? "reset" : null}
+                      canPreview={r.ready}
+                      canTest={r.ready && !!(testEmail || testPhone)}
+                      canReset={!!p && (p.views > 0 || p.saved > 0 || p.passed > 0 || !!p.lastSeenAt)}
+                      onPreview={() => run(r.id, "link", () => homePortalLink(r.id))}
+                      onTest={() => run(r.id, "test", () => sendHomes(r.id, { email: testEmail, phone: testPhone }))}
+                      onReset={() => window.confirm(`Reset ${r.name}'s activity? Visits, homes viewed, hearted and passed go back to zero. Their link and alerts stay the same.`) && run(r.id, "reset", () => resetHomeActivity(r.id))}
+                    />
                     <button
                       type="button"
                       disabled={!r.ready || (!r.email && !r.phone) || !!busy}
@@ -1122,24 +1201,10 @@ export function HomeAlertsView({
                         const how = [channels.includes("email") && r.email ? `email (${r.email})` : null, channels.includes("text") && r.phone ? `text (${r.phone})` : null].filter(Boolean).join(" and ");
                         if (window.confirm(`Send ${r.name} their home page now by ${how || "email"}?`)) run(r.id, "send", () => sendHomes(r.id));
                       }}
-                      className={btnPrimary}
+                      className={`${btnPrimary} min-w-[6rem]`}
                     >
-                      {b("send") ? "Sending…" : p?.lastAlertAt ? "Send link again" : "Send to buyer"}
+                      {b("send") ? "Sending…" : "Send"}
                     </button>
-                    {p && (
-                      <span className="ml-auto flex gap-3 text-xs">
-                        {(p.views > 0 || p.saved > 0 || p.passed > 0 || p.lastSeenAt) && (
-                          <button
-                            type="button"
-                            disabled={!!busy}
-                            onClick={() => window.confirm(`Reset ${r.name}'s activity? Visits, homes viewed, hearted and passed go back to zero. Their link and alerts stay the same.`) && run(r.id, "reset", () => resetHomeActivity(r.id))}
-                            className="text-muted hover:text-ink hover:underline"
-                          >
-                            {b("reset") ? "Resetting…" : "Reset"}
-                          </button>
-                        )}
-                      </span>
-                    )}
                   </div>
                 </div>
               );
@@ -1152,11 +1217,10 @@ export function HomeAlertsView({
           <div className={cardHead}>
             <div className="min-w-0">
               <div className={cardTitle}>Live activity</div>
-              <div className="mt-0.5 text-xs text-muted">Updates every 30 seconds</div>
             </div>
           </div>
           <div className="px-4 pt-3">
-            <div className={`${seg} w-full`}>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Show">
               {(
                 [
                   ["all", "All"],
@@ -1164,7 +1228,7 @@ export function HomeAlertsView({
                   ["view", "Views"],
                 ] as const
               ).map(([k, l]) => (
-                <button key={k} type="button" onClick={() => setFeed(k)} className={`${segItem(feed === k)} flex-1`}>
+                <button key={k} type="button" role="radio" aria-checked={feed === k} onClick={() => setFeed(k)} className={chip(feed === k)}>
                   {l}
                 </button>
               ))}

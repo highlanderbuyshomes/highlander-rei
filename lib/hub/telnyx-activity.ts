@@ -29,7 +29,7 @@ export const telnyxRowId = (phone: string) => `telnyx:${numberKey(phone)}`;
 
 const threadId = (contactId: string | null, phone: string) => (contactId ? ghlRowId(contactId) : telnyxRowId(phone));
 
-/** What we call the number they reached ("Sellers", "Facebook Deals Number"), and its board. */
+/** What we call the number they reached ("Sellers", "Buyer iMessage Number"), and its board. */
 export async function lineInfo(line: string | null) {
   if (!line) return { name: "Telnyx", board: "sellers" as BoardKey };
   const saved = await kvGet<NumberSettings>(NUMBER_SETTINGS_KEY).catch(() => null);
