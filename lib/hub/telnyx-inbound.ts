@@ -50,12 +50,18 @@ export function replyNote(m: InboundText): string {
  * What we ask Telnyx to hand back on every event of a call, so the webhook knows what the call is for:
  * - hlr: a call Highlander placed from the dialer; ring `cell` once the contact answers.
  * - test: a test call from Settings; say which line it is, then hang up.
- * - ring: the leg ringing our cell for someone who called one of our numbers (`a` is their call).
+ * - ring: the leg ringing one of our phones for someone who called one of our numbers (`a` is their call,
+ *   `i` which phone in the forwarding order).
+ * - vm: their call, hearing the voicemail greeting and then recording.
+ * - drop: a dialer call that reached voicemail, hearing the voicemail drop `d`.
+ * `drop` on hlr: leave that voicemail drop if a machine answers.
  */
 export type CallState =
-  | { k: "hlr"; cell: string; from: string }
+  | { k: "hlr"; cell: string; from: string; drop?: string }
   | { k: "test"; from: string }
-  | { k: "ring"; a: string; caller: string; line: string };
+  | { k: "ring"; a: string; caller: string; line: string; i?: number }
+  | { k: "vm"; a: string; caller: string; line: string }
+  | { k: "drop"; from: string; d: string };
 
 export const encodeCallState = (s: CallState) => Buffer.from(JSON.stringify(s)).toString("base64");
 
@@ -65,9 +71,12 @@ export function decodeCallState(v: unknown): CallState | null {
   if (typeof v !== "string" || !v) return null;
   try {
     const s = JSON.parse(Buffer.from(v, "base64").toString("utf8")) as Record<string, unknown>;
-    if (s.k === "hlr" && str(s.cell) && str(s.from)) return { k: "hlr", cell: s.cell, from: s.from };
+    if (s.k === "hlr" && str(s.cell) && str(s.from)) return { k: "hlr", cell: s.cell, from: s.from, ...(str(s.drop) ? { drop: s.drop } : {}) };
     if (s.k === "test" && str(s.from)) return { k: "test", from: s.from };
-    if (s.k === "ring" && str(s.a) && str(s.caller) && str(s.line)) return { k: "ring", a: s.a, caller: s.caller, line: s.line };
+    if (s.k === "ring" && str(s.a) && str(s.caller) && str(s.line))
+      return { k: "ring", a: s.a, caller: s.caller, line: s.line, ...(Number.isInteger(s.i) && (s.i as number) >= 0 ? { i: s.i as number } : {}) };
+    if (s.k === "vm" && str(s.a) && str(s.caller) && str(s.line)) return { k: "vm", a: s.a, caller: s.caller, line: s.line };
+    if (s.k === "drop" && str(s.from) && str(s.d)) return { k: "drop", from: s.from, d: s.d };
     return null;
   } catch {
     return null;
@@ -84,7 +93,24 @@ export type CallEvent = {
   to: string | null;
   sessionId: string | null;
   hangupCause: string | null;
+  /** Machine detection: human, machine or not_sure; greeting end: beep_detected, ended or not_sure. */
+  result: string | null;
+  /** A saved recording (expires at Telnyx in about 10 minutes) and its length in seconds. */
+  recordingUrl: string | null;
+  recordingSecs: number | null;
 };
+
+function recordingUrl(p: Record<string, unknown>): string | null {
+  const pick = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>).mp3 : null);
+  const u = pick(p.recording_urls) ?? pick(p.public_recording_urls);
+  return typeof u === "string" && /^https:\/\//.test(u) ? u : null;
+}
+
+function recordingSecs(p: Record<string, unknown>): number | null {
+  const a = Date.parse(String(p.recording_started_at ?? ""));
+  const b = Date.parse(String(p.recording_ended_at ?? ""));
+  return Number.isFinite(a) && Number.isFinite(b) && b >= a ? Math.round((b - a) / 1000) : null;
+}
 
 /** A Call Control event: the event, the call's id, our state, and who's calling whom. */
 export function callEvent(body: unknown): CallEvent | null {
@@ -101,5 +127,8 @@ export function callEvent(body: unknown): CallEvent | null {
     to: s(p.to),
     sessionId: s(p.call_session_id),
     hangupCause: s(p.hangup_cause),
+    result: s(p.result),
+    recordingUrl: recordingUrl(p),
+    recordingSecs: recordingSecs(p),
   };
 }

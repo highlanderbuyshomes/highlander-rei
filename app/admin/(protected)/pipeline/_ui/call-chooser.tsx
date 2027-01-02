@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { pickDefault, ROLE_LABEL, type NumberRole } from "@/lib/hub/number-roles";
 import { Menu } from "../../dialer/_ui/bits";
-import { callLines, telnyxCall, telnyxHangup, type CallLines, type CallNumber } from "./call-actions";
+import { chip } from "../../_ui/look";
+import type { CallStatus } from "@/lib/hub/call-status";
+import { callLines, telnyxCall, telnyxCallStatus, telnyxHangup, type CallLines, type CallNumber } from "./call-actions";
 
 /** A call someone pressed: who, and where the GHL way of calling it goes. */
 export type PendingCall = { phone: string | null | undefined; name?: string; href: string | undefined; target?: string };
@@ -172,6 +174,16 @@ export function CallFromMenu() {
   );
 }
 
+const DROP_KEY = "hlr-vm-drop";
+const STATUS: Partial<Record<CallStatus, string>> = {
+  listening: "Picked up · checking for voicemail…",
+  connecting: "They picked up · ringing your cell",
+  voicemail: "Voicemail · waiting for the beep…",
+  leaving: "Leaving your voicemail…",
+  left: "Voicemail left ✓",
+  ended: "Call ended",
+};
+
 function CallChooser({
   call,
   direct,
@@ -190,25 +202,56 @@ function CallChooser({
   const [state, setState] = useState<{ kind: "pick" } | { kind: "dialing"; from: CallNumber } | { kind: "live"; callId: string; from: CallNumber } | { kind: "error"; msg: string }>(
     direct ? { kind: "dialing", from: direct } : { kind: "pick" },
   );
+  // The voicemail drop to leave if a machine answers; remembered between calls.
+  const [drop, setDropState] = useState<string | null>(() => {
+    const saved = typeof window === "undefined" ? null : window.localStorage.getItem(DROP_KEY);
+    return saved && lines.drops.some((d) => d.id === saved) ? saved : null;
+  });
+  const dropRef = useRef(drop);
+  const setDrop = (id: string | null) => {
+    setDropState(id);
+    dropRef.current = id;
+    if (id) window.localStorage.setItem(DROP_KEY, id);
+    else window.localStorage.removeItem(DROP_KEY);
+  };
+  const [status, setStatus] = useState<CallStatus | null>(null);
 
   const viaTelnyx = useCallback(
     async (from: CallNumber) => {
       setState({ kind: "dialing", from });
-      const r = await telnyxCall(call.phone!, from.number);
+      const r = await telnyxCall(call.phone!, from.number, dropRef.current);
       setState("error" in r ? { kind: "error", msg: r.error } : { kind: "live", callId: r.callId, from });
     },
     [call.phone],
   );
 
-  // Straight from a running dialer: no question, the call starts on the number picked.
+  // Straight from a running dialer: no question, the call starts on the number picked (with the saved drop).
   useEffect(() => {
     if (!direct || !call.phone) return;
     let live = true;
-    void telnyxCall(call.phone, direct.number).then((r) => live && setState("error" in r ? { kind: "error", msg: r.error } : { kind: "live", callId: r.callId, from: direct }));
+    void telnyxCall(call.phone, direct.number, dropRef.current).then((r) => live && setState("error" in r ? { kind: "error", msg: r.error } : { kind: "live", callId: r.callId, from: direct }));
     return () => {
       live = false;
     };
   }, [direct, call.phone]);
+
+  // Live: follow the call (person or machine, voicemail left, ended) every 2 seconds until it's over.
+  const liveId = state.kind === "live" ? state.callId : null;
+  useEffect(() => {
+    if (!liveId) return;
+    let live = true;
+    const tick = async () => {
+      const s = await telnyxCallStatus(liveId).catch(() => null);
+      if (!live) return;
+      setStatus(s);
+      if (s !== "left" && s !== "ended") timer = setTimeout(tick, 2000);
+    };
+    let timer = setTimeout(tick, 1500);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [liveId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && state.kind !== "live" && onClose();
@@ -252,6 +295,18 @@ function CallChooser({
 
         {state.kind === "pick" || state.kind === "error" ? (
           <div className="space-y-2">
+            {lines.drops.length > 0 && (
+              <div className="pb-2">
+                <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">If voicemail answers</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[{ id: null as string | null, name: "Don't leave one" }, ...lines.drops].map((d) => (
+                    <button key={d.id ?? "none"} type="button" onClick={() => setDrop(d.id)} aria-pressed={drop === d.id} className={chip(drop === d.id)}>
+                      {d.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">Call from</div>
             <div className="max-h-[50vh] space-y-2 overflow-y-auto">
               {ordered.map((n) => {
@@ -277,10 +332,10 @@ function CallChooser({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-emerald-700">{PHONE}</div>
             <div>
               <div className="text-sm font-semibold text-ink">
-                {state.kind === "dialing" ? "Starting the call…" : `Calling from ${state.from.label}`}
+                {state.kind === "dialing" ? "Starting the call…" : status && STATUS[status] ? STATUS[status] : `Calling from ${state.from.label}`}
               </div>
               <div className="mt-1 text-xs tabular-nums text-muted">
-                {fmtNumber(state.from.number)} · when they pick up, Telnyx rings your cell and connects you.
+                {fmtNumber(state.from.number)} · {drop && lines.drops.some((d) => d.id === drop) ? `a person rings your cell; voicemail gets "${lines.drops.find((d) => d.id === drop)!.name}".` : "when they pick up, Telnyx rings your cell and connects you."}
               </div>
             </div>
             <div className="flex justify-center gap-2">

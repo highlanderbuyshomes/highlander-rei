@@ -28,28 +28,32 @@ async function post<T>(path: string, body: unknown): Promise<Result<{ data: T }>
   }
 }
 
-/** Dials `to` from `from`; `cell` rings once they answer. Events go to `webhookUrl`. */
-export async function startCall(input: { to: string; from: string; cell: string; webhookUrl: string }): Promise<Result<{ callControlId: string }>> {
+/**
+ * Dials `to` from `from`; `cell` rings once they answer. Events go to `webhookUrl`. With `drop`, Telnyx first
+ * listens for a voicemail greeting: a person is connected as usual, a machine gets that drop after the beep.
+ */
+export async function startCall(input: { to: string; from: string; cell: string; webhookUrl: string; drop?: string | null }): Promise<Result<{ callControlId: string }>> {
   if (!telnyxVoiceReady()) return { ok: false, error: "Add TELNYX_API_KEY and TELNYX_CONNECTION_ID to Highlander's Vercel settings to call from Telnyx." };
   const r = await post<{ call_control_id?: string }>("/calls", {
     connection_id: process.env.TELNYX_CONNECTION_ID,
     to: input.to,
     from: input.from,
     webhook_url: input.webhookUrl,
-    client_state: encodeCallState({ k: "hlr", cell: input.cell, from: input.from }),
+    client_state: encodeCallState({ k: "hlr", cell: input.cell, from: input.from, ...(input.drop ? { drop: input.drop } : {}) }),
+    ...(input.drop ? { answering_machine_detection: "detect_beep" } : {}),
   });
   if (!r.ok) return r;
   return r.data?.call_control_id ? { ok: true, callControlId: r.data.call_control_id } : { ok: false, error: "Telnyx didn't start the call." };
 }
 
 /** Rings the caller's cell and bridges it to the answered call. `state` rides on the new leg's events. */
-export async function transferToCell(callControlId: string, cell: string, from: string, state?: CallState) {
+export async function transferToCell(callControlId: string, cell: string, from: string, state?: CallState, ringSecs = 20) {
   return post(`/calls/${encodeURIComponent(callControlId)}/actions/transfer`, {
     to: cell,
     from,
     early_media: true,
-    // An incoming call rings 20 seconds, before the cell's own voicemail picks up and looks answered.
-    timeout_secs: state?.k === "ring" ? 20 : 25,
+    // An incoming call rings each phone briefly (20s default), before that phone's own voicemail picks up and looks answered.
+    timeout_secs: state?.k === "ring" ? ringSecs : 25,
     ...(state ? { client_state: encodeCallState(state) } : {}),
   });
 }
@@ -74,9 +78,35 @@ export async function answerCall(callControlId: string) {
   return post(`/calls/${encodeURIComponent(callControlId)}/actions/answer`, {});
 }
 
-/** Reads `text` aloud on the call. */
-export async function speak(callControlId: string, text: string) {
-  return post(`/calls/${encodeURIComponent(callControlId)}/actions/speak`, { payload: text, voice: "female", language: "en-US" });
+/** Reads `text` aloud on the call. `state` rides on the events that follow (speak ended, and so on). */
+export async function speak(callControlId: string, text: string, state?: CallState) {
+  return post(`/calls/${encodeURIComponent(callControlId)}/actions/speak`, { payload: text, voice: "female", language: "en-US", ...(state ? { client_state: encodeCallState(state) } : {}) });
+}
+
+/** Plays an uploaded recording (a public https mp3/wav) on the call. */
+export async function playAudio(callControlId: string, audioUrl: string, state?: CallState) {
+  return post(`/calls/${encodeURIComponent(callControlId)}/actions/playback_start`, { audio_url: audioUrl, ...(state ? { client_state: encodeCallState(state) } : {}) });
+}
+
+/** A recording, or text read aloud when there's none: how greetings and voicemail drops play. */
+export async function say(callControlId: string, msg: { text: string; audioUrl: string | null }, state?: CallState) {
+  if (msg.audioUrl) {
+    const r = await playAudio(callControlId, msg.audioUrl, state);
+    if (r.ok) return r;
+  }
+  return speak(callControlId, msg.text || "Please call us back. Thank you.", state);
+}
+
+/** Records the caller after a beep: up to 2 minutes, ending after 6 seconds of silence or when they hang up. */
+export async function recordVoicemail(callControlId: string, state: CallState) {
+  return post(`/calls/${encodeURIComponent(callControlId)}/actions/record_start`, {
+    format: "mp3",
+    channels: "single",
+    play_beep: true,
+    max_length: 120,
+    timeout_secs: 6,
+    client_state: encodeCallState(state),
+  });
 }
 
 /** "4809192344" → "4 8 0, 9 1 9, 2 3 4 4", so text-to-speech reads it digit by digit. */
