@@ -656,6 +656,7 @@ export function Details({
   stages,
   stageId,
   inLeadWindow,
+  top,
 }: {
   r: BuyerRow;
   onTag: (t: string) => void;
@@ -668,6 +669,8 @@ export function Details({
   stageId: string;
   /** In the lead window, whose left panel has the tags and notes: leave them out here. */
   inLeadWindow?: boolean;
+  /** Shown first on the Overview tab, e.g. the seller's property when the lead window's left panel is hidden. */
+  top?: React.ReactNode;
 }) {
   const board = useBoard();
 
@@ -870,6 +873,7 @@ export function Details({
           b ? <ContactEditor key={b.id} b={b} contactId={contactId} onSaved={saved} /> : <p className="p-2 text-sm text-muted">Loading contact…</p>
         ) : (
           <>
+        {top}
         {board.buyerExtras && <BuyerTypeBanner b={typed} types={buyerTypes(typed)} contactId={contactId} onSaved={saved} />}
 
         {/* The lead's pipeline, with a switch to move them to any board's pipeline */}

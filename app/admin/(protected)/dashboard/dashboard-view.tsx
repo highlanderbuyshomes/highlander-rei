@@ -484,20 +484,23 @@ function Kpi(p: {
   active?: boolean;
   className?: string;
 }) {
-  const tone = { good: "text-teal-600", warn: "text-amber-600", bad: "text-red-600" }[p.tone ?? "good"];
+  const dot = { good: "bg-teal-500", warn: "bg-amber-500", bad: "bg-red-500" }[p.tone ?? "good"];
   const Tag = p.onClick ? "button" : "div";
   return (
     <Tag
       type={p.onClick ? "button" : undefined}
       onClick={p.onClick}
       title={p.tip}
-      className={`relative overflow-hidden rounded-xl border bg-white px-4 py-4 text-left shadow-[0_1px_2px_rgba(17,17,16,0.04)] transition sm:px-5 ${
+      className={`relative overflow-hidden rounded-xl border bg-white px-4 py-3.5 text-left sm:py-4 shadow-[0_1px_2px_rgba(17,17,16,0.04)] transition sm:px-5 ${
         p.active ? "border-navy ring-1 ring-navy" : "border-line"
       } ${p.onClick ? "hover:border-navy/40" : ""} ${p.className ?? ""}`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-light/70 to-transparent" />
-      <div className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{p.label}</div>
-      <div className={`mt-2 font-mono text-[28px] font-semibold leading-none tracking-tight ${p.value != null && p.tone ? tone : "text-ink"}`}>
+      <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+        <span className="truncate">{p.label}</span>
+        {/* Good / needs attention / bad, as a dot beside the label; the number stays ink. */}
+        {p.value != null && p.tone && <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />}
+      </div>
+      <div className="mt-2 text-[28px] font-semibold leading-none tracking-tight tabular-nums text-ink max-sm:text-2xl">
         {p.value == null ? "—" : <CountUp value={p.value} format={p.format} />}
       </div>
     </Tag>

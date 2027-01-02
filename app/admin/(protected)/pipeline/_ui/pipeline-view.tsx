@@ -73,14 +73,20 @@ const CARD_ICONS = {
 
 /** A pipeline card as a buyer for the call session, when it has no record in the buyer list yet. */
 /** The seller's property address with a copy button, at the top of the lead window's left panel. */
-function AddressCopy({ address }: { address: string }) {
+/** A fact to copy at the top of the lead window's left panel: the seller's property, the investor's entity. */
+function AddressCopy({ address, label = "Property", empty = "No address on file", what = "address" }: { address: string | null; label?: string; empty?: string; what?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <section className="flex items-start gap-2 rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">Property</div>
-        <div className="mt-1 text-sm font-semibold leading-snug text-ink">{address}</div>
+        <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">{label}</div>
+        {address ? (
+          <div className="mt-1 text-sm font-semibold leading-snug text-ink">{address}</div>
+        ) : (
+          <div className="mt-1 text-sm text-muted">{empty}</div>
+        )}
       </div>
+      {address && (
       <button
         type="button"
         onClick={() => {
@@ -89,14 +95,15 @@ function AddressCopy({ address }: { address: string }) {
             setTimeout(() => setCopied(false), 1500);
           });
         }}
-        title={copied ? "Copied" : "Copy address"}
-        aria-label="Copy address"
+        title={copied ? "Copied" : `Copy ${what}`}
+        aria-label={`Copy ${what}`}
         className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${copied ? "bg-emerald-50 text-emerald-600" : "text-muted hover:bg-canvas hover:text-navy"}`}
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           {copied ? <path d="m5 12 5 5 9-10" /> : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
         </svg>
       </button>
+      )}
     </section>
   );
 }
@@ -1140,13 +1147,17 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
     setBuyerStar(row.id, on, board.key).catch(() => setStarred(!on));
   };
   const stage = stages.find((s) => s.id === o.stageId)?.name;
+  // Investors: the entity they buy under (GHL company name), copyable like a seller's address.
+  const entity = <AddressCopy address={o.company || null} label="Entity" empty="No entity on file" what="entity name" />;
   const action = "grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-navy";
   return (
     <>
       <div className="fixed inset-0 z-[80] bg-ink/30" onClick={onClose} />
       <div className="fixed inset-x-0 top-[var(--app-top,0px)] z-[90] flex h-[var(--app-h,100dvh)] gap-3 bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(720px,calc(100dvh-4rem))] md:w-[min(1320px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1320px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:p-3 md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
         <aside className="hidden min-h-0 w-[300px] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain lg:flex">
-          {address && <AddressCopy address={address} />}
+          {/* Sellers always get the property up top, with copy; a missing address says so. */}
+          {board.key === "sellers" && <AddressCopy address={address} />}
+          {board.key === "investors" && entity}
           <section className="rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
             <div className="mb-3 flex items-center justify-between text-sm font-semibold text-ink">
               Tags
@@ -1212,6 +1223,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
             stages={stages}
             stageId={o.stageId}
             inLeadWindow={wide}
+            top={wide ? undefined : board.key === "sellers" ? <AddressCopy address={address} /> : board.key === "investors" ? entity : undefined}
           />
         )}
       </div>
