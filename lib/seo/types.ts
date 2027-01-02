@@ -22,6 +22,7 @@ export type LandingPageContent = {
   sections: LandingSection[];
   faqs: { q: Localized; a: Localized }[];
   relatedSlugs: string[];
+  disclaimer?: Localized;
 };
 
 export function faqsForLang(page: LandingPageContent, lang: "en" | "es"): FaqItem[] {

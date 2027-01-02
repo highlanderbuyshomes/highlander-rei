@@ -93,7 +93,7 @@ export const CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["mesa", "glendale", "tempe", "south-phoenix", "laveen", "foreclosure", "sell-as-is"],
+    relatedSlugs: ["mesa", "glendale", "tempe", "south-phoenix", "laveen", "maryvale", "west-phoenix", "foreclosure", "sell-as-is"],
   },
   {
     slug: "mesa",
@@ -177,7 +177,7 @@ export const CITY_PAGES: LandingPageContent[] = [
         },
       },
     ],
-    relatedSlugs: ["gilbert", "chandler", "phoenix", "apache-junction", "inherited-property", "problem-tenants", "sell-as-is"],
+    relatedSlugs: ["gilbert", "chandler", "phoenix", "apache-junction", "queen-creek", "inherited-property", "problem-tenants", "sell-as-is"],
   },
   {
     slug: "scottsdale",

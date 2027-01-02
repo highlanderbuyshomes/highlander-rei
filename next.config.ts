@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { withMicrofrontends } from "@vercel/microfrontends/next/config";
 
 const nextConfig: NextConfig = {
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   outputFileTracingIncludes: {
     "/api/agreements/sign": ["./public/fonts/Satisfy-Regular.ttf"],
     // Offer packets type signatures and initials in this font (PDF download and Email to listing agent).

@@ -25,7 +25,19 @@ describe("Arizona SEO foundations", () => {
     expect(rules[0]?.allow).toBe("/");
     expect(rules[0]?.disallow).toEqual(["/admin", "/api", "/playground", "/sign"]);
     const aiRule = rules.find((rule) => Array.isArray(rule.userAgent) && rule.userAgent.includes("GPTBot"));
-    expect(aiRule?.userAgent).toEqual(["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot"]);
+    expect(aiRule?.userAgent).toEqual([
+      "GPTBot",
+      "OAI-SearchBot",
+      "ChatGPT-User",
+      "ClaudeBot",
+      "Claude-SearchBot",
+      "Claude-User",
+      "Google-Extended",
+      "Applebot-Extended",
+      "PerplexityBot",
+      "Perplexity-User",
+      "Bingbot",
+    ]);
     expect(aiRule?.allow).toBe("/");
     expect(aiRule?.disallow).toEqual(["/admin", "/api", "/playground", "/sign"]);
   });
@@ -65,9 +77,19 @@ describe("Arizona SEO foundations", () => {
       "laveen",
       "south-phoenix",
       "apache-junction",
+      "queen-creek",
+      "san-tan-valley",
+      "maricopa",
+      "casa-grande",
+      "el-mirage",
+      "tolleson",
+      "maryvale",
+      "west-phoenix",
     ]);
     expect(getLandingPage("surprise")?.faqs.length).toBeGreaterThan(2);
     expect(getLandingPage("south-phoenix")?.kind).toBe("city");
+    expect(getLandingPage("queen-creek")?.kind).toBe("city");
+    expect(getLandingPage("maryvale")?.faqs.length).toBeGreaterThan(2);
     expect(ALL_SITUATION_PAGES.map((page) => page.slug)).toEqual([
       "foreclosure",
       "inherited-property",
@@ -75,9 +97,24 @@ describe("Arizona SEO foundations", () => {
       "behind-on-payments",
       "problem-tenants",
       "sell-as-is",
+      "tired-landlord",
+      "fire-water-damage",
+      "code-violations",
+      "relocation",
+      "vacant-house",
+      "tax-liens",
+      "bankruptcy",
+      "hoarder-house",
     ]);
     expect(getLandingPage("phoenix")?.faqs.length).toBeGreaterThan(2);
     expect(getLandingPage("foreclosure")?.kind).toBe("situation");
+    expect(getLandingPage("bankruptcy")?.disclaimer?.en).toMatch(/not legal/i);
+    for (const page of ALL_LANDING_PAGES) {
+      expect(page.faqs.length).toBeGreaterThan(2);
+      for (const slug of page.relatedSlugs) {
+        expect(getLandingPage(slug), `${page.slug} related slug ${slug}`).toBeTruthy();
+      }
+    }
   });
 
   it("emits LocalBusiness schema for Arizona only", () => {
@@ -110,10 +147,37 @@ describe("Arizona SEO foundations", () => {
     expect(text).toContain("https://highlanderrei.com/sell/tucson");
     expect(text).toContain("https://highlanderrei.com/sell/guides/arizona-foreclosure-timeline");
     expect(text).toContain("https://highlanderrei.com/sell/surprise");
+    expect(text).toContain("https://highlanderrei.com/sell/queen-creek");
+    expect(text).toContain("https://highlanderrei.com/sell/san-tan-valley");
+    expect(text).toContain("https://highlanderrei.com/sell/maricopa");
+    expect(text).toContain("https://highlanderrei.com/sell/casa-grande");
+    expect(text).toContain("https://highlanderrei.com/sell/maryvale");
+    expect(text).toContain("https://highlanderrei.com/sell/west-phoenix");
+    expect(text).toContain("https://highlanderrei.com/sell/tired-landlord");
+    expect(text).toContain("https://highlanderrei.com/sell/bankruptcy");
+    expect(text).toContain("https://highlanderrei.com/sell/hoarder-house");
+    expect(text).toContain("https://highlanderrei.com/sell/cash");
     expect(text).toContain("https://highlanderrei.com/how-it-works");
     expect(text).toContain("https://highlanderrei.com/es/vender-casa-rapido-arizona");
     expect(text).toContain("Arizona only");
+    expect(text).not.toContain("highlanderbuyshomes.com/get-my-cash-offer");
     expect(text).not.toMatch(/Dallas|Texas/);
+  });
+
+  it("keeps public seller cash-offer CTAs on highlanderrei.com", () => {
+    const files = [
+      path.resolve("lib/seo/site.ts"),
+      path.resolve("lib/seo/attribution.ts"),
+      path.resolve("public/llms.txt"),
+      path.resolve("app/(public)/HomeView.tsx"),
+      path.resolve("app/(public)/sell/cash/page.tsx"),
+      path.resolve("app/(public)/sell/flex/page.tsx"),
+      path.resolve("components/AddressOfferForm.tsx"),
+    ];
+    for (const file of files) {
+      expect(readFileSync(file, "utf8")).not.toContain("highlanderbuyshomes.com/get-my-cash-offer");
+    }
+    expect(readFileSync(path.resolve("lib/seo/site.ts"), "utf8")).toContain('OFFER_PATH = "/sell/cash"');
   });
 
   it("keeps buy and invest metadata distinct from the homepage", () => {

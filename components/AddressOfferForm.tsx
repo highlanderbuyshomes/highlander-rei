@@ -41,7 +41,18 @@ export default function AddressOfferForm({
   landing?: string;
   sourceSlug?: string;
 }) {
-  const [address, setAddress] = useState("");
+  const search = useSyncExternalStore(
+    () => () => {},
+    () => window.location.search,
+    () => "",
+  );
+  const queryAddress = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("address")?.trim() ?? "",
+    () => "",
+  );
+  const [typedAddress, setTypedAddress] = useState<string | null>(null);
+  const address = typedAddress ?? queryAddress;
   const ref = useRef<HTMLInputElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ac = useRef<any>(null);
@@ -58,7 +69,7 @@ export default function AddressOfferForm({
       });
       ac.current.addListener("place_changed", () => {
         const place = ac.current.getPlace();
-        if (place?.formatted_address) setAddress(place.formatted_address);
+        if (place?.formatted_address) setTypedAddress(place.formatted_address);
       });
     });
   };
@@ -72,12 +83,6 @@ export default function AddressOfferForm({
       }
     };
   }, []);
-
-  const search = useSyncExternalStore(
-    () => () => {},
-    () => window.location.search,
-    () => "",
-  );
 
   const dest = useMemo(
     () =>
@@ -100,6 +105,7 @@ export default function AddressOfferForm({
         background: "#fff",
         boxShadow: "0 4px 32px rgba(0,0,0,0.22)",
         border: "1.5px solid rgba(255,255,255,0.2)",
+        minHeight: "64px",
         ...style,
       }}
     >
@@ -122,7 +128,7 @@ export default function AddressOfferForm({
           ref={ref}
           type="text"
           value={address}
-          onChange={(e) => setAddress(e.target.value)}
+          onChange={(e) => setTypedAddress(e.target.value)}
           onFocus={initPlaces}
           aria-label={placeholder}
           placeholder={placeholder}

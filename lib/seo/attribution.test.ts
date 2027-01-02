@@ -2,15 +2,17 @@ import { describe, expect, it } from "vitest";
 import { attributionLines, buildOfferUrl, readUtmParams, sanitizeLandingPath, sanitizeSlug, seoLeadSource } from "./attribution";
 
 describe("SEO lead attribution", () => {
-  it("builds an offer URL with landing, source, and preserved UTMs", () => {
-    const url = new URL(
-      buildOfferUrl({
-        address: "123 Main St, Phoenix, AZ",
-        landing: "/sell/phoenix",
-        sourceSlug: "phoenix",
-        utm: { utm_source: "google", utm_medium: "cpc", utm_campaign: "brand" },
-      }),
-    );
+  it("builds an on-site offer URL with landing, source, and preserved UTMs", () => {
+    const href = buildOfferUrl({
+      address: "123 Main St, Phoenix, AZ",
+      landing: "/sell/phoenix",
+      sourceSlug: "phoenix",
+      utm: { utm_source: "google", utm_medium: "cpc", utm_campaign: "brand" },
+    });
+    const url = new URL(href, "https://highlanderrei.com");
+    expect(url.origin).toBe("https://highlanderrei.com");
+    expect(url.pathname).toBe("/sell/cash");
+    expect(url.hash).toBe("#cash-offer-form");
     expect(url.searchParams.get("address")).toBe("123 Main St, Phoenix, AZ");
     expect(url.searchParams.get("landing")).toBe("/sell/phoenix");
     expect(url.searchParams.get("source")).toBe("seo-phoenix");
@@ -18,10 +20,12 @@ describe("SEO lead attribution", () => {
     expect(url.searchParams.get("utm_medium")).toBe("cpc");
     expect(url.searchParams.get("utm_campaign")).toBe("brand");
     expect(url.searchParams.get("utm_content")).toBe("/sell/phoenix");
+    expect(href).not.toContain("highlanderbuyshomes.com");
   });
 
   it("defaults SEO UTMs when the visitor did not arrive with campaign tags", () => {
-    const url = new URL(buildOfferUrl({ landing: "/sell/foreclosure", sourceSlug: "foreclosure" }));
+    const url = new URL(buildOfferUrl({ landing: "/sell/foreclosure", sourceSlug: "foreclosure" }), "https://highlanderrei.com");
+    expect(url.pathname).toBe("/sell/cash");
     expect(url.searchParams.get("utm_source")).toBe("highlanderrei");
     expect(url.searchParams.get("utm_medium")).toBe("seo");
     expect(url.searchParams.get("utm_campaign")).toBe("arizona-seo");

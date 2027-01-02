@@ -70,14 +70,14 @@ export default function SellerLeadForm({
 
   if (state === "done") {
     return (
-      <div style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "28px 24px" }}>
+      <div className="seller-lead-form" style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "28px 24px", minHeight: "420px" }}>
         <p style={{ fontSize: "15px", color: "var(--mid)", lineHeight: 1.7 }}>{copy.done}</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "28px 24px" }}>
+    <form className="seller-lead-form" onSubmit={submit} style={{ background: "var(--white)", border: "1px solid var(--border-light)", borderRadius: "var(--radius)", padding: "28px 24px", minHeight: "420px" }}>
       <h2 style={{ fontFamily: "var(--font-display)", fontSize: "26px", letterSpacing: "0.8px", textTransform: "uppercase", marginBottom: "8px" }}>{copy.title}</h2>
       <p style={{ fontSize: "13.5px", color: "var(--mid)", lineHeight: 1.7, marginBottom: "18px" }}>{copy.sub}</p>
       <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: "1px", height: "1px", opacity: 0 }} />
@@ -106,8 +106,10 @@ export default function SellerLeadForm({
         <input id={`address-${sourceSlug}`} name="address" type="text" className="form-input" />
       </div>
       <SmsConsent lang={lang} />
-      {state === "error" && <p style={{ fontSize: "13px", color: "#b42318", marginBottom: "12px" }}>{copy.failed}</p>}
-      <button type="submit" disabled={state === "sending"} className="btn-blue" style={{ width: "100%", justifyContent: "center" }}>
+      <p role="status" aria-live="polite" style={{ minHeight: "20px", fontSize: "13px", color: "#b42318", marginBottom: "12px" }}>
+        {state === "error" ? copy.failed : ""}
+      </p>
+      <button type="submit" disabled={state === "sending"} className="btn-blue" style={{ width: "100%", justifyContent: "center", minHeight: "46px" }}>
         {state === "sending" ? copy.sending : copy.submit}
       </button>
     </form>

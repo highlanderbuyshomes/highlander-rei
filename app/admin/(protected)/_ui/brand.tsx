@@ -23,6 +23,7 @@ export function HubLogo({ className = "h-8 w-auto", priority }: { className?: st
       width={1775}
       height={434}
       priority={priority}
+      sizes="186px"
       className={className}
     />
   );

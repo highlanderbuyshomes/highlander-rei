@@ -1,4 +1,4 @@
-import { OFFER_URL } from "./site";
+import { OFFER_PATH } from "./site";
 
 export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 export type UtmKey = (typeof UTM_KEYS)[number];
@@ -55,17 +55,17 @@ export function buildOfferUrl(input: {
   sourceSlug?: string;
   utm?: UtmParams;
 }): string {
-  const url = new URL(OFFER_URL);
+  const params = new URLSearchParams();
   const address = input.address?.trim();
-  if (address) url.searchParams.set("address", address);
-  if (input.landing) url.searchParams.set("landing", input.landing);
-  if (input.sourceSlug) url.searchParams.set("source", `seo-${input.sourceSlug}`);
+  if (address) params.set("address", address);
+  if (input.landing) params.set("landing", input.landing);
+  if (input.sourceSlug) params.set("source", `seo-${input.sourceSlug}`);
 
   const utm = input.utm ?? {};
-  url.searchParams.set("utm_source", utm.utm_source || "highlanderrei");
-  url.searchParams.set("utm_medium", utm.utm_medium || "seo");
-  url.searchParams.set("utm_campaign", utm.utm_campaign || "arizona-seo");
-  url.searchParams.set("utm_content", utm.utm_content || input.landing || input.sourceSlug || "seo-landing");
-  if (utm.utm_term) url.searchParams.set("utm_term", utm.utm_term);
-  return url.toString();
+  params.set("utm_source", utm.utm_source || "highlanderrei");
+  params.set("utm_medium", utm.utm_medium || "seo");
+  params.set("utm_campaign", utm.utm_campaign || "arizona-seo");
+  params.set("utm_content", utm.utm_content || input.landing || input.sourceSlug || "seo-landing");
+  if (utm.utm_term) params.set("utm_term", utm.utm_term);
+  return `${OFFER_PATH}?${params.toString()}#cash-offer-form`;
 }

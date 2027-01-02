@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Arizona Service Areas | Sell Your House | Highlander REI",
   description:
-    "Highlander REI buys houses across the Phoenix metro, West Valley, East Valley, and Tucson. Browse city pages including Phoenix, Mesa, Surprise, Goodyear, Buckeye, Laveen, and Apache Junction.",
+    "Highlander REI buys houses across the Phoenix metro, West Valley, East Valley, Pinal County, and Tucson. Browse city pages including Phoenix, Queen Creek, San Tan Valley, Maricopa, Casa Grande, Maryvale, and West Phoenix.",
   path: "/sell/areas",
 });
 
@@ -31,7 +31,7 @@ export default function AreasHubPage() {
             in Arizona.
           </h1>
           <p style={{ fontSize: "16px", color: "var(--mid)", maxWidth: "560px", margin: "0 auto", lineHeight: 1.8 }}>
-            We buy houses across the Phoenix metro, West Valley, East Valley, and Tucson. Open a city page for local context, or jump to a seller situation if that is the real reason you need to sell.
+            We buy houses across the Phoenix metro, West Valley, East Valley, Pinal County, and Tucson. Open a city page for local context, or jump to a seller situation if that is the real reason you need to sell.
           </p>
         </div>
       </section>

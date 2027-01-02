@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Sell in Any Situation in Arizona | Highlander REI",
   description:
-    "Arizona homeowners selling because of foreclosure, probate, divorce, missed payments, problem tenants, or a house that needs work. Cash offers, as-is, on your timeline.",
+    "Arizona homeowners selling because of foreclosure, probate, divorce, missed payments, problem tenants, tired-landlord fatigue, damage, code violations, relocation, vacancy, tax liens, bankruptcy, or major repairs. Cash offers, as-is, on your timeline.",
   path: "/sell/situations",
 });
 
@@ -31,7 +31,7 @@ export default function SituationsHubPage() {
             in every situation.
           </h1>
           <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.55)", maxWidth: "560px", margin: "0 auto", lineHeight: 1.8 }}>
-            Foreclosure, inherited property, divorce, missed payments, problem tenants, or a house that needs work — each page covers how a cash sale works for Arizona sellers.
+            Foreclosure, inherited property, divorce, missed payments, problem tenants, tired landlords, fire or water damage, code violations, relocation, vacant houses, tax liens, bankruptcy, or major repairs — each page covers how a cash sale works for Arizona sellers.
           </p>
         </div>
       </section>

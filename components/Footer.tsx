@@ -2,7 +2,7 @@
 import { HubLogo } from "@/app/admin/(protected)/_ui/brand";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
-import { ALL_CITY_PAGES } from "@/lib/seo/landings";
+import { ALL_CITY_PAGES, ALL_SITUATION_PAGES } from "@/lib/seo/landings";
 import { CONTACT } from "@/lib/site/contact";
 
 const t = {
@@ -23,6 +23,7 @@ const t = {
     ],
     brandsLabel: "Brands",
     marketsLabel: "Arizona",
+    situationsLabel: "Situations",
     contactLabel: "Contact",
     contactUs: "Contact Us",
     copyright: (year: number) => `© ${year} Highlander REI LLC. All rights reserved.`,
@@ -47,6 +48,7 @@ const t = {
     ],
     brandsLabel: "Marcas",
     marketsLabel: "Arizona",
+    situationsLabel: "Situaciones",
     contactLabel: "Contacto",
     contactUs: "Contáctanos",
     copyright: (year: number) => `© ${year} Highlander REI LLC. Todos los derechos reservados.`,
@@ -99,6 +101,15 @@ export default function Footer() {
             {ALL_CITY_PAGES.map((city) => (
               <div key={city.slug} style={{ marginBottom: "10px" }}>
                 <Link href={city.path} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{city.name[lang]}, AZ</Link>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <div style={{ fontSize: "10px", color: "var(--mid)", textTransform: "uppercase", letterSpacing: "1.2px", marginBottom: "14px" }}>{c.situationsLabel}</div>
+            {ALL_SITUATION_PAGES.map((item) => (
+              <div key={item.slug} style={{ marginBottom: "10px" }}>
+                <Link href={item.path} style={{ fontSize: "13px", color: "var(--mid)", textDecoration: "none" }}>{item.name[lang]}</Link>
               </div>
             ))}
           </div>
