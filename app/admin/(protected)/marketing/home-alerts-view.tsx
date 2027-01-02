@@ -1136,9 +1136,20 @@ export function HomeAlertsView({
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search buyers…" className={`${field} min-w-0 flex-1 sm:max-w-xs`} />
         <div className="ml-auto flex items-center gap-2">
           {live.length > 0 && (
-            <span className={pill("green")}>
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-              {live.length} on their page now
+            <span
+              role="status"
+              aria-label={`${live.length} on their page now`}
+              title={`${live.length} on their page now`}
+              className="relative grid h-10 w-10 place-items-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700"
+            >
+              <Svg>
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </Svg>
+              <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-emerald-600 px-1 text-[10px] font-semibold tabular-nums text-white">
+                <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-40" aria-hidden />
+                <span className="relative">{live.length}</span>
+              </span>
             </span>
           )}
           <SettingsPop warn={!textFrom}>
