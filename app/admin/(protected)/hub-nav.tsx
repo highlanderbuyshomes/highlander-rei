@@ -7,6 +7,7 @@
  * it from the layout (wrapped in <ShellHeader>).
  */
 
+import { GlobalSearch } from "./GlobalSearch";
 import { ESIGN_PAGES, esignPageFor } from "./agreements/_ui/esign-header";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -149,6 +150,11 @@ export function PageHeader({
     <header className={`sticky top-0 z-40 shrink-0 border-b border-line bg-white text-ink ${className}`}>
       <div className="flex h-14 items-center gap-2 px-4 sm:px-6 lg:px-8">
         <AdminNav active={active} title={title} role={role} />
+        {role !== "caller" && (
+          <div className="mx-6 hidden min-w-0 flex-1 justify-center lg:flex">
+            <GlobalSearch />
+          </div>
+        )}
         <div className="ml-auto flex min-w-0 items-center gap-1">{tools}</div>
       </div>
       {tabs}

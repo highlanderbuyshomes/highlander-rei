@@ -26,6 +26,19 @@ const hasActionHeader = (h: HeadersInit | undefined) => {
   return Object.keys(h).some((k) => k.toLowerCase() === "next-action");
 };
 
+const thread = (id: string) => `/admin/inbox/all?c=${id}`;
+const SAMPLE_PEOPLE = [
+  { id: "ghl:ghl-buyers-1", title: "Sandra Valenzuela", sub: "(480) 555-0145 · sandra.valenzuela@example.com", href: thread("ghl:ghl-buyers-1") },
+  { id: "ghl:ghl-buyers-2", title: "Patricia Tsosie", sub: "(520) 555-0187 · patricia.tsosie@example.com", href: thread("ghl:ghl-buyers-2") },
+  { id: "ghl:ghl-sellers-1", title: "Robert Whitfield", sub: "(602) 555-0133", href: thread("ghl:ghl-sellers-1") },
+  { id: "ghl:ghl-agents-1", title: "Linda Lindqvist", sub: "(623) 555-0171 · linda@example.com", href: thread("ghl:ghl-agents-1") },
+];
+const SAMPLE_TEXTS = [
+  { id: "t1", title: "Sandra Valenzuela", sub: "Yes send the address and pics", href: thread("ghl:ghl-buyers-1") },
+  { id: "t2", title: "Robert Whitfield", sub: "AC is about 15 years old and the kitchen is original", href: thread("ghl:ghl-sellers-1") },
+];
+const SAMPLE_DOCS = [{ id: "d1", title: "4122 E Baseline Rd, Surprise", sub: "Arturo Kowalski · sent", href: "/admin/agreements" }];
+
 declare global {
   interface Window {
     __playgroundFetch?: boolean;
@@ -43,6 +56,16 @@ if (typeof window !== "undefined" && !window.__playgroundFetch) {
       const reject = REJECT_ACTIONS_ON.includes(window.location.pathname);
       console.info(`[playground] server action blocked (${reject ? "rejected" : "left pending"})`);
       return reject ? Promise.reject(new Error("Server actions are off in the playground.")) : new Promise<Response>(() => {});
+    }
+    // The header search gets sample results so its panel can be styled.
+    if (url.origin === window.location.origin && url.pathname === "/api/admin/find") {
+      const q = (url.searchParams.get("q") ?? "").toLowerCase();
+      const has = (h: { title: string; sub: string }) => (h.title + " " + h.sub).toLowerCase().includes(q);
+      return new Promise<Response>((r) => setTimeout(() => r(Response.json({
+        people: SAMPLE_PEOPLE.filter(has),
+        messages: SAMPLE_TEXTS.filter(has),
+        documents: SAMPLE_DOCS.filter(has),
+      })), 350));
     }
     if (url.origin === window.location.origin && url.pathname.startsWith("/api/")) {
       console.info("[playground] API call blocked:", url.pathname + url.search);
