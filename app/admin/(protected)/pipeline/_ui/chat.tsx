@@ -78,7 +78,6 @@ export function Bubbles({
   receipts = true,
   onRetry,
   empty,
-  name,
 }: {
   messages: ChatMessage[];
   now: number;
@@ -88,7 +87,7 @@ export function Bubbles({
   receipts?: boolean;
   onRetry?: (key: number) => void;
   empty?: React.ReactNode;
-  /** Their name, for the initial beside their texts. */
+  /** Their name (kept for callers; bubbles no longer show an initial). */
   name?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -115,7 +114,6 @@ export function Bubbles({
     };
   }, []);
   const lastOut = messages.findLastIndex((m) => m.out);
-  const initial = (name ?? "").trim().charAt(0).toUpperCase() || "?";
   const time = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   return (
@@ -124,11 +122,9 @@ export function Bubbles({
         {!messages.length && empty}
         {messages.map((m, i) => {
           const prev = messages[i - 1];
-          const next = messages[i + 1];
           const day = dayLabel(m.at, now);
           const newDay = !prev || dayLabel(prev.at, now) !== day;
           const groupStart = newDay || prev.out !== m.out || m.at - prev.at > GAP;
-          const groupEnd = !next || next.out !== m.out || next.at - m.at > GAP || dayLabel(next.at, now) !== day;
           const failed = m.status === "failed";
           const side = m.out ? "self-end" : "self-start";
           const status = failed
@@ -145,47 +141,45 @@ export function Bubbles({
                     : ""
               : "";
           return (
-            <div key={m.id} className={`flex flex-col ${groupStart ? "mt-3" : "mt-1"}`}>
+            <div key={m.id} className={`flex flex-col ${groupStart ? "mt-4" : "mt-1.5"}`}>
               {newDay && (
-                <div className={`mb-2 flex items-center gap-3 text-[11px] font-medium text-muted ${i ? "mt-4" : ""}`}>
+                <div className={`mb-3 flex items-center gap-3 text-xs font-medium text-muted ${i ? "mt-4" : ""}`}>
                   <span className="h-px flex-1 bg-line" />
                   {day}
                   <span className="h-px flex-1 bg-line" />
                 </div>
               )}
               {i === firstNew && (
-                <div className="my-2 flex items-center gap-3 text-[11px] font-semibold text-navy">
+                <div className="mb-3 flex items-center gap-3 text-xs font-semibold text-navy">
                   <span className="h-px flex-1 bg-brand-light" />
                   New
                   <span className="h-px flex-1 bg-brand-light" />
                 </div>
               )}
               {m.media.map((src) => (
-                <a key={src} href={src} target="_blank" rel="noreferrer" className={`mb-1 max-w-[60%] ${side} ${m.out ? "" : "ml-8"}`}>
+                <a key={src} href={src} target="_blank" rel="noreferrer" className={`mb-1 max-w-[70%] ${side}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="Picture" loading="lazy" className="max-h-72 rounded-2xl bg-line object-cover ring-1 ring-line" />
                 </a>
               ))}
               {m.body && (
-                <div className={`flex max-w-[78%] items-end gap-2 ${side}`}>
-                  {!m.out && (
-                    <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-line text-[10px] font-semibold text-navy ${groupEnd ? "" : "invisible"}`}>{initial}</span>
-                  )}
-                  <div
-                    title={new Date(m.at).toLocaleString()}
-                    className={`whitespace-pre-line rounded-2xl px-3.5 py-2 text-[15px] leading-snug [overflow-wrap:anywhere] ${
-                      m.out
-                        ? `${failed ? "bg-[#9B3B33]" : "bg-navy"} text-white [&_a]:text-white ${groupEnd ? "rounded-br-md" : ""} ${m.status === "sending" && m.local ? "opacity-70" : ""}`
-                        : `bg-white text-ink shadow-[0_1px_2px_rgba(16,24,40,0.05)] ring-1 ring-line ${groupEnd ? "rounded-bl-md" : ""}`
-                    }`}
-                  >
+                <div
+                  title={new Date(m.at).toLocaleString()}
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 md:max-w-[70%] ${side} ${
+                    m.out
+                      ? `${failed ? "bg-[#9B3B33]" : "bg-navy"} rounded-br-md text-white [&_a]:text-white ${m.status === "sending" && m.local ? "opacity-70" : ""}`
+                      : "rounded-bl-md bg-[#e9ebe6] text-ink"
+                  }`}
+                >
+                  <div className={`mb-1 text-xs ${m.out ? "text-white/80" : "text-muted"}`}>{["SMS", time(m.at)].join(" · ")}</div>
+                  <div className="whitespace-pre-line text-[16px] leading-snug [overflow-wrap:anywhere]">
                     <Linked text={m.body} />
                   </div>
                 </div>
               )}
-              {groupEnd && (
-                <span className={`mt-1 text-[10px] ${side} ${m.out ? "pr-1 text-right" : "pl-8"} ${failed ? "font-medium text-[#9B3B33]" : "text-muted"}`}>
-                  {[time(m.at), status].filter(Boolean).join(" · ")}
+              {(status || failed) && (
+                <span className={`mt-1 text-xs ${side} pr-1 text-right ${failed ? "font-medium text-[#9B3B33]" : "text-muted"}`}>
+                  {status}
                   {failed && m.local && onRetry && (
                     <button onClick={() => onRetry(m.local!)} className="ml-1.5 font-semibold underline">
                       Try again
@@ -193,7 +187,7 @@ export function Bubbles({
                   )}
                 </span>
               )}
-              {m.error && <span className="mt-0.5 max-w-[75%] self-end pr-1 text-right text-[10px] text-muted">{m.error}</span>}
+              {m.error && <span className="mt-0.5 max-w-[75%] self-end pr-1 text-right text-xs text-muted">{m.error}</span>}
             </div>
           );
         })}
@@ -222,7 +216,7 @@ export function Composer({
     const el = box.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 152)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
   }, [draft]);
   const set = (v: string) => {
     setDraft(v);
@@ -235,7 +229,7 @@ export function Composer({
     box.current?.focus();
   }
   return (
-    <div className="flex items-end gap-2 rounded-[22px] border border-line bg-white py-1 pl-4 pr-1 focus-within:border-navy/50 focus-within:ring-2 focus-within:ring-navy/10">
+    <div className="flex flex-col gap-1.5">
       <textarea
         ref={box}
         value={draft}
@@ -254,8 +248,9 @@ export function Composer({
         autoCorrect="on"
         spellCheck
         enterKeyHint="enter"
-        className="min-h-[36px] flex-1 resize-none overflow-y-auto bg-transparent py-2 text-[16px] leading-5 outline-none placeholder:text-muted/70 md:text-[15px]"
+        className="min-h-[44px] w-full resize-none overflow-y-auto bg-transparent px-1 py-2.5 text-[16px] leading-6 outline-none placeholder:text-muted/70"
       />
+      <div className="flex items-center justify-end">
       {button ? (
         button(draft)
       ) : (
@@ -264,13 +259,15 @@ export function Composer({
           disabled={!draft.trim()}
           title="Send"
           aria-label="Send"
-          className="mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-transparent disabled:text-muted/50"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy text-white transition-colors hover:bg-navy-deep disabled:bg-canvas disabled:text-muted/60"
         >
-          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M12 19V5M6 11l6-6 6 6" />
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 12 20 4l-4 16-4-7-8-1Z" />
+            <path d="m12 13 8-9" />
           </svg>
         </button>
       )}
+      </div>
     </div>
   );
 }

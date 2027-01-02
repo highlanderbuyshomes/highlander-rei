@@ -1,7 +1,7 @@
 "use client";
 
 import { BoardOverride, useBoard } from "./board-context";
-import { boardOf, type BoardKey } from "@/lib/hub/boards";
+import type { BoardKey } from "@/lib/hub/boards";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
 import { useRouter } from "next/navigation";
@@ -491,9 +491,6 @@ export function BuyersView({
                       )}
                     </div>
                     <div className="mt-1 flex items-center gap-2 pl-[46px]">
-                      {rowBoard?.[r.id] && (
-                        <span className="shrink-0 rounded bg-canvas px-1.5 py-px text-[11px] font-medium text-muted ring-1 ring-line">{boardOf(rowBoard[r.id]).label}</span>
-                      )}
                       <span className={`min-w-0 flex-1 truncate text-sm ${r.unread ? "text-ink" : "text-muted"}`}>
                         {shown?.out && "You: "}
                         {shown ? <Highlight text={shown.body || "Picture"} kw={kw} /> : null}
@@ -575,7 +572,6 @@ function Thread({
   onDetails: () => void;
 }) {
   const ghl = r.source === "ghl";
-  const threadBoard = useBoard();
   // Where "New" goes: frozen at open so it doesn't jump away once marked read.
   const [readAt] = useState(r.unread ? r.readAt : Infinity);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -600,7 +596,7 @@ function Thread({
     };
   }, [ghl, r.id]);
 
-  const action = "grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-navy";
+  const action = "grid h-11 w-11 place-items-center rounded-full text-navy transition-colors hover:bg-canvas md:h-9 md:w-9 md:text-muted md:hover:text-navy";
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-xl md:border md:border-line md:shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
@@ -612,8 +608,9 @@ function Thread({
         <button onClick={onDetails} title="Contact details" className="flex min-w-0 flex-1 items-center gap-3 text-left">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">{initials(r.name) || "?"}</span>
           <span className="min-w-0">
-            <span className="block truncate text-[15px] font-semibold leading-tight">{r.name}</span>
-            <span className="block truncate text-xs tabular-nums text-muted">{[r.phone && phone(r.phone), threadBoard.label].filter(Boolean).join(" · ")}</span>
+            <span className="block truncate text-[17px] font-semibold leading-tight md:text-[15px]">{r.name}</span>
+            <span className="block truncate text-xs text-muted md:hidden">Tap to view contact info</span>
+            <span className="hidden truncate text-xs tabular-nums text-muted md:block">{r.phone ? phone(r.phone) : r.email}</span>
           </span>
         </button>
         <div className="flex shrink-0 items-center gap-0.5">
@@ -625,7 +622,7 @@ function Thread({
           <a href={crmHref(r)} target="_blank" rel="noreferrer" title="Open in GHL" aria-label="Open in GHL" className={`${action} max-sm:hidden`}>
             <GhlMark className="h-[18px] w-[18px]" />
           </a>
-          <button onClick={onDetails} title="Contact details" aria-label="Contact details" className={`${action} ${details ? "md:bg-navy/[0.07] md:!text-navy" : ""}`}>
+          <button onClick={onDetails} title="Contact details" aria-label="Contact details" className={`${action} max-md:hidden ${details ? "md:bg-navy/[0.07] md:!text-navy" : ""}`}>
             <Icon d={I.info} className="h-[18px] w-[18px]" />
           </button>
         </div>
@@ -636,7 +633,7 @@ function Thread({
       <div className="shrink-0 border-t border-line bg-white px-3 pb-[max(0.625rem,var(--sab))] pt-2.5 md:px-4 md:pb-3 md:pt-3">
         {syncError && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">{syncError}</div>}
         {r.dnd && <div className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">Do not disturb is on in GHL. Texts may not send.</div>}
-        <Composer onSend={send} />
+        <Composer onSend={send} placeholder={r.phone ? `Send SMS to ${phone(r.phone)}` : "Text Message"} />
       </div>
     </section>
   );
