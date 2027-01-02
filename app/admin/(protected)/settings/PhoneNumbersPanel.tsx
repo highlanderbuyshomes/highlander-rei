@@ -2,17 +2,34 @@ import type { TextLine } from "@/lib/hub/text-lines";
 import { MAX_LABEL, ROLE_LABEL, numberKey } from "@/lib/hub/number-roles";
 import RoleMenu from "./RoleMenu";
 import TestCalls from "./TestCalls";
+import CallRoutingPanel from "./CallRoutingPanel";
+import type { CallRouting } from "@/lib/hub/call-routing";
 import { phone as fmtNumber } from "@/lib/hub/format";
 import { addManualNumber, removeManualNumber, saveMyCell, saveNumberSettings, turnOnTextingAction } from "./number-actions";
 import type { NumberSetup } from "@/lib/hub/telnyx-setup";
 import { btnPrimary, btnSecondary, card, cardTitle, errBox, field, okBox, pill } from "../_ui/look";
 
-const OK: Record<string, string> = { numbers: "Phone numbers saved.", cell: "Your cell is saved.", added: "Number added.", removed: "Number removed.", texting: "Texting is on for that number." };
+const OK: Record<string, string> = {
+  numbers: "Phone numbers saved.",
+  cell: "Your cell is saved.",
+  added: "Number added.",
+  removed: "Number removed.",
+  texting: "Texting is on for that number.",
+  forward: "Call forwarding saved.",
+  voicemail: "Voicemail saved.",
+  drop: "Voicemail drop saved.",
+  "drop-removed": "Voicemail drop removed.",
+};
 const ERR: Record<string, string> = {
   numbers: "Couldn't save the phone numbers. Try again.",
   cell: "Enter a 10-digit US cell number.",
   add: "Enter a 10-digit US phone number to add.",
   texting: "Telnyx didn't turn texting on. Try again, or attach the number to the Highlander REI messaging profile in Telnyx.",
+  forward: "Each forwarding number needs 10 digits.",
+  audio: "Upload an MP3 or WAV recording, 5 MB or smaller (file storage must be set up).",
+  drop: "A voicemail drop needs a name and a message or recording.",
+  drops: "That's the most voicemail drops you can keep. Remove one first.",
+  save: "Couldn't save. Try again.",
 };
 
 function Group({ title, hint, lines, setup }: { title: string; hint: string; lines: TextLine[]; setup?: NumberSetup[] | null }) {
@@ -81,9 +98,11 @@ export default function PhoneNumbersPanel({
   setup,
   cell,
   ghlProblem,
+  routing,
   ok,
   err,
 }: {
+  routing?: CallRouting | null;
   lines: TextLine[];
   setup: { numbers: NumberSetup[]; added: string[]; moved?: string[] } | null;
   cell: string | null;
@@ -116,6 +135,8 @@ export default function PhoneNumbersPanel({
           </button>
         </div>
       </form>
+
+      {routing && <CallRoutingPanel routing={routing} cell={cell} />}
 
       <p className="text-xs text-muted">
         Phone alerts and which ones you get are under{" "}

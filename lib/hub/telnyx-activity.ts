@@ -168,6 +168,31 @@ export async function logMissedCall(input: { contactId: string | null; name: str
   return body;
 }
 
+/**
+ * A voicemail left on one of our Telnyx numbers: on the caller's Inbox thread as "🎙 Voicemail (0:42)" with a
+ * link to the recording. Returns the line for the GHL note.
+ */
+export async function logVoicemail(input: { contactId: string | null; from: string; to: string | null; sessionId: string; url: string; secs: number | null; at?: number }) {
+  const at = input.at ?? Date.now();
+  const line = await lineInfo(input.to);
+  const len = input.secs ? ` (${Math.floor(input.secs / 60)}:${String(input.secs % 60).padStart(2, "0")})` : "";
+  const body = `🎙 Voicemail${len} to ${line.name}\n${input.url}`;
+  await addToThread({
+    contactId: input.contactId,
+    name: "",
+    phone: input.from,
+    activityId: `telnyx:vm:${input.sessionId}`,
+    body,
+    at,
+    board: line.board,
+    kind: "call",
+    lineName: line.name,
+    line: input.to,
+    card: false,
+  });
+  return body;
+}
+
 /** An outbound text we sent from a Telnyx line, stored on the same thread the Inbox reads. */
 export async function logOutboundTelnyx(input: { contactId: string | null; phone: string; from: string; text: string; activityId: string; at?: number }) {
   await ensureLineColumns().catch(() => null);

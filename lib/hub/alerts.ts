@@ -45,6 +45,16 @@ export async function alertMissedCall(m: { from: string; line: string | null; co
   }
 }
 
+export async function alertVoicemail(m: { from: string; line: string | null; contactId: string | null; secs: number | null }): Promise<void> {
+  try {
+    const info = await lineInfo(m.line);
+    const len = m.secs ? ` · ${Math.floor(m.secs / 60)}:${String(m.secs % 60).padStart(2, "0")}` : "";
+    await notifyAdmins({ title: `New voicemail · ${prettyPhone(m.from)}`, body: `${info.name}${len}`, url: inboxPath(info.board, m.contactId), tag: `vm:${m.contactId ?? m.from}` }, "call");
+  } catch (e) {
+    quiet("voicemail push")(e);
+  }
+}
+
 export async function alertNewLead(m: { name: string; source: string; detail?: string | null }): Promise<void> {
   try {
     const body = [m.source, m.detail?.trim()].filter(Boolean).join(" · ");

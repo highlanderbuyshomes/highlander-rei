@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { callEvent, encodeCallState, inboundText, replyNote, verifyTelnyx } from "./telnyx-inbound";
+import { callEvent, decodeCallState, encodeCallState, inboundText, replyNote, verifyTelnyx } from "./telnyx-inbound";
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const rawPub = publicKey.export({ format: "der", type: "spki" }).subarray(12).toString("base64");
@@ -53,5 +53,32 @@ describe("callEvent", () => {
   it("ignores calls that aren't ours", () => {
     expect(callEvent({ data: { event_type: "call.answered", payload: { call_control_id: "cc1", client_state: "bm9wZQ==" } } })?.state).toBeNull();
     expect(callEvent({ data: { event_type: "call.answered", payload: {} } })).toBeNull();
+  });
+});
+
+describe("call state for forwarding, voicemail and drops", () => {
+  it("round-trips the new states", () => {
+    const states = [
+      { k: "hlr", cell: "+16025550100", from: "+16025550140", drop: "d1" },
+      { k: "ring", a: "call-a", caller: "+16025550111", line: "+16025550140", i: 2 },
+      { k: "vm", a: "call-a", caller: "+16025550111", line: "+16025550140" },
+      { k: "drop", from: "+16025550140", d: "d1" },
+    ] as const;
+    for (const s of states) expect(decodeCallState(encodeCallState(s))).toEqual(s);
+  });
+  it("reads machine results and saved recordings", () => {
+    const ev = callEvent({
+      data: {
+        event_type: "call.recording.saved",
+        payload: {
+          call_control_id: "c1",
+          result: "machine",
+          recording_urls: { mp3: "https://example.test/r.mp3" },
+          recording_started_at: "2027-01-01T10:00:00Z",
+          recording_ended_at: "2027-01-01T10:00:42Z",
+        },
+      },
+    });
+    expect(ev).toMatchObject({ result: "machine", recordingUrl: "https://example.test/r.mp3", recordingSecs: 42 });
   });
 });

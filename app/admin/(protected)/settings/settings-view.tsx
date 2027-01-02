@@ -15,6 +15,7 @@ import type { OfferAgent, TitlePreset } from "@/lib/offers/aar-values";
 import type { StoredForms } from "@/lib/offers/aar-store";
 import type { NumberSetup } from "@/lib/hub/telnyx-setup";
 import type { TextLine } from "@/lib/hub/text-lines";
+import type { CallRouting } from "@/lib/hub/call-routing";
 import type { Outcome } from "@/lib/hub/dialer";
 import ArvAccuracyPanel from "./ArvAccuracyPanel";
 import RolePicker from "./RolePicker";
@@ -61,6 +62,8 @@ export function SettingsView(p: {
   dialerOutcomes?: Outcome[] | null;
   textLines?: TextLine[] | null;
   numberSetup?: { numbers: NumberSetup[]; added: string[]; moved?: string[] } | null;
+  /** Call forwarding, voicemail and voicemail drops (Phone Numbers). */
+  callRouting?: CallRouting | null;
   notifyPrefs?: NotifyPrefs | null;
   myCell?: string | null;
   ghlProblem?: string | null;
@@ -216,7 +219,7 @@ export function SettingsView(p: {
 
         {tab === "notifications" && p.notifyPrefs && <NotificationsPanel prefs={p.notifyPrefs} cell={p.myCell ?? null} />}
 
-        {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} setup={p.numberSetup ?? null} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} ok={success} err={error} />}
+        {tab === "numbers" && p.textLines && <PhoneNumbersPanel lines={p.textLines} setup={p.numberSetup ?? null} cell={p.myCell ?? null} ghlProblem={p.ghlProblem ?? null} routing={p.callRouting ?? null} ok={success} err={error} />}
 
         {tab === "templates" && p.templates}
 

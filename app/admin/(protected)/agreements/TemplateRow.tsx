@@ -49,7 +49,7 @@ export default function TemplateRow({
             }}
             className="flex flex-col gap-2"
           >
-            <textarea name="description" defaultValue={description} rows={3} autoFocus maxLength={300} aria-label={`${name} description`} className={`${field} resize-none text-sm`} />
+            <textarea name="description" defaultValue={description} rows={3} autoFocus maxLength={300} aria-label={`${name} description`} className={`${field} h-auto min-h-[5.5rem] resize-none py-2 text-sm`} />
             <div className="flex gap-2">
               <button type="submit" className={`${btnPrimary} h-8 px-3`}>Save</button>
               <button type="button" onClick={() => setEditing(false)} className={`${btnSecondary} h-8 px-3`}>Cancel</button>

@@ -10,6 +10,7 @@ import type { ArvAccuracySummary } from "@/lib/search/backtest";
 import { loadHubSettings } from "@/lib/hub/settings";
 import { loadOutcomes } from "@/lib/hub/dialer-store";
 import { ghlNumbersProblem, textLines } from "@/lib/hub/text-lines";
+import { loadRouting } from "@/lib/hub/call-routing-store";
 import { setupTelnyxNumbers } from "@/lib/hub/telnyx-setup";
 import { xaiReady } from "@/lib/fb-deals/xai";
 import { ghlConfig, locationUsers } from "@/lib/hub/ghl";
@@ -48,6 +49,7 @@ export default async function SettingsPage({
   const [lines, numberSetup] =
     activeTab === "numbers" ? await Promise.all([textLines().catch(() => []), setupTelnyxNumbers().catch(() => null)]) : [null, null];
   const ghlProblem = activeTab === "numbers" ? await ghlNumbersProblem() : null;
+  const callRouting = activeTab === "numbers" ? await loadRouting() : null;
   const notifyPrefs = activeTab === "notifications" ? parsePrefs(await kvGet(prefsKey(me.userId)).catch(() => null)) : null;
   const myCell = activeTab === "numbers" || activeTab === "notifications" ? ((await prisma.adminUser.findUnique({ where: { id: me.userId }, select: { forwardingPhone: true } }))?.forwardingPhone ?? null) : null;
   // The Grok connector link carries the secret: it's only drawn on this admin-only tab.
@@ -66,6 +68,7 @@ export default async function SettingsPage({
       hubSettings={hubSettings}
       dialerOutcomes={dialerOutcomes}
       textLines={lines}
+      callRouting={callRouting}
       numberSetup={numberSetup}
       notifyPrefs={notifyPrefs}
       grok={grok}

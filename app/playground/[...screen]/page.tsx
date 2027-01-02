@@ -1,6 +1,7 @@
 // One playground screen: the real admin view with sample data, inside the real admin frame.
 // Dev-only (404 elsewhere). To add a screen: add a branch below and an entry in ../_screens.ts.
 import { notFound } from "next/navigation";
+import { DEFAULT_GREETING } from "@/lib/hub/call-routing";
 import { connection } from "next/server";
 import { BOARDS, isBoardKey, isBoardView } from "@/lib/hub/boards";
 import { clock } from "@/lib/hub/format";
@@ -236,6 +237,15 @@ export default async function PlaygroundScreen({ params, searchParams }: Props) 
               { id: "u2", name: "Eddie", shown: false },
             ]}
             textLines={settingsLines}
+            callRouting={{
+              forward: ["+16025550150", "+16025550151"],
+              ringSecs: 20,
+              voicemail: { on: true, greeting: DEFAULT_GREETING, audioUrl: null },
+              drops: [
+                { id: "d1", name: "Buyer follow-up", text: "Hey, it's Steven with Highlander. I've got a new deal in your area, call me back.", audioUrl: null },
+                { id: "d2", name: "Seller check-in", text: "Hi, it's Steven. Just following up on your property. Give me a call back when you can.", audioUrl: null },
+              ],
+            }}
             numberSetup={{ numbers: settingsLines.map((l) => ({ id: l.id, number: l.number, voice: true, texting: true })), added: [] }}
             myCell="+16025550100"
             notifyPrefs={DEFAULT_PREFS}
