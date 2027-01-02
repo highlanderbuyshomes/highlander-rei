@@ -1119,7 +1119,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
   return (
     <>
       <div className="fixed inset-0 z-[80] bg-ink/30" onClick={onClose} />
-      <div className="fixed inset-0 z-[90] flex gap-3 bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(720px,calc(100dvh-4rem))] md:w-[min(1320px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1320px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:p-3 md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
+      <div className="fixed inset-x-0 top-0 z-[90] flex h-[var(--app-h,100dvh)] gap-3 bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(720px,calc(100dvh-4rem))] md:w-[min(1320px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1320px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:p-3 md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
         <aside className="hidden min-h-0 w-[300px] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain lg:flex">
           {address && <AddressCopy address={address} />}
           <section className="rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]">

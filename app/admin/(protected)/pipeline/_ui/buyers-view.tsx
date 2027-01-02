@@ -1,6 +1,7 @@
 "use client";
 
-import { useBoard } from "./board-context";
+import { BoardOverride, useBoard } from "./board-context";
+import { boardOf, type BoardKey } from "@/lib/hub/boards";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { BuyerHeaderTools } from "./buyer-header-tools";
 import { useRouter } from "next/navigation";
@@ -135,6 +136,8 @@ export function BuyersView({
   stages,
   stageByPhone,
   boxes,
+  rowBoard,
+  stagesByBoard,
 }: {
   rows: BuyerRow[];
   now: number;
@@ -149,8 +152,12 @@ export function BuyersView({
   stages: Stage[];
   stageByPhone: Record<string, string>;
   boxes: (BuyBox & { phone: string | null; email: string | null })[];
+  /** All-boards Inbox (phones): each conversation's board. Threads open on their own board. */
+  rowBoard?: Record<string, BoardKey>;
+  stagesByBoard?: Partial<Record<BoardKey, Stage[]>>;
 }) {
   const board = useBoard();
+  const allBoards = !!rowBoard;
   const router = useRouter();
   useLockedScreen();
   const [refreshing, startRefresh] = useTransition();
@@ -276,7 +283,9 @@ export function BuyersView({
   const hit = (r: BuyerRow) => {
     if (!kw) return null;
     for (let i = r.messages.length - 1; i >= 0; i--) if (r.messages[i].body?.toLowerCase().includes(kw)) return r.messages[i];
-    return r.name.toLowerCase().includes(kw) ? r.messages[r.messages.length - 1] : undefined;
+    const kwDigits = kw.replace(/\D/g, "");
+    const byPhone = kwDigits.length >= 3 && (r.phone ?? "").replace(/\D/g, "").includes(kwDigits);
+    return r.name.toLowerCase().includes(kw) || byPhone ? r.messages[r.messages.length - 1] : undefined;
   };
   const list = filtered
     .filter((r) => (kw ? hit(r) !== undefined : inTab(r, tab) || r.id === openId))
@@ -360,7 +369,7 @@ export function BuyersView({
       ) : (
       <>
       {/* Same toolbar as List View and Pipeline. */}
-      <div className={`shrink-0 px-4 pb-1 pt-4 sm:px-6 md:pb-0 ${open ? "max-md:hidden" : ""}`}>
+      <div className={`shrink-0 px-4 pb-1 pt-4 sm:px-6 md:pb-0 max-md:hidden ${allBoards ? "hidden" : ""}`}>
         <BuyerFilterBar
           view="inbox"
           states={states}
@@ -389,7 +398,7 @@ export function BuyersView({
           }
         />
       </div>
-      <main className="flex min-h-0 flex-1 gap-3 p-0 md:p-3 md:px-6">
+      <main className={`flex min-h-0 flex-1 gap-3 p-0 md:p-3 md:px-6 ${allBoards ? "md:pt-4" : ""}`}>
         {/* Conversation list */}
         <section
           className={`flex min-h-0 w-full flex-col border-line bg-white md:w-[300px] md:shrink-0 lg:w-[320px] md:rounded-xl md:border md:shadow-sm ${open ? "max-md:hidden" : ""}`}
@@ -415,7 +424,7 @@ export function BuyersView({
               <input
                 value={msgQ}
                 onChange={(e) => setMsgQ(e.target.value)}
-                placeholder="Search messages"
+                placeholder="Search name, phone or message"
                 className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
               />
               {msgQ && (
@@ -482,6 +491,9 @@ export function BuyersView({
                       )}
                     </div>
                     <div className="mt-1 flex items-center gap-2 pl-[46px]">
+                      {rowBoard?.[r.id] && (
+                        <span className="shrink-0 rounded bg-canvas px-1.5 py-px text-[11px] font-medium text-muted ring-1 ring-line">{boardOf(rowBoard[r.id]).label}</span>
+                      )}
                       <span className={`min-w-0 flex-1 truncate text-sm ${r.unread ? "text-ink" : "text-muted"}`}>
                         {shown?.out && "You: "}
                         {shown ? <Highlight text={shown.body || "Picture"} kw={kw} /> : null}
@@ -499,6 +511,7 @@ export function BuyersView({
           </ul>
         </section>
 
+        <BoardOverride board={(open && rowBoard?.[open.id]) || board.key}>
         {/* Thread */}
         {open ? (
           <Thread
@@ -530,7 +543,7 @@ export function BuyersView({
               known={knownTags}
               onClose={() => setDetails(false)}
               onStar={() => star(open)}
-              stages={stages}
+              stages={(open && rowBoard?.[open.id] && stagesByBoard?.[rowBoard[open.id]]) || stages}
               stageId={
                 (open.source === "ghl" && stageByPhone[`c:${open.id.slice(4)}`]) ||
                 stageByPhone[`p:${phoneKey(open.phone)}`] ||
@@ -540,6 +553,7 @@ export function BuyersView({
             />
           </>
         )}
+        </BoardOverride>
       </main>
       </>
       )}
@@ -561,6 +575,7 @@ function Thread({
   onDetails: () => void;
 }) {
   const ghl = r.source === "ghl";
+  const threadBoard = useBoard();
   // Where "New" goes: frozen at open so it doesn't jump away once marked read.
   const [readAt] = useState(r.unread ? r.readAt : Infinity);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -598,7 +613,7 @@ function Thread({
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy/10 text-sm font-semibold text-navy">{initials(r.name) || "?"}</span>
           <span className="min-w-0">
             <span className="block truncate text-[15px] font-semibold leading-tight">{r.name}</span>
-            <span className="block truncate text-xs tabular-nums text-muted">{[r.phone && phone(r.phone), "GHL"].filter(Boolean).join(" · ")}</span>
+            <span className="block truncate text-xs tabular-nums text-muted">{[r.phone && phone(r.phone), threadBoard.label].filter(Boolean).join(" · ")}</span>
           </span>
         </button>
         <div className="flex shrink-0 items-center gap-0.5">

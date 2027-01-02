@@ -19,6 +19,16 @@ export function BoardProvider({ board, contactBase = null, children }: { board: 
   );
 }
 
+/** The same GHL link base as above, on another board: the all-boards Inbox opens each thread on its own board. */
+export function BoardOverride({ board, children }: { board: BoardKey; children: ReactNode }) {
+  const { contactBase } = useContext(BoardContext);
+  return (
+    <BoardProvider board={board} contactBase={contactBase}>
+      {children}
+    </BoardProvider>
+  );
+}
+
 export function useBoard(): Board {
   return boardOf(useContext(BoardContext).board);
 }
