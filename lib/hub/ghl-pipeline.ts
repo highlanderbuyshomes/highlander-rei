@@ -216,6 +216,11 @@ export async function moveOpp(id: string, stageId: string) {
   await ghl(`/opportunities/${id}`, { method: "PUT", body: { pipelineStageId: stageId } });
 }
 
+/** Rename a card. Sellers' cards are named for the property, so this is how the address is edited. */
+export async function setOppName(id: string, name: string) {
+  await ghl(`/opportunities/${id}`, { method: "PUT", body: { name } });
+}
+
 export async function setOppStatus(id: string, status: OppStatus) {
   await ghl(`/opportunities/${id}/status`, { method: "PUT", body: { status } });
 }

@@ -16,6 +16,7 @@ import {
   loadContactCard,
   moveOpportunity,
   saveContactField,
+  renameOpportunity,
   saveCustomField,
   sendContactText,
   setBuyingArea,
@@ -73,37 +74,110 @@ const CARD_ICONS = {
 
 /** A pipeline card as a buyer for the call session, when it has no record in the buyer list yet. */
 /** The seller's property address with a copy button, at the top of the lead window's left panel. */
-/** A fact to copy at the top of the lead window's left panel: the seller's property, the investor's entity. */
-function AddressCopy({ address, label = "Property", empty = "No address on file", what = "address" }: { address: string | null; label?: string; empty?: string; what?: string }) {
+/** A fact at the top of the lead window's left panel: the seller's property, the investor's entity. Copy it; with
+ *  `onSave`, tap the pencil (or the empty line) to edit it in place — Enter saves, Esc cancels. */
+function AddressCopy({
+  address,
+  label = "Property",
+  empty = "No address on file",
+  what = "address",
+  onSave,
+}: {
+  address: string | null;
+  label?: string;
+  empty?: string;
+  what?: string;
+  onSave?: (value: string) => Promise<{ error?: string }>;
+}) {
   const [copied, setCopied] = useState(false);
+  const [value, setValue] = useState(address ?? "");
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const icon = "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors";
+  const edit = () => {
+    setError(null);
+    setDraft(value);
+  };
+  const save = async () => {
+    if (draft == null) return;
+    const next = draft.trim();
+    setDraft(null);
+    if (next === value || !onSave) return;
+    const prev = value;
+    setValue(next);
+    setSaving(true);
+    const res = await onSave(next).catch(() => ({ error: "Couldn't reach GHL" }));
+    setSaving(false);
+    if (res.error) {
+      setValue(prev);
+      setError(res.error);
+    }
+  };
   return (
-    <section className="flex items-start gap-2 rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
-      <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">{label}</div>
-        {address ? (
-          <div className="mt-1 text-sm font-semibold leading-snug text-ink">{address}</div>
-        ) : (
-          <div className="mt-1 text-sm text-muted">{empty}</div>
+    <section className="rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">{label}</div>
+        {draft == null && value && (
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard.writeText(value).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+            title={copied ? "Copied" : `Copy ${what}`}
+            aria-label={`Copy ${what}`}
+            className={`${icon} -my-1.5 ${copied ? "bg-emerald-50 text-emerald-600" : "text-muted hover:bg-canvas hover:text-navy"}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {copied ? <path d="m5 12 5 5 9-10" /> : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
+            </svg>
+          </button>
+        )}
+        {draft == null && onSave && (
+          <button type="button" onClick={edit} title={`Edit ${what}`} aria-label={`Edit ${what}`} className={`${icon} -my-1.5 text-muted hover:bg-canvas hover:text-navy`}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M15.5 4.5 19.5 8.5 9 19H5v-4Z" />
+            </svg>
+          </button>
         )}
       </div>
-      {address && (
-      <button
-        type="button"
-        onClick={() => {
-          void navigator.clipboard.writeText(address).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          });
-        }}
-        title={copied ? "Copied" : `Copy ${what}`}
-        aria-label={`Copy ${what}`}
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${copied ? "bg-emerald-50 text-emerald-600" : "text-muted hover:bg-canvas hover:text-navy"}`}
-      >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          {copied ? <path d="m5 12 5 5 9-10" /> : <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>}
-        </svg>
-      </button>
+      {draft != null ? (
+        <div className="mt-2 space-y-2">
+          <input
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void save();
+              if (e.key === "Escape") setDraft(null);
+            }}
+            placeholder={label}
+            aria-label={label}
+            className="h-9 w-full rounded-lg border border-navy/40 bg-white px-2.5 text-[16px] font-semibold text-ink outline-none ring-2 ring-navy/15 md:text-sm"
+          />
+          <div className="flex justify-end gap-1.5">
+          <button type="button" onClick={() => setDraft(null)} title="Cancel" aria-label="Cancel" className={`${icon} text-muted hover:bg-canvas hover:text-ink`}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
+          </button>
+          <button type="button" onClick={() => void save()} title="Save" aria-label="Save" className={`${icon} bg-navy text-white hover:bg-navy-deep`}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
+          </button>
+          </div>
+        </div>
+      ) : value ? (
+        <div className={`mt-1 text-sm font-semibold leading-snug text-ink ${saving ? "opacity-60" : ""}`}>{value}</div>
+      ) : onSave ? (
+        <button type="button" onClick={edit} className="mt-1 text-sm text-muted hover:text-navy">
+          {empty} · <span className="font-medium text-navy">Add</span>
+        </button>
+      ) : (
+        <div className="mt-1 text-sm text-muted">{empty}</div>
       )}
+      {error && <div className="mt-2 text-xs text-[#9B3B33]">{error}</div>}
     </section>
   );
 }
@@ -1147,8 +1221,18 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
     setBuyerStar(row.id, on, board.key).catch(() => setStarred(!on));
   };
   const stage = stages.find((s) => s.id === o.stageId)?.name;
+  // Sellers: the property (the card's name in GHL), copyable and editable in place.
+  const property = <AddressCopy address={address} onSave={(v) => renameOpportunity(o.id, v, board.key)} />;
   // Investors: the entity they buy under (GHL company name), copyable like a seller's address.
-  const entity = <AddressCopy address={o.company || null} label="Entity" empty="No entity on file" what="entity name" />;
+  const entity = (
+    <AddressCopy
+      address={o.company || null}
+      label="Entity"
+      empty="No entity on file"
+      what="entity name"
+      onSave={(v) => saveContactField(o.contactId, "companyName", v, board.key)}
+    />
+  );
   const action = "grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-canvas hover:text-navy";
   return (
     <>
@@ -1156,7 +1240,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
       <div className="fixed inset-x-0 top-[var(--app-top,0px)] z-[90] flex h-[var(--app-h,100dvh)] gap-3 bg-canvas md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(720px,calc(100dvh-4rem))] md:w-[min(1320px,calc(100vw-3rem))] md:-translate-x-1/2 lg:left-[calc(50%+var(--rail-w)/2)] lg:w-[min(1320px,calc(100vw-var(--rail-w)-3rem))] md:-translate-y-1/2 md:rounded-xl md:p-3 md:shadow-[0_24px_60px_-16px_rgba(17,17,16,0.3)]">
         <aside className="hidden min-h-0 w-[300px] shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain lg:flex">
           {/* Sellers always get the property up top, with copy; a missing address says so. */}
-          {board.key === "sellers" && <AddressCopy address={address} />}
+          {board.key === "sellers" && property}
           {board.key === "investors" && entity}
           <section className="rounded-xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(16,24,40,0.08)]">
             <div className="mb-3 flex items-center justify-between text-sm font-semibold text-ink">
@@ -1223,7 +1307,7 @@ export function TextWindow({ o, now, stages, onCall, onClose }: { o: Opp; now: n
             stages={stages}
             stageId={o.stageId}
             inLeadWindow={wide}
-            top={wide ? undefined : board.key === "sellers" ? <AddressCopy address={address} /> : board.key === "investors" ? entity : undefined}
+            top={wide ? undefined : board.key === "sellers" ? property : board.key === "investors" ? entity : undefined}
           />
         )}
       </div>
